@@ -61,8 +61,8 @@ Catatan: Passport diterbitkan sebagai halaman statis (tanpa server), jadi pemeri
 
 | Keterangan | Nilai |
 |---|---|
-| Project ref | `ydhoxefcntwayjkslzje` |
-| API URL | https://ydhoxefcntwayjkslzje.supabase.co |
+| Project ref | `bznjrrzngarmjyfnjszi` |
+| API URL | https://bznjrrzngarmjyfnjszi.supabase.co |
 | Region | Singapore (ap-southeast-1) |
 | Skema | `0001_init.sql`, `0002_journey_v2.sql`, `0003_admin_dan_penyederhanaan.sql` sudah dijalankan |
 

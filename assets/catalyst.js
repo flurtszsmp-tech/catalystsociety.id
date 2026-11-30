@@ -4,8 +4,8 @@
    Ambil di: Supabase Dashboard > Project Settings > API
    =========================================================== */
 window.CATALYST_CONFIG = {
-  SUPABASE_URL: 'https://ydhoxefcntwayjkslzje.supabase.co',        // contoh: https://abcdefgh.supabase.co
-  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaG94ZWZjbnR3YXlqa3NsemplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NzcxNzAsImV4cCI6MjEwODE1MzE3MH0.1zk_GLhrkzvE6kVdA39PU8k-RoJ_gqHXXPYNpzFVo8c'        // kunci publik anon, aman dipakai di browser
+  SUPABASE_URL: 'https://bznjrrzngarmjyfnjszi.supabase.co',        // contoh: https://abcdefgh.supabase.co
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ6bmpycnpuZ2FybWp5Zm5qc3ppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDk5NDAsImV4cCI6MjExMTYyNTk0MH0.5dwf5mU8SdpWd1BquSL0hdDYks-_mEBtd-j-ojwdsxA'        // kunci publik anon, aman dipakai di browser
 };
 
 (function () {
