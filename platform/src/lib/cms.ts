@@ -229,6 +229,9 @@ function barisSimpan(k: KomunitasCms) {
 }
 
 class SupabaseCms implements CmsRepo {
+  /** true selama migrasi 0007 (kolom sampul) belum dijalankan: admin tetap jalan, backdrop dianggap Bawaan. */
+  private tanpaSampul = false;
+
   private get db() {
     const db = getBrowserSupabase();
     if (!db) throw new Error('Supabase belum diatur.');
@@ -236,13 +239,21 @@ class SupabaseCms implements CmsRepo {
   }
 
   async komunitas() {
-    const { data, error } = await this.db.from('cms_komunitas').select(KOLOM).order('urutan').order('nama');
-    if (error) throw pesan(error, 'Gagal memuat komunitas.');
-    return (data ?? []) as unknown as KomunitasCms[];
+    const ambil = (kolom: string) => this.db.from('cms_komunitas').select(kolom).order('urutan').order('nama');
+    let r = await ambil(KOLOM);
+    if (r.error && /sampul/.test(r.error.message ?? '')) {
+      this.tanpaSampul = true;
+      r = await ambil(KOLOM.replace(',sampul', ''));
+    }
+    if (r.error) throw pesan(r.error, 'Gagal memuat komunitas.');
+    return (r.data ?? []) as unknown as KomunitasCms[];
   }
 
   async simpanKomunitas(k: KomunitasCms, baru: boolean) {
-    const baris = barisSimpan(k);
+    const { sampul, ...tanpa } = barisSimpan(k);
+    if (this.tanpaSampul && sampul)
+      throw new Error('Foto backdrop belum bisa disimpan karena kolom backdrop belum dipasang di Supabase (migrasi 0007_cms_sampul.sql). Pilih Bawaan dulu untuk menyimpan perubahan lain.');
+    const baris = this.tanpaSampul ? tanpa : { ...tanpa, sampul };
     if (baru) {
       const { error } = await this.db.from('cms_komunitas').insert(baris);
       if (error) throw pesan(error, 'Gagal menambah komunitas.');

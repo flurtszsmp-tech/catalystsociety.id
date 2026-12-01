@@ -34,6 +34,8 @@ import {
 } from '@/lib/types';
 import { safeHref } from '@/lib/url';
 import { getCms, teksBawaan, type KomunitasCms, type RiwayatCms, type Teks3 } from '@/lib/cms';
+import { DIAM_MAKS, ambilTiket, pakaiMasukBaru } from '@/lib/admin-sesi';
+import { getBrowserSupabase } from '@/lib/supabase/client';
 import { Gagal, KomunitasCmsView, KontenView, Muat, RiwayatList, type Kamus } from './Cms';
 
 type Tab = 'beranda' | 'komunitas' | 'konten' | 'pengguna' | 'statistik' | 'aktivitas' | 'verifikasi' | 'kolaborasi' | 'masukan' | 'lainnya';
@@ -162,6 +164,19 @@ export function AdminApp() {
 
   useEffect(() => {
     (async () => {
+      // Admin hanya terbuka tepat sesudah masuk. Muat ulang, tab baru, atau browser
+      // yang dibuka lagi kembali ke /login-cms/ (kotak masuk terisi otomatis di perangkat ini).
+      let boleh = ambilTiket();
+      if (!boleh) {
+        // masuk lewat Google atau halaman masuk utama: waktu masuk yang baru membuka admin sekali
+        const r = await getBrowserSupabase()?.auth.getUser().catch(() => null);
+        boleh = pakaiMasukBaru(r?.data.user?.last_sign_in_at);
+      }
+      if (!boleh) {
+        setAkses('tamu');
+        location.replace('/login-cms/');
+        return;
+      }
       const user = await repo.getSessionUser().catch(() => null);
       if (!user) {
         setAkses('tamu');
@@ -178,6 +193,33 @@ export function AdminApp() {
       }
     })();
   }, [repo, muat, muatCms]);
+
+  // keluar otomatis kalau 30 menit tidak ada aktivitas di tab ini (laptop tidur juga terhitung)
+  useEffect(() => {
+    if (akses !== 'ok') return;
+    let terakhir = Date.now();
+    const aktif = () => {
+      terakhir = Date.now();
+    };
+    let pergi = false;
+    const periksa = () => {
+      if (pergi || Date.now() - terakhir < DIAM_MAKS) return;
+      pergi = true; // cukup sekali; panggilan kedua membatalkan perpindahan yang pertama
+      location.replace('/login-cms/?keluar=diam');
+    };
+    const saatTampil = () => {
+      if (document.visibilityState === 'visible') periksa();
+    };
+    const jenis = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+    jenis.forEach((e) => addEventListener(e, aktif, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', saatTampil);
+    const jam = setInterval(periksa, 30000);
+    return () => {
+      jenis.forEach((e) => removeEventListener(e, aktif, { capture: true }));
+      document.removeEventListener('visibilitychange', saatTampil);
+      clearInterval(jam);
+    };
+  }, [akses]);
 
   const byId = useMemo(() => new Map((data?.profiles ?? []).map((p) => [p.id, p])), [data]);
   const akun = useMemo(() => new Map((data?.accounts ?? []).map((a) => [a.id, a])), [data]);
