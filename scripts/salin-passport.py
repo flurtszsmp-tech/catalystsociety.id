@@ -56,6 +56,10 @@ ALIH = ("<script>(function(){var p=location.pathname,q=location.search,h=locatio
 f404 = 'nx/404.html'
 s4 = io.open(f404, encoding='utf-8').read(); i4 = s4.index('<head>') + 6
 io.open(f404, 'w', encoding='utf-8', newline='').write(s4[:i4] + ALIH + s4[i4:])
+# admin lama /admin/ sekarang Admin CMS di /admin-cms/
+os.makedirs('nx/admin', exist_ok=True)
+io.open('nx/admin/index.html', 'w', encoding='utf-8').write('<!doctype html><meta charset="utf-8"><title>Admin CMS</title>'
+  '<meta name="robots" content="noindex"><script>location.replace("/admin-cms/"+location.hash)</script>')
 # direktori komunitas Bagas tidak dipakai; landing yang jadi direktori
 io.open('nx/communities/index.html', 'w', encoding='utf-8').write('<!doctype html><meta charset="utf-8"><title>Komunitas</title>'
   "<script>location.replace('/#community')</script>")

@@ -118,6 +118,12 @@
     'ft.atas': ['Kembali ke atas', 'Back to top'],
     /* revisi 14 Nov: Program lima kotak yang bisa dibuka, Summit di bagian sendiri */
     's4.kicker': ['Lima program utama', 'Five core programs', '五个核心项目'],
+    /* teks yang bisa diganti dari Admin CMS (Konten Landing) */
+    'hero.judul': ['Accelerating Future <br>Builders.', 'Accelerating Future <br>Builders.', 'Accelerating Future <br>Builders.'],
+    'rd.n1': ['10.000+', '10.000+', '10.000+'],
+    'rd.n2': ['300+', '300+', '300+'],
+    'rd.n3': ['100+', '100+', '100+'],
+    'rd.n4': ['100+', '100+', '100+'],
     'hero.buat': ['Buat Passport kamu', 'Create your Passport', '创建你的 Passport'],
     'hero.jelajah': ['Lihat {jml} komunitas', 'Browse {jml} communities', '浏览 {jml} 个社群'],
     'hero.sert': ['Sertifikat masuk ke Passport kamu', 'Certificate added to your Passport', '证书已存入你的 Passport'],

@@ -568,9 +568,9 @@ setTimeout(function(){
   /* Tujuan sesudah masuk. Akun admin ke dashboard admin; selain itu ke halaman
      yang tadinya diminta (?next=, hanya jalur internal) atau ke Passport. */
   function tujuan(email){
-    if(String(email || '').toLowerCase() === 'info@catalystsociety.id') return '/admin/';
+    if(String(email || '').toLowerCase() === 'info@catalystsociety.id') return '/admin-cms/';
     var n = new URLSearchParams(location.search).get('next') || '';
-    return /^\/(passport|admin|communities)(\/|$)/.test(n) ? n : '/passport/';
+    return /^\/(passport|admin|admin-cms|communities)(\/|$)/.test(n) ? n : '/passport/';
   }
 
   /* Sudah punya sesi aktif: langsung ke aplikasi */
@@ -684,6 +684,7 @@ setTimeout(function(){
   document.title = T('lg.title');
   if(MODE_URL === 'daftar') setMode('daftar', true);
   else if(MODE_URL === 'sandi-baru' && !DEMO) setMode('sandiBaru', true);
+  else if(MODE_URL === 'lupa') setMode('lupa', true);
   else setMode('masuk', true);
   if(GALAT_URL) tampilPesan(T('lg.errLinkKedaluwarsa'), 'err');
 

@@ -1,8 +1,10 @@
 /* ===========================================================
    Direktori Komunitas Kolaborasi Catalyst Society.
 
-   DATA KOMUNITAS TIDAK ADA DI SINI. Tambah, ubah, atau hapus komunitas
-   di komunitas/daftar.js, logonya di komunitas/logo/ (panduan: komunitas/README.md).
+   DATA KOMUNITAS TIDAK ADA DI SINI. Komunitas diubah dari Admin CMS
+   (catalystsociety.id/admin-cms/); assets/cms.js memanggil
+   window.CATALYST_PASANG_KOMUNITAS saat datanya tiba. komunitas/daftar.js
+   hanya cadangan kalau Supabase tidak bisa dihubungi.
    Berkas ini hanya menggambar kartu, pita logo, saringan, dan halaman detail.
    Aturan tampil: field kosong tidak digambar, tombol Join mati kalau URL kosong.
    =========================================================== */
@@ -24,26 +26,37 @@
   };
 
   var LOGO = 'komunitas/logo/', LOGO_POLOS = 'komunitas/logo-polos/', SAMPUL = 'komunitas/sampul/';
-  var DATA = (window.CATALYST_DAFTAR_KOMUNITAS || []).filter(function (k) {
-    var ok = k && k.nama && k.logo && KANAL[k.kanal];
-    if (!ok && window.console) console.warn('Komunitas dilewati (nama, logo, atau kanal salah):', k);
-    return ok;
-  }).map(function (k) {
-    k.topik = k.topik || []; k.anggota = k.anggota || [];
-    /* slug = alamat halaman detail (/?k=slug); kosong berarti dibuat dari nama */
-    k.slug = k.slug || String(k.nama).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    return k;
-  });
+  /* logo dari CMS berupa alamat lengkap (bucket cms); logo lama berupa nama berkas */
+  function gbr(logo, polos) { return /^https:\/\//.test(logo) ? logo : (polos ? LOGO_POLOS : LOGO) + logo; }
+  var DATA = [], BY_SLUG = {};
+  function siapkan(daftar) {
+    DATA = (daftar || []).filter(function (k) {
+      var ok = k && k.nama && k.logo && KANAL[k.kanal];
+      if (!ok && window.console) console.warn('Komunitas dilewati (nama, logo, atau kanal salah):', k);
+      return ok;
+    }).map(function (k) {
+      k.topik = k.topik || []; k.anggota = k.anggota || [];
+      /* slug = alamat halaman detail (/?k=slug); kosong berarti dibuat dari nama */
+      k.slug = k.slug || String(k.nama).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      return k;
+    });
+    BY_SLUG = {};
+    DATA.forEach(function (k) { BY_SLUG[k.slug] = k; });
+    /* ringkasan untuk bagian lain di halaman (Industri menampilkan logo per sektor) */
+    window.CATALYST_KOMUNITAS = DATA.map(function (k) { return { nama: k.nama, kanal: k.kanal, logo: k.logo, slug: k.slug }; });
+  }
+  siapkan(window.CATALYST_DAFTAR_KOMUNITAS);
 
   /* ---------- marquee logo mitra, geser tanpa henti seperti kumpul.id ----------
      Setiap baris memuat daftar dua kali supaya putarannya tanpa sambungan
      (keyframe menggeser tepat -50%). Salinan kedua disembunyikan dari
      pembaca layar. */
   var jalur = document.getElementById('pmMarquee');
-  if (jalur) {
+  function pita() {
+    if (!jalur) return;
     var logoSel = function (k, salinan) {
       return '<li' + (salinan ? ' aria-hidden="true"' : '') + '><span class="pm-logo">' +
-             '<img src="' + LOGO_POLOS + aman(k.logo) + '" data-cadangan="' + LOGO + aman(k.logo) + '" alt="' + (salinan ? '' : aman(k.nama)) + '" ' +
+             '<img src="' + aman(gbr(k.logo, true)) + '" data-cadangan="' + aman(gbr(k.logo)) + '" alt="' + (salinan ? '' : aman(k.nama)) + '" ' +
              'decoding="async" height="52"></span></li>';
     };
     var baris = function (daftar, kelas) {
@@ -53,13 +66,14 @@
     };
     /* dua baris dari daftar yang sama, sebagian berbeda urutan supaya tidak kembar */
     var separuh = Math.ceil(DATA.length / 2);
-    jalur.addEventListener('error', function (e) {
-      var g = e.target;
-      if (g.tagName === 'IMG' && g.dataset.cadangan) { g.src = g.dataset.cadangan; delete g.dataset.cadangan; }
-    }, true);
     jalur.innerHTML = baris(DATA.slice(0, separuh), 'pm-a') +
                       baris(DATA.slice(separuh).concat(DATA.slice(0, 2)), 'pm-b');
   }
+  if (jalur) jalur.addEventListener('error', function (e) {
+    var g = e.target;
+    if (g.tagName === 'IMG' && g.dataset.cadangan) { g.src = g.dataset.cadangan; delete g.dataset.cadangan; }
+  }, true);
+  pita();
 
 
   if (!wadah) return;
@@ -81,7 +95,7 @@
     return '<span class="com-cover' + (kelas ? ' ' + kelas : '') + (foto ? ' foto' : '') + '" aria-hidden="true">' +
       (foto
         ? '<img class="com-cover-img" src="' + aman(foto) + '" alt="" loading="lazy" decoding="async">'
-        : '<img class="com-cover-blur" src="' + LOGO + aman(k.logo) + '" alt="" loading="lazy" decoding="async">') +
+        : '<img class="com-cover-blur" src="' + aman(gbr(k.logo)) + '" alt="" loading="lazy" decoding="async">') +
       '<i class="com-cover-grid"></i><i class="com-cover-shade"></i></span>';
   }
 
@@ -98,7 +112,7 @@
     return buka.replace('class="com-card glass"', 'class="com-card glass com2"') +
       sampul(k) +
       '<span class="com-card-top">' +
-        '<span class="com-logo"><img src="' + LOGO + aman(k.logo) + '" alt="' + aman(k.nama) + '" ' +
+        '<span class="com-logo"><img src="' + aman(gbr(k.logo)) + '" alt="' + aman(k.nama) + '" ' +
           'loading="lazy" decoding="async" width="52" height="52"></span>' +
         (url ? '<span class="com-out-wrap"><svg class="com-out" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></span>' : '') +
       '</span>' +
@@ -164,21 +178,20 @@
   }
 
   /* Hitung komunitas per kanal untuk angka di tombol saringan. */
-  Array.prototype.forEach.call(document.querySelectorAll('#comFilter button[data-kanal]'), function (b) {
-    var kanal = b.dataset.kanal;
-    var n = kanal ? DATA.filter(function (k) { return k.kanal === kanal; }).length : DATA.length;
-    var tanda = b.querySelector('i');
-    if (tanda) tanda.textContent = n;
-  });
+  function hitung() {
+    Array.prototype.forEach.call(document.querySelectorAll('#comFilter button[data-kanal]'), function (b) {
+      var kanal = b.dataset.kanal;
+      var n = kanal ? DATA.filter(function (k) { return k.kanal === kanal; }).length : DATA.length;
+      var tanda = b.querySelector('i');
+      if (tanda) tanda.textContent = n;
+    });
+  }
+  hitung();
 
   /* ===================== halaman detail komunitas (/?k=<slug>) =====================
      Tampil di dalam landing: header dan footer tetap milik landing, isi landing lain
      disembunyikan selama halaman detail terbuka. Teks panjang (deskripsi) dan kategori
      dari komunitas/daftar.js. */
-  var BY_SLUG = {};
-  DATA.forEach(function (k) { BY_SLUG[k.slug] = k; });
-  /* ringkasan untuk bagian lain di halaman (Industri menampilkan logo per sektor) */
-  window.CATALYST_KOMUNITAS = DATA.map(function (k) { return { nama: k.nama, kanal: k.kanal, logo: k.logo, slug: k.slug }; });
   var PLATFORM = [
     { kunci:'web', ikon:'i-globe', nama:'Website' }, { kunci:'wa', ikon:'i-wa', nama:'WhatsApp', isi:true },
     { kunci:'discord', ikon:'i-discord', nama:'Discord', isi:true }, { kunci:'ig', ikon:'i-ig', nama:'Instagram' },
@@ -211,7 +224,7 @@
         '</div>' +
         '<div class="kd-grid">' +
           '<div class="kd-utama">' +
-            '<div class="kd-id kd-id2"><span class="com-logo kd-logo"><img src="' + LOGO + aman(k.logo) + '" alt="' + aman(k.nama) + '" width="76" height="76"></span>' +
+            '<div class="kd-id kd-id2"><span class="com-logo kd-logo"><img src="' + aman(gbr(k.logo)) + '" alt="' + aman(k.nama) + '" width="76" height="76"></span>' +
               '<div><h1 class="kd-nama" translate="no">' + aman(k.nama) + '<svg class="com-verified" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark4"/></svg></h1>' +
               '<div class="kd-meta" translate="no">' + [KANAL[k.kanal], k.kategori, 'Community'].filter(Boolean).map(aman).join('<i></i>') + '</div></div></div>' +
             (full ? '<p class="kd-desk">' + aman(full) + '</p>' : '') +
@@ -284,4 +297,18 @@
   window.addEventListener('popstate', dariAlamat);
   document.addEventListener('bahasa-berubah', function () { if (slugAktif) isiDetail(slugAktif); });
   dariAlamat();
+
+  /* Data segar dari Admin CMS (assets/cms.js): gambar ulang semua bagian.
+     Halaman detail yang sedang terbuka ikut diperbarui; alamat ?k= yang baru
+     dikenal setelah data CMS tiba langsung dibuka. */
+  window.CATALYST_PASANG_KOMUNITAS = function (daftar) {
+    siapkan(daftar);
+    pita();
+    gambar(null);
+    hitung();
+    var s = new URLSearchParams(location.search).get('k');
+    if (slugAktif && BY_SLUG[slugAktif]) isiDetail(slugAktif);
+    else if (slugAktif) tutup(false);
+    else if (s && BY_SLUG[s]) tampil(s);
+  };
 })();

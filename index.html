@@ -1568,7 +1568,7 @@
   <div class="h5-dekor" aria-hidden="true"><i class="h5-halo"></i><i class="h5-sorot"></i><i class="h5-g1"></i><i class="h5-g2"></i></div>
 
   <div class="h5-isi">
-    <h1 class="h5-judul">Accelerating Future <br>Builders.</h1>
+    <h1 class="h5-judul" data-i18n="hero.judul">Accelerating Future <br>Builders.</h1>
     <p class="h5-desc" data-i18n="hero.desc">Kami membangun program inklusif untuk memberdayakan generasi muda di seluruh Indonesia, dengan akses ke mentor, modal, jaringan yang luas, dan berbagai sumber daya.</p>
     <div class="h5-aksi" role="group" aria-label="Aksi utama"><div class="kap"><span class="kap-pil" aria-hidden="true"></span><a href="/login?mode=daftar" class="kap-a on"><span data-i18n="hero.buat">Create your Passport</span></a><a href="#community" class="kap-b"><span data-i18n="hero.jelajah">Browse 19 communities</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></div></div>
   </div>
@@ -1621,10 +1621,10 @@
   <div class="wrap">
     <p class="rd-teks rv" data-i18n="rd.teks">Dari ide menjadi <em>perusahaan</em>. Dari anak muda menjadi <em>pemimpin</em>. Catalyst Society adalah <em>mitra bertumbuh</em> bagi generasi muda.</p>
     <div class="rd-stats stagger" role="list">
-      <div class="rd-st" role="listitem"><span class="rd-l" data-i18n="rd.akses">Access People</span><b data-n="10000">10.000+</b></div>
-      <div class="rd-st" role="listitem"><span class="rd-l" data-i18n="rd.komunitas">Community Partners</span><b data-n="300">300+</b></div>
-      <div class="rd-st" role="listitem"><span class="rd-l" data-i18n="rd.ekosistem">Ecosystem Partners</span><b data-n="100">100+</b></div>
-      <div class="rd-st" role="listitem"><span class="rd-l" data-i18n="rd.proyek">Startup Reached</span><b data-n="100">100+</b></div>
+      <div class="rd-st" role="listitem"><span class="rd-l" data-i18n="rd.akses">Access People</span><b data-i18n="rd.n1">10.000+</b></div>
+      <div class="rd-st" role="listitem"><span class="rd-l" data-i18n="rd.komunitas">Community Partners</span><b data-i18n="rd.n2">300+</b></div>
+      <div class="rd-st" role="listitem"><span class="rd-l" data-i18n="rd.ekosistem">Ecosystem Partners</span><b data-i18n="rd.n3">100+</b></div>
+      <div class="rd-st" role="listitem"><span class="rd-l" data-i18n="rd.proyek">Startup Reached</span><b data-i18n="rd.n4">100+</b></div>
     </div>
   </div>
 </section>
@@ -1886,6 +1886,7 @@
 </section>
 <section class="band kd" id="komunitasDetail" aria-live="polite" hidden></section>
 <script src="komunitas/daftar.js"></script>
+<script src="assets/cms.js"></script>
 <script src="assets/communities.js"></script>
 <script>
 /* Baris logo partner: bergeser ke kanan dengan kecepatan tetap, tanpa reaksi apa pun
@@ -2834,7 +2835,7 @@ addEventListener('DOMContentLoaded', function(){
     var m = sesi.user.user_metadata || {};
     var email = (sesi.user.email || '').toLowerCase();
     // Akun admin tidak punya Passport; tombolnya membuka dashboard admin.
-    if(email === 'info@catalystsociety.id'){ tampil('Admin', '', '/admin/'); return; }
+    if(email === 'info@catalystsociety.id'){ tampil('Admin', '', '/admin-cms/'); return; }
     tampil(m.full_name || m.name || email.split('@')[0] || 'Passport', m.avatar_url || m.picture || '', '/passport/');
     // Nama dan foto terbaru ada di profil Passport, termasuk foto yang diunggah sendiri.
     CATALYST.db.from('profiles').select('full_name, avatar_path, avatar_url, catalyst_id, journey_stage, slug').eq('id', sesi.user.id).maybeSingle()
@@ -2858,7 +2859,7 @@ addEventListener('DOMContentLoaded', function(){
     ['founder', 'Founder', 'Bisnis bervaluasi di atas Rp100 juta']
   ];
   function tampil(nama, foto, tujuan, prof){
-    var admin = tujuan === '/admin/';
+    var admin = tujuan === '/admin-cms/';
     document.querySelectorAll('.akun-wrap').forEach(function(w){ w.classList.toggle('admin', admin); });
     document.querySelectorAll('.akun-utama').forEach(function(a){ a.href = tujuan; a.textContent = admin ? 'Dashboard admin' : 'Buka Passport'; });
     document.querySelectorAll('.akun-nama-full').forEach(function(e){ e.textContent = nama; });

@@ -1,0 +1,167 @@
+// Uji migrasi 0006_cms.sql di PGlite.
+// Jalankan: npm run test:db
+//
+// 0001 sampai 0005 dipasang lebih dulu, lalu 0006 di atasnya (dua kali,
+// karena migrasi ini harus aman dijalankan ulang dari SQL Editor).
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const db = new PGlite();
+await db.waitReady;
+
+const q = async (sql, params = []) => (await db.query(sql, params)).rows;
+const one = async (sql, params) => (await q(sql, params))[0];
+const val = async (sql, params) => {
+  const r = await one(sql, params);
+  return r ? Object.values(r)[0] : undefined;
+};
+async function resetIdentity() {
+  await db.exec('reset role');
+  await db.query(`select set_config('request.jwt.claims', '', false)`);
+}
+async function as(uid, fn) {
+  const claims = uid ? { sub: uid, role: 'authenticated' } : { role: 'anon' };
+  await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify(claims)]);
+  await db.exec(uid ? 'set role authenticated' : 'set role anon');
+  try {
+    return await fn();
+  } finally {
+    await resetIdentity();
+  }
+}
+async function signup(meta = {}, email, confirmed = true) {
+  const id = randomUUID();
+  await db.exec('set role supabase_auth_admin');
+  try {
+    await db.query(
+      'insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ($1, $2, ($3::text)::jsonb, $4)',
+      [id, email ?? `u${id.slice(0, 8)}@example.com`, JSON.stringify(meta), confirmed ? new Date().toISOString() : null],
+    );
+  } finally {
+    await db.exec('reset role');
+  }
+  return id;
+}
+function eq(actual, expected, msg) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`${msg}: dapat ${JSON.stringify(actual)}, harap ${JSON.stringify(expected)}`);
+  }
+}
+async function rejects(promise, pattern, msg) {
+  try {
+    await promise;
+  } catch (e) {
+    if (pattern && !pattern.test(e.message)) throw new Error(`${msg}: galat lain "${e.message}"`);
+    return;
+  }
+  throw new Error(`${msg}: seharusnya ditolak`);
+}
+const results = [];
+async function test(name, fn) {
+  try {
+    await fn();
+    results.push({ name, ok: true });
+  } catch (e) {
+    results.push({ name, ok: false, msg: e.message });
+  } finally {
+    await resetIdentity();
+  }
+}
+
+await db.exec(read('./supabase-stub.sql'));
+await db.exec('set role sql_editor');
+for (const m of ['0001_init', '0002_journey_v2', '0003_admin_dan_penyederhanaan', '0004_kolaborasi', '0005_founder_langsung']) {
+  await db.exec(read(`../migrations/${m}.sql`));
+}
+await db.exec(read('../migrations/0006_cms.sql'));
+await db.exec(read('../migrations/0006_cms.sql'));
+await db.exec('reset role');
+
+const admin = await signup({}, 'info@catalystsociety.id');
+const anggota = await signup({ full_name: 'Anggota Biasa' });
+const KOM = `insert into public.cms_komunitas (slug, nama, kanal, logo) values ($1, $2, 'business', 'contoh.webp')`;
+
+await test('isi awal 19 komunitas, riwayat masih kosong', async () => {
+  eq(await val('select count(*)::int from public.cms_komunitas'), 19, 'jumlah');
+  eq(await val('select count(*)::int from public.cms_riwayat'), 0, 'riwayat');
+  eq(await val(`select nama from public.cms_komunitas order by urutan limit 1`), 'Blockplay', 'urutan pertama');
+});
+
+await test('tamu membaca komunitas yang tampil dan semua teks', async () => {
+  await db.query(`insert into public.cms_teks (kunci, isi) values ('hero.desc', '{"id":"Halo"}')`);
+  await db.query(`update public.cms_komunitas set tampil = false where slug = 'isp'`);
+  eq(await as(null, () => val('select count(*)::int from public.cms_komunitas')), 18, 'tamu tanpa yang disembunyikan');
+  eq(await as(anggota, () => val('select count(*)::int from public.cms_komunitas')), 18, 'anggota juga');
+  eq(await as(admin, () => val('select count(*)::int from public.cms_komunitas')), 19, 'admin melihat semua');
+  eq(await as(null, () => val(`select isi->>'id' from public.cms_teks where kunci = 'hero.desc'`)), 'Halo', 'teks terbaca');
+  await db.query(`update public.cms_komunitas set tampil = true where slug = 'isp'`);
+});
+
+await test('tamu dan anggota tidak bisa menulis', async () => {
+  await rejects(as(null, () => db.query(KOM, ['tamu', 'Tamu'])), /permission|policy/, 'tamu tambah');
+  await rejects(as(anggota, () => db.query(KOM, ['anggota', 'Anggota'])), /policy/, 'anggota tambah');
+  await as(anggota, () => db.query(`update public.cms_komunitas set nama = 'Diretas' where slug = 'blockplay'`));
+  await as(anggota, () => db.query(`delete from public.cms_komunitas where slug = 'blockplay'`));
+  eq(await val(`select nama from public.cms_komunitas where slug = 'blockplay'`), 'Blockplay', 'tidak berubah');
+  await rejects(as(anggota, () => db.query(`insert into public.cms_teks (kunci, isi) values ('hero.judul', '{"id":"x"}')`)), /policy/, 'anggota teks');
+  eq(await as(null, () => q('select * from public.cms_riwayat')).catch(() => 'ditolak'), 'ditolak', 'tamu tidak membaca riwayat');
+  eq(await as(anggota, () => val('select count(*)::int from public.cms_riwayat')), 0, 'anggota tidak melihat riwayat');
+});
+
+await test('admin menambah, mengubah, dan menghapus; riwayat tercatat', async () => {
+  await as(admin, () => db.query(KOM, ['komunitas-baru', 'Komunitas Baru']));
+  await as(admin, () => db.query(`update public.cms_komunitas set kategori = 'Startup', tampil = false where slug = 'komunitas-baru'`));
+  const r = await one(`select diubah_oleh from public.cms_komunitas where slug = 'komunitas-baru'`);
+  eq(r.diubah_oleh, admin, 'diubah_oleh');
+  await as(admin, () => db.query(`delete from public.cms_komunitas where slug = 'komunitas-baru'`));
+  await as(admin, () =>
+    db.query(`insert into public.cms_teks (kunci, isi) values ('rd.n1', '{"id":"12.000+"}') on conflict (kunci) do update set isi = excluded.isi`),
+  );
+  const riw = await as(admin, () => q(`select tabel, kunci, aksi, oleh from public.cms_riwayat order by id`));
+  eq(
+    riw.map((x) => `${x.tabel}:${x.kunci}:${x.aksi}`),
+    ['cms_teks:hero.desc:tambah', 'cms_komunitas:isp:ubah', 'cms_komunitas:isp:ubah', 'cms_komunitas:komunitas-baru:tambah', 'cms_komunitas:komunitas-baru:ubah', 'cms_komunitas:komunitas-baru:hapus', 'cms_teks:rd.n1:tambah'],
+    'urutan riwayat',
+  );
+  eq(riw[3].oleh, admin, 'oleh admin');
+});
+
+await test('tautan berbahaya dan isi salah ditolak database', async () => {
+  const set = (kolom, nilai) => as(admin, () => db.query(`update public.cms_komunitas set ${kolom} = $1 where slug = 'blockplay'`, [nilai]));
+  await rejects(set('wa', 'javascript:alert(1)'), /check/, 'javascript:');
+  await rejects(set('web', 'http://contoh.com'), /check/, 'http polos');
+  await rejects(set('ig', 'https://a.com/"><script>'), /check/, 'kutip');
+  await rejects(set('logo', 'https://jahat.com/x.png'), /check/, 'logo dari luar');
+  await rejects(set('logo', '../../etc.webp'), /check/, 'logo jalur');
+  await set('logo', 'https://abcdefgh.supabase.co/storage/v1/object/public/cms/logo/x-1.webp');
+  await set('logo', 'blockplay.webp');
+  await rejects(set('kanal', 'lainnya'), /check/, 'kanal');
+  await rejects(as(admin, () => db.query(KOM, ['Slug Salah', 'X'])), /check/, 'slug');
+  await rejects(as(admin, () => db.query(`update public.cms_komunitas set anggota = array['vip'] where slug = 'blockplay'`)), /check/, 'anggota');
+  await rejects(as(admin, () => db.query(`insert into public.cms_teks (kunci, isi) values ('<b>', '{}')`)), /check/, 'kunci teks');
+});
+
+await test('admin yang email belum terkonfirmasi bukan admin', async () => {
+  // admin kedua dengan alamat yang sama tidak mungkin; uji lewat staff manual
+  const palsu = await signup({}, 'palsu@example.com', false);
+  await db.query('insert into private.staff (user_id) values ($1)', [palsu]);
+  await rejects(as(palsu, () => db.query(KOM, ['palsu', 'Palsu'])), /policy/, 'belum konfirmasi');
+});
+
+await test('bucket cms: hanya admin yang mengunggah', async () => {
+  const b = await one(`select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'cms'`);
+  eq([b.public, Number(b.file_size_limit), b.allowed_mime_types], [true, 1048576, ['image/png', 'image/jpeg', 'image/webp']], 'bucket');
+  const unggah = (uid, nama) => as(uid, () => db.query(`insert into storage.objects (bucket_id, name, owner) values ('cms', $1, $2)`, [nama, uid]));
+  await rejects(unggah(anggota, `logo/${anggota}.webp`), /policy/, 'anggota');
+  await rejects(unggah(null, 'logo/tamu.webp'), /policy|permission/, 'tamu');
+  await unggah(admin, 'logo/baru.webp');
+  eq(await val(`select count(*)::int from storage.objects where bucket_id = 'cms'`), 1, 'satu berkas');
+});
+
+// ------------------------------------------------------------
+const gagal = results.filter((r) => !r.ok);
+for (const r of results) console.log(`${r.ok ? 'ok  ' : 'GAGAL'} ${r.name}${r.ok ? '' : `\n      ${r.msg}`}`);
+console.log(`\n${results.length - gagal.length} lolos, ${gagal.length} gagal`);
+process.exit(gagal.length ? 1 : 0);

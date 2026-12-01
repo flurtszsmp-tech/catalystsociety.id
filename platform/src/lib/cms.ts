@@ -1,0 +1,388 @@
+'use client';
+
+/* ===========================================================
+   Data Admin CMS: isi landing catalystsociety.id.
+
+   Tabel cms_komunitas, cms_teks, cms_riwayat, dan bucket cms dibuat
+   migrasi supabase/migrations/0006_cms.sql. Landing membacanya lewat
+   assets/cms.js. Hak tulis diputuskan database (public.is_staff).
+
+   Tanpa Supabase (mode demo) data disimpan di localStorage browser ini,
+   diawali isi komunitas/daftar.js.
+   =========================================================== */
+import { getBrowserSupabase } from '@/lib/supabase/client';
+
+export const KANAL_CMS = [
+  { key: 'investments', label: 'Investments' },
+  { key: 'ai_technology', label: 'AI & Technology' },
+  { key: 'business', label: 'Business' },
+  { key: 'builders', label: 'Builder' },
+  { key: 'social_impact', label: 'Social Impact' },
+] as const;
+export type KanalCms = (typeof KANAL_CMS)[number]['key'];
+export const LABEL_KANAL: Record<string, string> = Object.fromEntries(KANAL_CMS.map((k) => [k.key, k.label]));
+
+export const ANGGOTA_CMS = [
+  { key: 'free', label: 'Gratis' },
+  { key: 'premium', label: 'Premium' },
+  { key: 'selective', label: 'Seleksi' },
+] as const;
+
+/** Urutan sama dengan tombol Gabung di landing: tautan pertama yang terisi dipakai. */
+export const TAUTAN_CMS = [
+  { key: 'wa', label: 'WhatsApp', ph: 'https://chat.whatsapp.com/...' },
+  { key: 'discord', label: 'Discord', ph: 'https://discord.gg/...' },
+  { key: 'web', label: 'Website', ph: 'https://' },
+  { key: 'ig', label: 'Instagram', ph: 'https://instagram.com/...' },
+  { key: 'tiktok', label: 'TikTok', ph: 'https://tiktok.com/@...' },
+] as const;
+export type TautanKey = (typeof TAUTAN_CMS)[number]['key'];
+
+export type Bahasa = 'id' | 'en' | 'zh';
+export const BAHASA: { key: Bahasa; label: string }[] = [
+  { key: 'id', label: 'Indonesia' },
+  { key: 'en', label: 'English' },
+  { key: 'zh', label: '中文' },
+];
+export type Teks3 = Partial<Record<Bahasa, string>>;
+
+export interface KomunitasCms {
+  slug: string;
+  nama: string;
+  kanal: KanalCms;
+  kategori: string | null;
+  logo: string;
+  topik: string[];
+  anggota: string[];
+  web: string | null;
+  wa: string | null;
+  discord: string | null;
+  ig: string | null;
+  tiktok: string | null;
+  deskripsi: Teks3;
+  tampil: boolean;
+  urutan: number;
+  diubah?: string;
+}
+
+export interface RiwayatCms {
+  id: number;
+  tabel: string;
+  kunci: string;
+  aksi: 'tambah' | 'ubah' | 'hapus';
+  waktu: string;
+  sebelum: Record<string, unknown> | null;
+  sesudah: Record<string, unknown> | null;
+}
+
+export const SLUG_CMS = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const LOGO_MAKS = 1024 * 1024;
+export const LOGO_TIPE = ['image/png', 'image/jpeg', 'image/webp'];
+
+export const jadiSlug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+
+/** Logo lama berupa nama berkas di komunitas/logo/, logo unggahan berupa alamat lengkap. */
+export const logoSrc = (logo: string) => (/^https:\/\//.test(logo) ? logo : `/komunitas/logo/${logo}`);
+
+/** Muat skrip landing (kamus bahasa, daftar komunitas) sekali saja. */
+const dimuat = new Map<string, Promise<void>>();
+export function muatSkrip(src: string): Promise<void> {
+  if (!dimuat.has(src)) {
+    dimuat.set(
+      src,
+      new Promise((ok, gagal) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = () => ok();
+        s.onerror = () => {
+          dimuat.delete(src);
+          gagal(new Error(`Gagal memuat ${src}`));
+        };
+        document.head.appendChild(s);
+      }),
+    );
+  }
+  return dimuat.get(src)!;
+}
+
+type Kamus = Record<Bahasa, Record<string, string>>;
+/** Teks bawaan landing (assets/i18n.js + i18n-plus.js), dipakai sebagai isi awal dan tombol kembalikan. */
+export async function teksBawaan(): Promise<Kamus | null> {
+  try {
+    await muatSkrip('/assets/i18n.js');
+    await muatSkrip('/assets/i18n-plus.js');
+  } catch {
+    return null;
+  }
+  return ((window as unknown as { CATALYST_I18N?: Kamus }).CATALYST_I18N ?? null) as Kamus | null;
+}
+
+/** HTML kamus bahasa menjadi teks yang bisa disunting: <em>x</em> jadi *x*, <br> jadi baris baru. */
+export function htmlKeTeks(html: string): string {
+  return html
+    .replace(/<br\s*\/?>\s*/gi, '\n')
+    .replace(/<\/?(em|i)>/gi, '*')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+// ------------------------------------------------------------
+// galat yang bisa dibaca orang awam
+// ------------------------------------------------------------
+type PgError = { code?: string; message?: string; details?: string } | null;
+function pesan(e: PgError | Error, bawaan: string): Error {
+  const kode = (e as { code?: string })?.code ?? '';
+  const isi = `${(e as { message?: string })?.message ?? ''} ${(e as { details?: string })?.details ?? ''}`;
+  if (kode === '23505') return new Error('Slug sudah dipakai komunitas lain. Ganti slug.');
+  if (kode === '23514' || /check constraint/i.test(isi)) {
+    if (/_(web|wa|discord|ig|tiktok)_check/.test(isi)) return new Error('Tautan tidak sah. Tautan wajib diawali https://');
+    if (/_slug_check/.test(isi)) return new Error('Slug hanya boleh huruf kecil, angka, dan tanda hubung.');
+    if (/_logo_check/.test(isi)) return new Error('Logo tidak sah. Unggah ulang logonya.');
+    return new Error('Ada isian yang tidak sah. Periksa lagi.');
+  }
+  if (kode === '42501' || /row-level security|permission denied/i.test(isi)) return new Error('Akun ini tidak punya hak admin.');
+  if (kode === 'PGRST205' || kode === '42P01' || /does not exist|schema cache/i.test(isi))
+    return new Error('Tabel CMS belum dipasang di Supabase. Jalankan migrasi 0006_cms.sql di SQL Editor.');
+  if (/Failed to fetch|NetworkError|Load failed/i.test(isi)) return new Error('Tidak bisa terhubung ke database. Periksa internet lalu coba lagi.');
+  return new Error(`${bawaan}${isi.trim() ? ` (${isi.trim()})` : ''}`);
+}
+
+export interface CmsRepo {
+  komunitas(): Promise<KomunitasCms[]>;
+  /** Tambah (baru) atau simpan ulang satu komunitas utuh. */
+  simpanKomunitas(k: KomunitasCms, baru: boolean): Promise<void>;
+  ubahKomunitas(slug: string, patch: Partial<Pick<KomunitasCms, 'tampil' | 'urutan'>>): Promise<void>;
+  hapusKomunitas(slug: string): Promise<void>;
+  teks(): Promise<Record<string, Teks3>>;
+  /** isi null = kembali ke teks bawaan web. */
+  simpanTeks(kunci: string, isi: Teks3 | null): Promise<void>;
+  riwayat(batas: number): Promise<RiwayatCms[]>;
+  unggahLogo(berkas: File, slug: string): Promise<string>;
+}
+
+const KOLOM = 'slug,nama,kanal,kategori,logo,topik,anggota,web,wa,discord,ig,tiktok,deskripsi,tampil,urutan,diubah';
+
+function barisSimpan(k: KomunitasCms) {
+  const kosong = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
+  return {
+    slug: k.slug,
+    nama: k.nama.trim(),
+    kanal: k.kanal,
+    kategori: kosong(k.kategori),
+    logo: k.logo,
+    topik: k.topik.map((t) => t.trim()).filter(Boolean),
+    anggota: k.anggota,
+    web: kosong(k.web),
+    wa: kosong(k.wa),
+    discord: kosong(k.discord),
+    ig: kosong(k.ig),
+    tiktok: kosong(k.tiktok),
+    deskripsi: Object.fromEntries(Object.entries(k.deskripsi).filter(([, v]) => v && v.trim()).map(([b, v]) => [b, v!.trim()])),
+    tampil: k.tampil,
+    urutan: k.urutan,
+  };
+}
+
+class SupabaseCms implements CmsRepo {
+  private get db() {
+    const db = getBrowserSupabase();
+    if (!db) throw new Error('Supabase belum diatur.');
+    return db;
+  }
+
+  async komunitas() {
+    const { data, error } = await this.db.from('cms_komunitas').select(KOLOM).order('urutan').order('nama');
+    if (error) throw pesan(error, 'Gagal memuat komunitas.');
+    return (data ?? []) as unknown as KomunitasCms[];
+  }
+
+  async simpanKomunitas(k: KomunitasCms, baru: boolean) {
+    const baris = barisSimpan(k);
+    if (baru) {
+      const { error } = await this.db.from('cms_komunitas').insert(baris);
+      if (error) throw pesan(error, 'Gagal menambah komunitas.');
+      return;
+    }
+    const { data, error } = await this.db.from('cms_komunitas').update(baris).eq('slug', k.slug).select('slug');
+    if (error) throw pesan(error, 'Gagal menyimpan komunitas.');
+    if (!data?.length) throw new Error('Tidak tersimpan. Komunitas ini sudah dihapus atau akun admin sudah keluar.');
+  }
+
+  async ubahKomunitas(slug: string, patch: Partial<Pick<KomunitasCms, 'tampil' | 'urutan'>>) {
+    const { data, error } = await this.db.from('cms_komunitas').update(patch).eq('slug', slug).select('slug');
+    if (error) throw pesan(error, 'Gagal menyimpan.');
+    if (!data?.length) throw new Error('Tidak tersimpan. Muat ulang halaman lalu coba lagi.');
+  }
+
+  async hapusKomunitas(slug: string) {
+    const { data, error } = await this.db.from('cms_komunitas').delete().eq('slug', slug).select('slug');
+    if (error) throw pesan(error, 'Gagal menghapus komunitas.');
+    if (!data?.length) throw new Error('Tidak terhapus. Muat ulang halaman lalu coba lagi.');
+  }
+
+  async teks() {
+    const { data, error } = await this.db.from('cms_teks').select('kunci,isi');
+    if (error) throw pesan(error, 'Gagal memuat teks.');
+    return Object.fromEntries(((data ?? []) as { kunci: string; isi: Teks3 }[]).map((r) => [r.kunci, r.isi ?? {}]));
+  }
+
+  async simpanTeks(kunci: string, isi: Teks3 | null) {
+    if (!isi) {
+      const { error } = await this.db.from('cms_teks').delete().eq('kunci', kunci);
+      if (error) throw pesan(error, 'Gagal mengembalikan teks.');
+      return;
+    }
+    const { error } = await this.db.from('cms_teks').upsert({ kunci, isi }, { onConflict: 'kunci' });
+    if (error) throw pesan(error, 'Gagal menyimpan teks.');
+  }
+
+  async riwayat(batas: number) {
+    const { data, error } = await this.db.from('cms_riwayat').select('id,tabel,kunci,aksi,waktu,sebelum,sesudah').order('id', { ascending: false }).limit(batas);
+    if (error) throw pesan(error, 'Gagal memuat riwayat.');
+    return (data ?? []) as RiwayatCms[];
+  }
+
+  async unggahLogo(berkas: File, slug: string) {
+    const ext = berkas.type === 'image/png' ? 'png' : berkas.type === 'image/webp' ? 'webp' : 'jpg';
+    const jalur = `logo/${slug || 'komunitas'}-${Date.now().toString(36)}.${ext}`;
+    const { error } = await this.db.storage.from('cms').upload(jalur, berkas, { contentType: berkas.type, cacheControl: '31536000', upsert: false });
+    if (error) throw pesan(error as PgError, 'Gagal mengunggah logo.');
+    return this.db.storage.from('cms').getPublicUrl(jalur).data.publicUrl;
+  }
+}
+
+// ------------------------------------------------------------
+// mode demo: localStorage
+// ------------------------------------------------------------
+const DEMO_KUNCI = 'catalyst-demo-cms';
+interface DemoIsi {
+  komunitas: KomunitasCms[];
+  teks: Record<string, Teks3>;
+  riwayat: RiwayatCms[];
+}
+
+class DemoCms implements CmsRepo {
+  private async isi(): Promise<DemoIsi> {
+    try {
+      const s = JSON.parse(localStorage.getItem(DEMO_KUNCI) || 'null') as DemoIsi | null;
+      if (s) return s;
+    } catch {}
+    await muatSkrip('/komunitas/daftar.js').catch(() => {});
+    const asal = ((window as unknown as { CATALYST_DAFTAR_KOMUNITAS?: Record<string, unknown>[] }).CATALYST_DAFTAR_KOMUNITAS ?? []) as Record<string, unknown>[];
+    const komunitas = asal.map((k, i) => ({
+      slug: String(k.slug),
+      nama: String(k.nama),
+      kanal: k.kanal as KanalCms,
+      kategori: (k.kategori as string) ?? null,
+      logo: String(k.logo),
+      topik: (k.topik as string[]) ?? [],
+      anggota: (k.anggota as string[]) ?? [],
+      web: (k.web as string) ?? null,
+      wa: (k.wa as string) ?? null,
+      discord: (k.discord as string) ?? null,
+      ig: (k.ig as string) ?? null,
+      tiktok: (k.tiktok as string) ?? null,
+      deskripsi: (k.deskripsi as Teks3) ?? {},
+      tampil: true,
+      urutan: (i + 1) * 10,
+    }));
+    const s = { komunitas, teks: {}, riwayat: [] };
+    this.tulis(s);
+    return s;
+  }
+  private tulis(s: DemoIsi) {
+    localStorage.setItem(DEMO_KUNCI, JSON.stringify(s));
+  }
+  private catat(s: DemoIsi, tabel: string, kunci: string, aksi: RiwayatCms['aksi'], sebelum: unknown, sesudah: unknown) {
+    s.riwayat.unshift({
+      id: (s.riwayat[0]?.id ?? 0) + 1,
+      tabel,
+      kunci,
+      aksi,
+      waktu: new Date().toISOString(),
+      sebelum: (sebelum ?? null) as Record<string, unknown> | null,
+      sesudah: (sesudah ?? null) as Record<string, unknown> | null,
+    });
+    s.riwayat = s.riwayat.slice(0, 200);
+  }
+  private periksa(k: KomunitasCms) {
+    if (!SLUG_CMS.test(k.slug)) throw new Error('Slug hanya boleh huruf kecil, angka, dan tanda hubung.');
+    for (const t of TAUTAN_CMS) {
+      const v = k[t.key];
+      if (v && !/^https:\/\/[^\s"'<>`]+$/.test(v.trim())) throw new Error('Tautan tidak sah. Tautan wajib diawali https://');
+    }
+  }
+
+  async komunitas() {
+    return [...(await this.isi()).komunitas].sort((a, b) => a.urutan - b.urutan || a.nama.localeCompare(b.nama));
+  }
+  async simpanKomunitas(k: KomunitasCms, baru: boolean) {
+    this.periksa(k);
+    const s = await this.isi();
+    const i = s.komunitas.findIndex((x) => x.slug === k.slug);
+    const b = { ...barisSimpan(k), diubah: new Date().toISOString() } as KomunitasCms;
+    if (baru) {
+      if (i >= 0) throw new Error('Slug sudah dipakai komunitas lain. Ganti slug.');
+      s.komunitas.push(b);
+      this.catat(s, 'cms_komunitas', k.slug, 'tambah', null, b);
+    } else {
+      if (i < 0) throw new Error('Tidak tersimpan. Komunitas ini sudah dihapus.');
+      this.catat(s, 'cms_komunitas', k.slug, 'ubah', s.komunitas[i], b);
+      s.komunitas[i] = b;
+    }
+    this.tulis(s);
+  }
+  async ubahKomunitas(slug: string, patch: Partial<Pick<KomunitasCms, 'tampil' | 'urutan'>>) {
+    const s = await this.isi();
+    const k = s.komunitas.find((x) => x.slug === slug);
+    if (!k) throw new Error('Tidak tersimpan. Muat ulang halaman lalu coba lagi.');
+    const lama = { ...k };
+    Object.assign(k, patch, { diubah: new Date().toISOString() });
+    this.catat(s, 'cms_komunitas', slug, 'ubah', lama, k);
+    this.tulis(s);
+  }
+  async hapusKomunitas(slug: string) {
+    const s = await this.isi();
+    const k = s.komunitas.find((x) => x.slug === slug);
+    s.komunitas = s.komunitas.filter((x) => x.slug !== slug);
+    this.catat(s, 'cms_komunitas', slug, 'hapus', k, null);
+    this.tulis(s);
+  }
+  async teks() {
+    return (await this.isi()).teks;
+  }
+  async simpanTeks(kunci: string, isi: Teks3 | null) {
+    const s = await this.isi();
+    const lama = s.teks[kunci] ?? null;
+    if (isi) s.teks[kunci] = isi;
+    else delete s.teks[kunci];
+    this.catat(s, 'cms_teks', kunci, isi ? (lama ? 'ubah' : 'tambah') : 'hapus', lama && { kunci, isi: lama }, isi && { kunci, isi });
+    this.tulis(s);
+  }
+  async riwayat(batas: number) {
+    return (await this.isi()).riwayat.slice(0, batas);
+  }
+  async unggahLogo(berkas: File) {
+    // Demo: gambar disimpan sebagai data URL tidak lolos aturan logo, jadi pakai logo contoh.
+    void berkas;
+    return 'blockplay.webp';
+  }
+}
+
+let cms: CmsRepo | null = null;
+export function getCms(): CmsRepo {
+  if (!cms) cms = getBrowserSupabase() ? new SupabaseCms() : new DemoCms();
+  return cms;
+}

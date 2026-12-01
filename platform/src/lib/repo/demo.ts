@@ -483,7 +483,8 @@ export class DemoRepo implements PassportRepo {
 
   // ---------- admin ----------
   async isStaff() {
-    return false;
+    // Mode demo (tanpa Supabase): Admin CMS bisa dicoba dengan data contoh di browser ini.
+    return true;
   }
   async getReviewQueue(): Promise<ReviewQueue> {
     return { claims: [] };

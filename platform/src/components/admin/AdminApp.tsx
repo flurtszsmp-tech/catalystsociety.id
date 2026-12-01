@@ -3,6 +3,8 @@
 /* ===========================================================
    Dashboard admin Catalyst.
 
+   Admin CMS (catalystsociety.id/admin-cms/): isi website (komunitas, teks
+   landing) dan data Passport dalam satu aplikasi.
    Hanya untuk akun info@catalystsociety.id. Halaman ini sekadar tampilan:
    setiap baris yang terbaca dan setiap pemeriksaan diputuskan database
    (public.is_staff, RLS, dan fungsi admin_* / staff_review_claim), jadi
@@ -31,8 +33,27 @@ import {
   type Stage,
 } from '@/lib/types';
 import { safeHref } from '@/lib/url';
+import { getCms, teksBawaan, type KomunitasCms, type RiwayatCms, type Teks3 } from '@/lib/cms';
+import { Gagal, KomunitasCmsView, KontenView, Muat, RiwayatList, type Kamus } from './Cms';
 
-type Tab = 'ringkasan' | 'pengguna' | 'aktivitas' | 'verifikasi' | 'kolaborasi' | 'masukan';
+type Tab = 'beranda' | 'komunitas' | 'konten' | 'pengguna' | 'statistik' | 'aktivitas' | 'verifikasi' | 'kolaborasi' | 'masukan' | 'lainnya';
+const SEMUA_TAB: Tab[] = ['beranda', 'komunitas', 'konten', 'pengguna', 'statistik', 'aktivitas', 'verifikasi', 'kolaborasi', 'masukan', 'lainnya'];
+const JUDUL: Record<Tab, string> = {
+  beranda: 'Beranda',
+  komunitas: 'Komunitas',
+  konten: 'Konten Landing',
+  pengguna: 'Pengguna',
+  statistik: 'Statistik',
+  aktivitas: 'Aktivitas',
+  verifikasi: 'Verifikasi Journey',
+  kolaborasi: 'Kolaborasi',
+  masukan: 'Masukan',
+  lainnya: 'Lainnya',
+};
+const dariHash = (): Tab => {
+  const h = typeof location === 'undefined' ? '' : location.hash.slice(1);
+  return (SEMUA_TAB as string[]).includes(h) ? (h as Tab) : 'beranda';
+};
 
 interface Data {
   accounts: AdminAccount[];
@@ -78,12 +99,33 @@ const KIND_LABEL: Record<string, string> = {
 export function AdminApp() {
   const toast = useToast();
   const repo = useMemo(() => getRepo(), []);
+  const cms = useMemo(() => getCms(), []);
   const [akses, setAkses] = useState<'muat' | 'tamu' | 'bukan' | 'ok'>('muat');
   const [email, setEmail] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('ringkasan');
+  const [tab, setTabState] = useState<Tab>('beranda');
   const [detail, setDetail] = useState<string | null>(null);
+  // isi website
+  const [kom, setKom] = useState<KomunitasCms[] | null>(null);
+  const [teks, setTeks] = useState<Record<string, Teks3> | null>(null);
+  const [riwayat, setRiwayat] = useState<RiwayatCms[] | null>(null);
+  const [kamus, setKamus] = useState<Kamus>(null);
+  const [cmsGalat, setCmsGalat] = useState<string | null>(null);
+  const [tambahKom, setTambahKom] = useState(false);
+  const [bukaKonten, setBukaKonten] = useState<string | null>(null);
+
+  const setTab = useCallback((t: Tab) => {
+    setTabState(t);
+    if (location.hash.slice(1) !== t) history.pushState(null, '', `#${t}`);
+    window.scrollTo(0, 0);
+  }, []);
+  useEffect(() => {
+    setTabState(dariHash());
+    const ikut = () => setTabState(dariHash());
+    addEventListener('popstate', ikut);
+    return () => removeEventListener('popstate', ikut);
+  }, []);
 
   const muat = useCallback(async () => {
     setGalat(null);
@@ -102,27 +144,47 @@ export function AdminApp() {
     }
   }, [repo]);
 
+  const segarRiwayat = useCallback(() => {
+    cms.riwayat(10).then(setRiwayat, () => {});
+  }, [cms]);
+
+  const muatCms = useCallback(async () => {
+    setCmsGalat(null);
+    try {
+      const [k, t, r] = await Promise.all([cms.komunitas(), cms.teks(), cms.riwayat(10)]);
+      setKom(k);
+      setTeks(t);
+      setRiwayat(r);
+    } catch (e) {
+      setCmsGalat(e instanceof Error ? e.message : 'Gagal memuat isi website.');
+    }
+  }, [cms]);
+
   useEffect(() => {
     (async () => {
       const user = await repo.getSessionUser().catch(() => null);
       if (!user) {
         setAkses('tamu');
-        location.replace(`/login?next=${encodeURIComponent('/admin/')}`);
+        location.replace('/login-cms/');
         return;
       }
       setEmail(user.email);
-      const staff = await repo.isStaff();
+      const staff = await repo.isStaff().catch(() => false);
       setAkses(staff ? 'ok' : 'bukan');
-      if (staff) void muat();
+      if (staff) {
+        void muat();
+        void muatCms();
+        void teksBawaan().then(setKamus);
+      }
     })();
-  }, [repo, muat]);
+  }, [repo, muat, muatCms]);
 
   const byId = useMemo(() => new Map((data?.profiles ?? []).map((p) => [p.id, p])), [data]);
   const akun = useMemo(() => new Map((data?.accounts ?? []).map((a) => [a.id, a])), [data]);
 
   async function keluar() {
     await repo.signOut().catch(() => {});
-    location.href = '/';
+    location.href = '/login-cms/';
   }
 
   if (akses !== 'ok') {
@@ -135,16 +197,16 @@ export function AdminApp() {
           <>
             <h1>Khusus admin Catalyst</h1>
             <p>
-              Dashboard ini hanya untuk akun admin Catalyst dengan email yang sudah terkonfirmasi.
+              Admin CMS hanya untuk akun admin Catalyst dengan email yang sudah terkonfirmasi.
               {email ? ` Anda masuk sebagai ${email}.` : ''}
             </p>
             <div className="adm-gate-act">
-              <a className="ui-btn ui-btn-primary" href="/passport/">
+              <button type="button" className="ui-btn ui-btn-primary" onClick={() => void keluar()}>
+                Masuk dengan akun lain
+              </button>
+              <a className="ui-btn ui-btn-ghost" href="/passport/">
                 Buka Passport
               </a>
-              <button type="button" className="ui-btn ui-btn-ghost" onClick={() => void keluar()}>
-                Keluar
-              </button>
             </div>
           </>
         )}
@@ -155,62 +217,158 @@ export function AdminApp() {
   const menunggu = data?.queue.claims.length ?? 0;
   const masukanBaru = data?.feedback.filter((f) => f.status === 'baru').length ?? 0;
   const kolaborasiBaru = data?.collabs.filter((c) => c.status === 'baru').length ?? 0;
-  const TABS: { key: Tab; label: string; icon: string; n?: number }[] = [
-    { key: 'ringkasan', label: 'Ringkasan', icon: 'chart' },
-    { key: 'pengguna', label: 'Pengguna', icon: 'users', n: data?.profiles.length },
+  const ubahKom = (fn: (d: KomunitasCms[]) => KomunitasCms[]) => {
+    setKom((d) => fn(d ?? []));
+    setTimeout(segarRiwayat, 1500);
+  };
+  const mulaiTambah = () => {
+    setTab('komunitas');
+    setTambahKom(true);
+  };
+  const ubahKonten = (id: string) => {
+    setTab('konten');
+    setBukaKonten(id);
+  };
+
+  type Item = { key: Tab; label: string; icon: string; n?: number };
+  const WEB: Item[] = [
+    { key: 'komunitas', label: 'Komunitas', icon: 'users', n: kom?.length },
+    { key: 'konten', label: 'Konten Landing', icon: 'globe' },
+  ];
+  const PLATFORM: Item[] = [
+    { key: 'pengguna', label: 'Pengguna', icon: 'user', n: data?.profiles.length },
+    { key: 'statistik', label: 'Statistik', icon: 'chart' },
     { key: 'aktivitas', label: 'Aktivitas', icon: 'journey' },
-    { key: 'verifikasi', label: 'Verifikasi Journey', icon: 'shield-check', n: menunggu || undefined },
+    { key: 'verifikasi', label: 'Verifikasi Journey', icon: 'shield', n: menunggu || undefined },
     { key: 'kolaborasi', label: 'Kolaborasi', icon: 'briefcase', n: kolaborasiBaru || undefined },
     { key: 'masukan', label: 'Masukan', icon: 'chat', n: masukanBaru || undefined },
   ];
+  const HP: Item[] = [
+    { key: 'beranda', label: 'Beranda', icon: 'home' },
+    { key: 'komunitas', label: 'Komunitas', icon: 'users' },
+    { key: 'konten', label: 'Konten', icon: 'globe' },
+    { key: 'pengguna', label: 'Pengguna', icon: 'user' },
+    { key: 'lainnya', label: 'Lainnya', icon: 'menu', n: menunggu + kolaborasiBaru + masukanBaru || undefined },
+  ];
+  const hpAktif = HP.some((h) => h.key === tab) ? tab : 'lainnya';
+  const tombolMenu = (t: Item) => (
+    <button key={t.key} type="button" className={`acms-menu${tab === t.key ? ' on' : ''}`} aria-current={tab === t.key ? 'page' : undefined} onClick={() => setTab(t.key)}>
+      <Icon name={t.icon} />
+      {t.label}
+      {t.n !== undefined && <span className="acms-n">{angka(t.n)}</span>}
+    </button>
+  );
+
+  const butuhPlatform = !['beranda', 'komunitas', 'konten', 'lainnya'].includes(tab);
+  const jml =
+    tab === 'komunitas' && kom ? `${kom.filter((k) => k.tampil).length} tampil dari ${kom.length}` : tab === 'pengguna' && data ? `${angka(data.profiles.length)}` : null;
 
   return (
-    <div className="adm">
-      <header className="adm-top">
-        <a className="adm-brand" href="/" aria-label="Catalyst Society">
+    <div className="acms">
+      <aside className="acms-samping" aria-label="Menu admin">
+        <a className="acms-merek" href="/" target="_blank" rel="noopener noreferrer" title="Buka website">
           <BrandMark />
-          <span translate="no">
-            <b>CATALYST</b>
-            <small>ADMIN</small>
+          <span>
+            Admin Catalyst<small>catalystsociety.id</small>
           </span>
         </a>
-        <nav className="adm-tabs" aria-label="Bagian dashboard">
-          {TABS.map((t) => (
-            <button key={t.key} type="button" className={tab === t.key ? 'on' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => setTab(t.key)}>
-              <Icon name={t.icon} />
-              {t.label}
-              {t.n !== undefined && <span className="adm-n">{angka(t.n)}</span>}
-            </button>
-          ))}
-        </nav>
-        <div className="adm-me">
-          <button type="button" className="ui-icon-btn" onClick={() => void muat()} aria-label="Muat ulang data" title="Muat ulang">
-            <Icon name="up" />
-          </button>
-          <span className="adm-email">{email}</span>
-          <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={() => void keluar()}>
-            <Icon name="logout" />
-            Keluar
+        {tombolMenu({ key: 'beranda', label: 'Beranda', icon: 'home' })}
+        <div className="acms-grup">Website</div>
+        {WEB.map(tombolMenu)}
+        <div className="acms-grup">Platform</div>
+        {PLATFORM.map(tombolMenu)}
+        <div className="acms-akun">
+          <span className="acms-av" aria-hidden>
+            {(email ?? 'A').slice(0, 1).toUpperCase()}
+          </span>
+          <span className="acms-akun-isi">
+            Admin<small>{email}</small>
+          </span>
+          <button type="button" className="acms-ikon" onClick={() => void keluar()} aria-label="Keluar" title="Keluar">
+            <Icon name="door" />
           </button>
         </div>
-      </header>
+      </aside>
 
-      <main className="adm-main">
-        {galat ? (
-          <div className="ui-empty" role="alert">
-            <b>Data tidak bisa dimuat</b>
-            <p>{galat}</p>
-            <button type="button" className="ui-btn ui-btn-primary" onClick={() => void muat()}>
-              Coba lagi
+      <main className="acms-utama">
+        <div className="acms-kepala">
+          <h1>{JUDUL[tab]}</h1>
+          {jml && <span className="acms-jml">{jml}</span>}
+          <div className="acms-kanan">
+            {tab === 'komunitas' && (
+              <button type="button" className="acms-tombol utama acms-tambah" onClick={mulaiTambah}>
+                <Icon name="plus" />
+                Tambah komunitas
+              </button>
+            )}
+            <a className="acms-tombol" href={tab === 'komunitas' ? '/#community' : '/'} target="_blank" rel="noopener noreferrer">
+              <Icon name="globe" />
+              <span className="acms-hp-sembunyi">Lihat website</span>
+            </a>
+          </div>
+        </div>
+
+        {tab === 'beranda' ? (
+          <Beranda
+            data={data}
+            kom={kom}
+            riwayat={riwayat}
+            cmsGalat={cmsGalat}
+            onTab={setTab}
+            onTambah={mulaiTambah}
+            onKonten={ubahKonten}
+          />
+        ) : tab === 'komunitas' ? (
+          <KomunitasCmsView data={kom} setData={ubahKom} galat={cmsGalat} onMuat={() => void muatCms()} baru={tambahKom} onBaruSelesai={() => setTambahKom(false)} />
+        ) : tab === 'konten' ? (
+          <KontenView
+            teks={teks}
+            kamus={kamus}
+            galat={cmsGalat}
+            onMuat={() => void muatCms()}
+            buka={bukaKonten}
+            setBuka={setBukaKonten}
+            onTersimpan={(ubah) => {
+              setTeks((t) => {
+                const n = { ...(t ?? {}) };
+                for (const [k, v] of Object.entries(ubah)) {
+                  if (v) n[k] = v;
+                  else delete n[k];
+                }
+                return n;
+              });
+              setTimeout(segarRiwayat, 800);
+            }}
+          />
+        ) : tab === 'lainnya' ? (
+          <div className="acms-panel">
+            {PLATFORM.filter((p) => p.key !== 'pengguna').map((p) => (
+              <button key={p.key} type="button" className="acms-baris" onClick={() => setTab(p.key)}>
+                <span className="acms-ik">
+                  <Icon name={p.icon} />
+                </span>
+                <span className="acms-isi">
+                  <b>{p.label}</b>
+                </span>
+                {p.n !== undefined && <span className="acms-lencana kuning">{angka(p.n)}</span>}
+                <Icon name="chevron" className="acms-panah" />
+              </button>
+            ))}
+            <button type="button" className="acms-baris" onClick={() => void keluar()}>
+              <span className="acms-ik">
+                <Icon name="door" />
+              </span>
+              <span className="acms-isi">
+                <b>Keluar</b>
+                <span>{email}</span>
+              </span>
             </button>
           </div>
+        ) : butuhPlatform && galat ? (
+          <Gagal pesan={galat} onMuat={() => void muat()} />
         ) : !data ? (
-          <div className="adm-skel">
-            {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="ui-skeleton" />
-            ))}
-          </div>
-        ) : tab === 'ringkasan' ? (
+          <Muat />
+        ) : tab === 'statistik' ? (
           <Ringkasan data={data} byId={byId} onOpen={setDetail} onTab={setTab} />
         ) : tab === 'pengguna' ? (
           <Pengguna data={data} akun={akun} onOpen={setDetail} />
@@ -263,8 +421,149 @@ export function AdminApp() {
         )}
       </main>
 
+      {tab === 'komunitas' && kom && (
+        <button type="button" className="acms-fab" aria-label="Tambah komunitas" onClick={mulaiTambah}>
+          <Icon name="plus" />
+        </button>
+      )}
+
+      <nav className="acms-tab-hp" aria-label="Menu admin">
+        {HP.map((h) => (
+          <button key={h.key} type="button" className={hpAktif === h.key ? 'on' : ''} aria-current={hpAktif === h.key ? 'page' : undefined} onClick={() => setTab(h.key)}>
+            <span className="acms-tab-ik">
+              <Icon name={h.icon} />
+              {h.n ? <i>{h.n > 9 ? '9+' : h.n}</i> : null}
+            </span>
+            {h.label}
+          </button>
+        ))}
+      </nav>
+
       {detail && <UserDetail id={detail} account={akun.get(detail) ?? null} onClose={() => setDetail(null)} />}
     </div>
+  );
+}
+
+/* ---------- beranda ---------- */
+
+function Beranda({
+  data,
+  kom,
+  riwayat,
+  cmsGalat,
+  onTab,
+  onTambah,
+  onKonten,
+}: {
+  data: Data | null;
+  kom: KomunitasCms[] | null;
+  riwayat: RiwayatCms[] | null;
+  cmsGalat: string | null;
+  onTab: (t: Tab) => void;
+  onTambah: () => void;
+  onKonten: (id: string) => void;
+}) {
+  const p = data?.profiles ?? [];
+  const baru7 = p.filter((x) => new Date(x.createdAt).getTime() >= hariLalu(7)).length;
+  const menunggu = data?.queue.claims.length ?? 0;
+  const kolab = data?.collabs.filter((c) => c.status === 'baru').length ?? 0;
+  const masukan = data?.feedback.filter((f) => f.status === 'baru').length ?? 0;
+  const nilai = (n: number | undefined) => (n === undefined ? '…' : angka(n));
+  const cek = [
+    { tab: 'verifikasi' as Tab, ikon: 'shield', judul: 'Verifikasi Journey', ket: 'Pengajuan naik tahap menunggu keputusan', n: menunggu },
+    { tab: 'kolaborasi' as Tab, ikon: 'briefcase', judul: 'Kolaborasi baru', ket: 'Permintaan kerja sama dari form landing', n: kolab },
+    { tab: 'masukan' as Tab, ikon: 'chat', judul: 'Masukan pengguna', ket: 'Dikirim dari Passport', n: masukan },
+  ];
+  return (
+    <>
+      <p className="acms-sapa">Isi website diubah lewat menu Komunitas dan Konten Landing, dan langsung tayang di catalystsociety.id.</p>
+      {cmsGalat && (
+        <div className="ui-form-error acms-peringatan" role="alert">
+          <span>{cmsGalat}</span>
+        </div>
+      )}
+      <div className="acms-ringkas">
+        <div>
+          <span className="acms-mono">Pengguna</span>
+          <b>{nilai(data ? p.length : undefined)}</b>
+        </div>
+        <div>
+          <span className="acms-mono">Daftar 7 hari</span>
+          <b>{nilai(data ? baru7 : undefined)}</b>
+        </div>
+        <div>
+          <span className="acms-mono">Komunitas tampil</span>
+          <b>{nilai(kom?.filter((k) => k.tampil).length)}</b>
+        </div>
+        <div>
+          <span className="acms-mono">Menunggu dicek</span>
+          <b>{nilai(data ? menunggu + kolab + masukan : undefined)}</b>
+        </div>
+      </div>
+      <div className="acms-dua">
+        <div>
+          <div className="acms-judul-grup">
+            <span className="acms-mono">Perlu dicek</span>
+          </div>
+          <div className="acms-panel">
+            {cek.map((c) => (
+              <button key={c.tab} type="button" className="acms-baris" onClick={() => onTab(c.tab)}>
+                <span className="acms-ik">
+                  <Icon name={c.ikon} />
+                </span>
+                <span className="acms-isi">
+                  <b>{c.judul}</b>
+                  <span>{c.ket}</span>
+                </span>
+                <span className={`acms-lencana${c.n ? ' kuning' : ''}`}>{data ? angka(c.n) : '…'}</span>
+                <Icon name="chevron" className="acms-panah" />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="acms-judul-grup">
+            <span className="acms-mono">Ubah cepat</span>
+          </div>
+          <div className="acms-panel">
+            <button type="button" className="acms-baris" onClick={onTambah}>
+              <span className="acms-ik">
+                <Icon name="plus" />
+              </span>
+              <span className="acms-isi">
+                <b>Tambah komunitas</b>
+                <span>Langsung tampil di landing</span>
+              </span>
+              <Icon name="chevron" className="acms-panah" />
+            </button>
+            <button type="button" className="acms-baris" onClick={() => onKonten('hero')}>
+              <span className="acms-ik">
+                <Icon name="home" />
+              </span>
+              <span className="acms-isi">
+                <b>Ubah teks hero</b>
+                <span>Judul, deskripsi, dan tombol di bagian paling atas</span>
+              </span>
+              <Icon name="chevron" className="acms-panah" />
+            </button>
+            <button type="button" className="acms-baris" onClick={() => onKonten('angka')}>
+              <span className="acms-ik">
+                <Icon name="chart" />
+              </span>
+              <span className="acms-isi">
+                <b>Perbarui angka pencapaian</b>
+                <span>Orang terjangkau, mitra, startup</span>
+              </span>
+              <Icon name="chevron" className="acms-panah" />
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="acms-judul-grup">
+        <span className="acms-mono">Terakhir diubah</span>
+      </div>
+      <RiwayatList items={cmsGalat ? [] : riwayat} />
+    </>
   );
 }
 

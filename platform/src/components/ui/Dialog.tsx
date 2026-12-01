@@ -15,6 +15,8 @@ interface ModalProps {
    * tidak menutup, supaya galat penyimpanan tidak hilang bersama formulirnya.
    */
   dismissible?: boolean;
+  /** Kelas tambahan, misalnya untuk laci samping di Admin CMS. */
+  className?: string;
 }
 
 /**
@@ -26,7 +28,7 @@ interface ModalProps {
  * React menjalankan autoFocus sebelum showModal(), saat dialog masih
  * tertutup, sehingga tidak berpengaruh.
  */
-export function Modal({ open, onClose, title, children, width = 520, dismissible = true }: ModalProps) {
+export function Modal({ open, onClose, title, children, width = 520, dismissible = true, className }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   // Klik latar hanya dihitung bila tekanan juga dimulai di latar. Tanpa
   // ini, memilih teks lalu melepas tombol di luar kotak menutup dialog.
@@ -51,7 +53,7 @@ export function Modal({ open, onClose, title, children, width = 520, dismissible
   return (
     <dialog
       ref={ref}
-      className="ui-modal"
+      className={className ? `ui-modal ${className}` : 'ui-modal'}
       style={{ maxWidth: width }}
       aria-labelledby={titleId}
       onCancel={(e) => {

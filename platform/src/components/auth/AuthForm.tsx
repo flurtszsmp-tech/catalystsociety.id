@@ -24,7 +24,7 @@ type Pesan = { jenis: 'err' | 'ok'; teks: string } | null;
  * aslinya tidak ditampilkan mentah, karena sebagian membocorkan
  * apakah sebuah email terdaftar.
  */
-function terjemah(e: AuthError): string {
+export function terjemah(e: AuthError): string {
   switch (e.code) {
     case 'invalid_credentials':
       return 'Email atau kata sandi salah.';
