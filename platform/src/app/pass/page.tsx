@@ -15,6 +15,8 @@ import '@/styles/ui.css';
 import '@/styles/passport.css';
 import '@/styles/passport-halo.css';
 import '@/styles/passport-launch.css';
+// ukuran ringkas yang sama dengan dasbor Passport, supaya profil yang dibagikan tidak kebesaran
+import '@/styles/passport-kecil.css';
 
 /**
  * Profil publik untuk ekspor statis. Alamat rapinya /pass/<slug>; karena GitHub
