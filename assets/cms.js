@@ -40,6 +40,8 @@
         deskripsi: r.deskripsi && typeof r.deskripsi === 'object' ? r.deskripsi : {}
       };
       TAUTAN.forEach(function (n) { if (typeof r[n] === 'string' && /^https:\/\//.test(r[n])) k[n] = r[n]; });
+      /* backdrop: foto unggahan (https) atau nama berkas di komunitas/sampul/; kosong = logo dikaburkan */
+      if (typeof r.sampul === 'string' && /^(https:\/\/|[A-Za-z0-9._-]+$)/.test(r.sampul)) k.sampul = r.sampul;
       return k;
     });
   }

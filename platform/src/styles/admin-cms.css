@@ -138,6 +138,21 @@ button.acms-baris:hover,.acms-baris:has(.acms-buka:hover){background:#fafaf8}
 .acms-logo-pilih img,.acms-logo-kosong{width:72px;height:72px;border-radius:50%;border:1px solid #e4e4e0;object-fit:cover;flex:none;background:#fff}
 .acms-logo-kosong{display:grid;place-items:center;background:#f4f4f2;color:#8a8a85}
 .acms-logo-kosong svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+/* backdrop kartu: dua pilihan, Bawaan (logo dikaburkan seperti di landing) dan foto sendiri */
+.acms-sampul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.acms-sampul-opsi{display:block;width:100%;padding:0;text-align:left;font:inherit;color:inherit;background:#fff;
+  border:1px solid var(--a-garis-kuat);border-radius:12px;overflow:hidden;cursor:pointer}
+.acms-sampul-opsi:hover:not(:disabled){border-color:var(--a-teks)}
+.acms-sampul-opsi.on{border-color:var(--a-hitam);box-shadow:0 0 0 1px var(--a-hitam)}
+.acms-sampul-opsi:disabled{opacity:.5;cursor:not-allowed}
+.acms-sampul-gbr{position:relative;display:grid;place-items:center;height:64px;overflow:hidden;background:#e9e9e6}
+.acms-sampul-gbr img{width:100%;height:100%;object-fit:cover}
+.acms-sampul-gbr img.kabur{position:absolute;inset:-40%;width:180%;height:180%;max-width:none;filter:blur(14px) saturate(.6);opacity:.42}
+.acms-sampul-gbr.kosong{background:#f4f4f2;color:var(--a-pudar)}
+.acms-sampul-gbr svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.acms-sampul-nama{display:block;padding:8px 10px;font-size:13.5px;font-weight:500}
+.acms-sampul-nama small{display:block;font-size:12px;font-weight:400;color:var(--a-redup)}
+.acms-sampul-ganti{margin-top:10px}
 .acms-segmen{display:inline-flex;background:#f4f4f2;border-radius:10px;padding:3px;margin-bottom:8px}
 .acms-segmen button{border:0;background:none;min-height:38px;padding:0 14px;border-radius:8px;font-size:14px;color:#5f5f5b;cursor:pointer;position:relative}
 .acms-segmen button.on{background:#fff;color:#111;box-shadow:0 1px 2px rgba(0,0,0,.08)}

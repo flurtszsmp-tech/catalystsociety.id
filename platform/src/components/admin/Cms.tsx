@@ -21,7 +21,9 @@ import {
   getCms,
   htmlKeTeks,
   jadiSlug,
+  kecilkanFoto,
   logoSrc,
+  sampulSrc,
   type Bahasa,
   type KanalCms,
   type KomunitasCms,
@@ -138,6 +140,7 @@ const KOSONG: KomunitasCms = {
   kanal: 'business',
   kategori: '',
   logo: '',
+  sampul: null,
   topik: [],
   anggota: ['free'],
   web: null,
@@ -323,7 +326,9 @@ function FormKomunitas({
   const [slugManual, setSlugManual] = useState(!baru);
   const [galat, setGalat] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
-  const [unggah, setUnggah] = useState(false);
+  const [unggah, setUnggah] = useState<'logo' | 'sampul' | null>(null);
+  // foto backdrop terakhir, tetap diingat walau sempat pindah ke Bawaan
+  const [foto, setFoto] = useState<string | null>(awal.sampul ?? null);
   const [hapus, setHapus] = useState(false);
   const set = <K extends keyof KomunitasCms>(k: K, v: KomunitasCms[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -331,13 +336,29 @@ function FormKomunitas({
     if (!LOGO_TIPE.includes(berkas.type)) return setGalat('Logo harus PNG, JPG, atau WebP. SVG tidak diterima.');
     if (berkas.size > LOGO_MAKS) return setGalat('Logo maksimal 1 MB. Kecilkan dulu ukurannya.');
     setGalat(null);
-    setUnggah(true);
+    setUnggah('logo');
     try {
       set('logo', await cms.unggahLogo(berkas, f.slug || jadiSlug(f.nama)));
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal mengunggah logo.');
     } finally {
-      setUnggah(false);
+      setUnggah(null);
+    }
+  }
+
+  async function pilihSampul(berkas: File) {
+    if (!LOGO_TIPE.includes(berkas.type)) return setGalat('Foto backdrop harus PNG, JPG, atau WebP.');
+    if (berkas.size > 25 * 1024 * 1024) return setGalat('Foto backdrop maksimal 25 MB.');
+    setGalat(null);
+    setUnggah('sampul');
+    try {
+      const url = await cms.unggahLogo(await kecilkanFoto(berkas), f.slug || jadiSlug(f.nama), 'sampul');
+      setFoto(url);
+      set('sampul', url);
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : 'Gagal mengunggah foto backdrop.');
+    } finally {
+      setUnggah(null);
     }
   }
 
@@ -384,7 +405,7 @@ function FormKomunitas({
     <Laci
       judul={baru ? 'Tambah komunitas' : awal.nama}
       onClose={onClose}
-      sibuk={sibuk || unggah}
+      sibuk={sibuk || !!unggah}
       kaki={
         <>
           {!baru && (
@@ -392,10 +413,10 @@ function FormKomunitas({
               Hapus
             </button>
           )}
-          <button type="button" className="acms-tombol" onClick={onClose} disabled={sibuk || unggah}>
+          <button type="button" className="acms-tombol" onClick={onClose} disabled={sibuk || !!unggah}>
             Batal
           </button>
-          <button type="button" className="acms-tombol utama" onClick={() => void simpan()} disabled={sibuk || unggah}>
+          <button type="button" className="acms-tombol utama" onClick={() => void simpan()} disabled={sibuk || !!unggah}>
             {sibuk ? 'Menyimpan…' : 'Simpan'}
           </button>
         </>
@@ -417,10 +438,44 @@ function FormKomunitas({
                 <Icon name="plus" />
               </span>
             )}
-            <FileButton accept={LOGO_TIPE.join(',')} onFile={(b) => void pilihLogo(b)} disabled={unggah || sibuk} className="acms-tombol">
-              {unggah ? 'Mengunggah…' : f.logo ? 'Ganti logo' : 'Pilih logo'}
+            <FileButton accept={LOGO_TIPE.join(',')} onFile={(b) => void pilihLogo(b)} disabled={!!unggah || sibuk} className="acms-tombol">
+              {unggah === 'logo' ? 'Mengunggah…' : f.logo ? 'Ganti logo' : 'Pilih logo'}
             </FileButton>
           </div>
+        </Bidang>
+        <Bidang label="Backdrop kartu" catatan="Latar di bagian atas kartu dan halaman detail. Foto otomatis dikecilkan; foto mendatar paling pas.">
+          <div className="acms-sampul" role="group" aria-label="Pilihan backdrop">
+            <button type="button" className={`acms-sampul-opsi${!f.sampul ? ' on' : ''}`} aria-pressed={!f.sampul} onClick={() => set('sampul', null)} disabled={!!unggah || sibuk}>
+              <span className="acms-sampul-gbr">{f.logo && <img className="kabur" src={logoSrc(f.logo)} alt="" />}</span>
+              <span className="acms-sampul-nama">
+                Bawaan<small>Logo dikaburkan</small>
+              </span>
+            </button>
+            {foto ? (
+              <button type="button" className={`acms-sampul-opsi${f.sampul ? ' on' : ''}`} aria-pressed={!!f.sampul} onClick={() => set('sampul', foto)} disabled={!!unggah || sibuk}>
+                <span className="acms-sampul-gbr">
+                  <img src={sampulSrc(foto)} alt="" />
+                </span>
+                <span className="acms-sampul-nama">
+                  Foto sendiri<small>Foto unggahan</small>
+                </span>
+              </button>
+            ) : (
+              <FileButton accept={LOGO_TIPE.join(',')} onFile={(b) => void pilihSampul(b)} disabled={!!unggah || sibuk} className="acms-sampul-opsi">
+                <span className="acms-sampul-gbr kosong">
+                  <Icon name="plus" />
+                </span>
+                <span className="acms-sampul-nama">
+                  Foto sendiri<small>{unggah === 'sampul' ? 'Mengunggah…' : 'Unggah foto'}</small>
+                </span>
+              </FileButton>
+            )}
+          </div>
+          {foto && (
+            <FileButton accept={LOGO_TIPE.join(',')} onFile={(b) => void pilihSampul(b)} disabled={!!unggah || sibuk} className="acms-tombol acms-sampul-ganti">
+              {unggah === 'sampul' ? 'Mengunggah…' : 'Ganti foto'}
+            </FileButton>
+          )}
         </Bidang>
         <Bidang label="Nama komunitas" htmlFor="km-nama">
           <input

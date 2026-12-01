@@ -86,12 +86,12 @@
 
   /* Halaman detail tiap komunitas tampil di landing lewat /?k=<slug>. */
 
-  /* Sampul kartu dan halaman detail. Bila komunitas punya foto sampul (field cover,
-     berkas di komunitas/sampul/), foto itu yang dipakai. Tanpa foto, sampul
+  /* Sampul kartu dan halaman detail. Bila komunitas punya foto backdrop (field sampul:
+     foto unggahan Admin CMS atau berkas di komunitas/sampul/), foto itu yang dipakai. Tanpa foto, sampul
      dibentuk dari logo komunitas yang diperbesar dan dikaburkan di atas warna kanal,
      jadi setiap komunitas tetap punya latar yang khas. */
   function sampul(k, kelas) {
-    var foto = k.sampul ? SAMPUL + k.sampul : '';
+    var foto = !k.sampul ? '' : /^https:\/\//.test(k.sampul) ? k.sampul : SAMPUL + k.sampul;
     return '<span class="com-cover' + (kelas ? ' ' + kelas : '') + (foto ? ' foto' : '') + '" aria-hidden="true">' +
       (foto
         ? '<img class="com-cover-img" src="' + aman(foto) + '" alt="" loading="lazy" decoding="async">'

@@ -52,6 +52,8 @@ export interface KomunitasCms {
   kanal: KanalCms;
   kategori: string | null;
   logo: string;
+  /** Backdrop kartu. Kosong = bawaan (logo dikaburkan), terisi = foto unggahan. */
+  sampul?: string | null;
   topik: string[];
   anggota: string[];
   web: string | null;
@@ -89,6 +91,32 @@ export const jadiSlug = (s: string) =>
 
 /** Logo lama berupa nama berkas di komunitas/logo/, logo unggahan berupa alamat lengkap. */
 export const logoSrc = (logo: string) => (/^https:\/\//.test(logo) ? logo : `/komunitas/logo/${logo}`);
+/** Backdrop: alamat lengkap (unggahan, atau data URL di mode demo) atau nama berkas di komunitas/sampul/. */
+export const sampulSrc = (s: string) => (/^(https:\/\/|data:image\/)/.test(s) ? s : `/komunitas/sampul/${s}`);
+
+/** Foto backdrop dikecilkan di browser (lebar maksimal 1600 px, WebP atau JPEG) supaya foto HP pun lolos batas 1 MB. */
+export async function kecilkanFoto(berkas: File, lebar = 1600): Promise<Blob> {
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(berkas, { imageOrientation: 'from-image' });
+  } catch {
+    throw new Error('Foto tidak bisa dibaca. Pilih foto PNG, JPG, atau WebP lain.');
+  }
+  const skala = Math.min(1, lebar / bmp.width);
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * skala);
+  c.height = Math.round(bmp.height * skala);
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  const jadi = (tipe: string, q: number) => new Promise<Blob | null>((ok) => c.toBlob(ok, tipe, q));
+  for (const q of [0.82, 0.7, 0.55]) {
+    let b = await jadi('image/webp', q);
+    // browser yang tidak bisa membuat WebP mengembalikan PNG; pakai JPEG saja
+    if (!b || b.type !== 'image/webp') b = await jadi('image/jpeg', q);
+    if (b && b.size <= LOGO_MAKS) return b;
+  }
+  throw new Error('Foto terlalu besar. Pilih foto lain.');
+}
 
 /** Muat skrip landing (kamus bahasa, daftar komunitas) sekali saja. */
 const dimuat = new Map<string, Promise<void>>();
@@ -150,9 +178,12 @@ function pesan(e: PgError | Error, bawaan: string): Error {
     if (/_(web|wa|discord|ig|tiktok)_check/.test(isi)) return new Error('Tautan tidak sah. Tautan wajib diawali https://');
     if (/_slug_check/.test(isi)) return new Error('Slug hanya boleh huruf kecil, angka, dan tanda hubung.');
     if (/_logo_check/.test(isi)) return new Error('Logo tidak sah. Unggah ulang logonya.');
+    if (/_sampul_check/.test(isi)) return new Error('Backdrop tidak sah. Unggah ulang fotonya.');
     return new Error('Ada isian yang tidak sah. Periksa lagi.');
   }
   if (kode === '42501' || /row-level security|permission denied/i.test(isi)) return new Error('Akun ini tidak punya hak admin.');
+  if (/sampul/.test(isi) && (kode === 'PGRST204' || kode === '42703' || /does not exist|schema cache/i.test(isi)))
+    return new Error('Kolom backdrop belum dipasang di Supabase. Jalankan migrasi 0007_cms_sampul.sql di SQL Editor.');
   if (kode === 'PGRST205' || kode === '42P01' || /does not exist|schema cache/i.test(isi))
     return new Error('Tabel CMS belum dipasang di Supabase. Jalankan migrasi 0006_cms.sql di SQL Editor.');
   if (/Failed to fetch|NetworkError|Load failed/i.test(isi)) return new Error('Tidak bisa terhubung ke database. Periksa internet lalu coba lagi.');
@@ -169,10 +200,11 @@ export interface CmsRepo {
   /** isi null = kembali ke teks bawaan web. */
   simpanTeks(kunci: string, isi: Teks3 | null): Promise<void>;
   riwayat(batas: number): Promise<RiwayatCms[]>;
-  unggahLogo(berkas: File, slug: string): Promise<string>;
+  /** folder logo (asli) atau sampul (foto backdrop yang sudah dikecilkan). */
+  unggahLogo(berkas: Blob, slug: string, folder?: 'logo' | 'sampul'): Promise<string>;
 }
 
-const KOLOM = 'slug,nama,kanal,kategori,logo,topik,anggota,web,wa,discord,ig,tiktok,deskripsi,tampil,urutan,diubah';
+const KOLOM = 'slug,nama,kanal,kategori,logo,sampul,topik,anggota,web,wa,discord,ig,tiktok,deskripsi,tampil,urutan,diubah';
 
 function barisSimpan(k: KomunitasCms) {
   const kosong = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
@@ -182,6 +214,7 @@ function barisSimpan(k: KomunitasCms) {
     kanal: k.kanal,
     kategori: kosong(k.kategori),
     logo: k.logo,
+    sampul: k.sampul || null,
     topik: k.topik.map((t) => t.trim()).filter(Boolean),
     anggota: k.anggota,
     web: kosong(k.web),
@@ -254,11 +287,11 @@ class SupabaseCms implements CmsRepo {
     return (data ?? []) as RiwayatCms[];
   }
 
-  async unggahLogo(berkas: File, slug: string) {
+  async unggahLogo(berkas: Blob, slug: string, folder: 'logo' | 'sampul' = 'logo') {
     const ext = berkas.type === 'image/png' ? 'png' : berkas.type === 'image/webp' ? 'webp' : 'jpg';
-    const jalur = `logo/${slug || 'komunitas'}-${Date.now().toString(36)}.${ext}`;
+    const jalur = `${folder}/${slug || 'komunitas'}-${Date.now().toString(36)}.${ext}`;
     const { error } = await this.db.storage.from('cms').upload(jalur, berkas, { contentType: berkas.type, cacheControl: '31536000', upsert: false });
-    if (error) throw pesan(error as PgError, 'Gagal mengunggah logo.');
+    if (error) throw pesan(error as PgError, folder === 'sampul' ? 'Gagal mengunggah foto backdrop.' : 'Gagal mengunggah logo.');
     return this.db.storage.from('cms').getPublicUrl(jalur).data.publicUrl;
   }
 }
@@ -287,6 +320,7 @@ class DemoCms implements CmsRepo {
       kanal: k.kanal as KanalCms,
       kategori: (k.kategori as string) ?? null,
       logo: String(k.logo),
+      sampul: (k.sampul as string) ?? null,
       topik: (k.topik as string[]) ?? [],
       anggota: (k.anggota as string[]) ?? [],
       web: (k.web as string) ?? null,
@@ -374,10 +408,15 @@ class DemoCms implements CmsRepo {
   async riwayat(batas: number) {
     return (await this.isi()).riwayat.slice(0, batas);
   }
-  async unggahLogo(berkas: File) {
-    // Demo: gambar disimpan sebagai data URL tidak lolos aturan logo, jadi pakai logo contoh.
-    void berkas;
-    return 'blockplay.webp';
+  async unggahLogo(berkas: Blob, _slug: string, folder: 'logo' | 'sampul' = 'logo') {
+    // Demo: logo memakai logo contoh; backdrop disimpan sebagai data URL di browser ini.
+    if (folder === 'logo') return 'blockplay.webp';
+    return new Promise<string>((ok, gagal) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result));
+      r.onerror = () => gagal(new Error('Gagal membaca foto.'));
+      r.readAsDataURL(berkas);
+    });
   }
 }
 

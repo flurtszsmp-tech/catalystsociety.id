@@ -1,4 +1,4 @@
-// Uji migrasi 0006_cms.sql di PGlite.
+// Uji migrasi 0006_cms.sql dan 0007_cms_sampul.sql di PGlite.
 // Jalankan: npm run test:db
 //
 // 0001 sampai 0005 dipasang lebih dulu, lalu 0006 di atasnya (dua kali,
@@ -77,6 +77,8 @@ for (const m of ['0001_init', '0002_journey_v2', '0003_admin_dan_penyederhanaan'
 }
 await db.exec(read('../migrations/0006_cms.sql'));
 await db.exec(read('../migrations/0006_cms.sql'));
+await db.exec(read('../migrations/0007_cms_sampul.sql'));
+await db.exec(read('../migrations/0007_cms_sampul.sql'));
 await db.exec('reset role');
 
 const admin = await signup({}, 'info@catalystsociety.id');
@@ -141,6 +143,20 @@ await test('tautan berbahaya dan isi salah ditolak database', async () => {
   await rejects(as(admin, () => db.query(KOM, ['Slug Salah', 'X'])), /check/, 'slug');
   await rejects(as(admin, () => db.query(`update public.cms_komunitas set anggota = array['vip'] where slug = 'blockplay'`)), /check/, 'anggota');
   await rejects(as(admin, () => db.query(`insert into public.cms_teks (kunci, isi) values ('<b>', '{}')`)), /check/, 'kunci teks');
+});
+
+await test('backdrop: kosong, foto bucket cms, atau nama berkas; selain itu ditolak', async () => {
+  const set = (nilai) => as(admin, () => db.query(`update public.cms_komunitas set sampul = $1 where slug = 'blockplay'`, [nilai]));
+  eq(await val(`select count(*)::int from public.cms_komunitas where sampul is not null`), 0, 'awalnya bawaan semua');
+  await set('https://abcdefgh.supabase.co/storage/v1/object/public/cms/sampul/blockplay-1.webp');
+  eq(await as(null, () => val(`select sampul from public.cms_komunitas where slug = 'blockplay'`)), 'https://abcdefgh.supabase.co/storage/v1/object/public/cms/sampul/blockplay-1.webp', 'tamu membaca');
+  await set('blockplay.jpg');
+  await rejects(set('https://jahat.com/x.webp'), /check/, 'foto dari luar');
+  await rejects(set('javascript:alert(1)'), /check/, 'javascript:');
+  await rejects(set('../x.webp'), /check/, 'jalur');
+  await rejects(set('x.svg'), /check/, 'svg');
+  await set(null);
+  await rejects(as(anggota, () => db.query(`update public.cms_komunitas set sampul = 'a.webp' where slug = 'blockplay' returning slug`)).then((r) => { if (!r.rows.length) throw new Error('policy: tidak berubah'); }), /policy/, 'anggota');
 });
 
 await test('admin yang email belum terkonfirmasi bukan admin', async () => {
