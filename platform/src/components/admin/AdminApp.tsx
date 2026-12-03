@@ -33,16 +33,18 @@ import {
   type Stage,
 } from '@/lib/types';
 import { safeHref } from '@/lib/url';
-import { getCms, teksBawaan, type KomunitasCms, type RiwayatCms, type Teks3 } from '@/lib/cms';
+import { getCms, teksBawaan, type KomunitasCms, type PengajuanMitra, type RiwayatCms, type Teks3 } from '@/lib/cms';
 import { DIAM_MAKS, ambilTiket, pakaiMasukBaru } from '@/lib/admin-sesi';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import { Gagal, KomunitasCmsView, KontenView, Muat, RiwayatList, type Kamus } from './Cms';
+import { MitraView } from './Mitra';
 
-type Tab = 'beranda' | 'komunitas' | 'konten' | 'pengguna' | 'statistik' | 'aktivitas' | 'verifikasi' | 'kolaborasi' | 'masukan' | 'lainnya';
-const SEMUA_TAB: Tab[] = ['beranda', 'komunitas', 'konten', 'pengguna', 'statistik', 'aktivitas', 'verifikasi', 'kolaborasi', 'masukan', 'lainnya'];
+type Tab = 'beranda' | 'komunitas' | 'mitra' | 'konten' | 'pengguna' | 'statistik' | 'aktivitas' | 'verifikasi' | 'kolaborasi' | 'masukan' | 'lainnya';
+const SEMUA_TAB: Tab[] = ['beranda', 'komunitas', 'mitra', 'konten', 'pengguna', 'statistik', 'aktivitas', 'verifikasi', 'kolaborasi', 'masukan', 'lainnya'];
 const JUDUL: Record<Tab, string> = {
   beranda: 'Beranda',
   komunitas: 'Komunitas',
+  mitra: 'Pengajuan Mitra',
   konten: 'Konten Landing',
   pengguna: 'Pengguna',
   statistik: 'Statistik',
@@ -114,6 +116,8 @@ export function AdminApp() {
   const [riwayat, setRiwayat] = useState<RiwayatCms[] | null>(null);
   const [kamus, setKamus] = useState<Kamus>(null);
   const [cmsGalat, setCmsGalat] = useState<string | null>(null);
+  const [aju, setAju] = useState<PengajuanMitra[] | null>(null);
+  const [ajuGalat, setAjuGalat] = useState<string | null>(null);
   const [tambahKom, setTambahKom] = useState(false);
   const [bukaKonten, setBukaKonten] = useState<string | null>(null);
 
@@ -148,6 +152,16 @@ export function AdminApp() {
 
   const segarRiwayat = useCallback(() => {
     cms.riwayat(10).then(setRiwayat, () => {});
+  }, [cms]);
+
+  // terpisah dari muatCms: kalau tabel pengajuan (migrasi 0008) belum ada, menu lain tetap jalan
+  const muatAju = useCallback(async () => {
+    setAjuGalat(null);
+    try {
+      setAju(await cms.pengajuan());
+    } catch (e) {
+      setAjuGalat(e instanceof Error ? e.message : 'Gagal memuat pengajuan mitra.');
+    }
   }, [cms]);
 
   const muatCms = useCallback(async () => {
@@ -189,10 +203,11 @@ export function AdminApp() {
       if (staff) {
         void muat();
         void muatCms();
+        void muatAju();
         void teksBawaan().then(setKamus);
       }
     })();
-  }, [repo, muat, muatCms]);
+  }, [repo, muat, muatCms, muatAju]);
 
   // keluar otomatis kalau 30 menit tidak ada aktivitas di tab ini (laptop tidur juga terhitung)
   useEffect(() => {
@@ -259,6 +274,7 @@ export function AdminApp() {
   const menunggu = data?.queue.claims.length ?? 0;
   const masukanBaru = data?.feedback.filter((f) => f.status === 'baru').length ?? 0;
   const kolaborasiBaru = data?.collabs.filter((c) => c.status === 'baru').length ?? 0;
+  const ajuBaru = aju?.filter((p) => p.status === 'baru').length ?? 0;
   const ubahKom = (fn: (d: KomunitasCms[]) => KomunitasCms[]) => {
     setKom((d) => fn(d ?? []));
     setTimeout(segarRiwayat, 1500);
@@ -275,6 +291,7 @@ export function AdminApp() {
   type Item = { key: Tab; label: string; icon: string; n?: number };
   const WEB: Item[] = [
     { key: 'komunitas', label: 'Komunitas', icon: 'users', n: kom?.length },
+    { key: 'mitra', label: 'Pengajuan Mitra', icon: 'user-plus', n: ajuBaru || undefined },
     { key: 'konten', label: 'Konten Landing', icon: 'globe' },
   ];
   const PLATFORM: Item[] = [
@@ -290,7 +307,7 @@ export function AdminApp() {
     { key: 'komunitas', label: 'Komunitas', icon: 'users' },
     { key: 'konten', label: 'Konten', icon: 'globe' },
     { key: 'pengguna', label: 'Pengguna', icon: 'user' },
-    { key: 'lainnya', label: 'Lainnya', icon: 'menu', n: menunggu + kolaborasiBaru + masukanBaru || undefined },
+    { key: 'lainnya', label: 'Lainnya', icon: 'menu', n: ajuBaru + menunggu + kolaborasiBaru + masukanBaru || undefined },
   ];
   const hpAktif = HP.some((h) => h.key === tab) ? tab : 'lainnya';
   const tombolMenu = (t: Item) => (
@@ -301,9 +318,15 @@ export function AdminApp() {
     </button>
   );
 
-  const butuhPlatform = !['beranda', 'komunitas', 'konten', 'lainnya'].includes(tab);
+  const butuhPlatform = !['beranda', 'komunitas', 'mitra', 'konten', 'lainnya'].includes(tab);
   const jml =
-    tab === 'komunitas' && kom ? `${kom.filter((k) => k.tampil).length} tampil dari ${kom.length}` : tab === 'pengguna' && data ? `${angka(data.profiles.length)}` : null;
+    tab === 'komunitas' && kom
+      ? `${kom.filter((k) => k.tampil).length} tampil dari ${kom.length}`
+      : tab === 'mitra' && aju
+        ? `${ajuBaru} baru dari ${aju.length}`
+        : tab === 'pengguna' && data
+          ? `${angka(data.profiles.length)}`
+          : null;
 
   return (
     <div className="acms">
@@ -343,9 +366,9 @@ export function AdminApp() {
                 Tambah komunitas
               </button>
             )}
-            <a className="acms-tombol" href={tab === 'komunitas' ? '/#community' : '/'} target="_blank" rel="noopener noreferrer">
+            <a className="acms-tombol" href={tab === 'komunitas' ? '/#community' : tab === 'mitra' ? '/gabung-mitra/' : '/'} target="_blank" rel="noopener noreferrer">
               <Icon name="globe" />
-              <span className="acms-hp-sembunyi">Lihat website</span>
+              <span className="acms-hp-sembunyi">{tab === 'mitra' ? 'Buka formulir' : 'Lihat website'}</span>
             </a>
           </div>
         </div>
@@ -354,6 +377,7 @@ export function AdminApp() {
           <Beranda
             data={data}
             kom={kom}
+            aju={aju}
             riwayat={riwayat}
             cmsGalat={cmsGalat}
             onTab={setTab}
@@ -362,6 +386,15 @@ export function AdminApp() {
           />
         ) : tab === 'komunitas' ? (
           <KomunitasCmsView data={kom} setData={ubahKom} galat={cmsGalat} onMuat={() => void muatCms()} baru={tambahKom} onBaruSelesai={() => setTambahKom(false)} />
+        ) : tab === 'mitra' ? (
+          <MitraView
+            data={aju}
+            setData={(fn) => setAju((d) => fn(d ?? []))}
+            galat={ajuGalat}
+            onMuat={() => void muatAju()}
+            kom={kom}
+            onKartu={(k) => ubahKom((d) => [...d, k])}
+          />
         ) : tab === 'konten' ? (
           <KontenView
             teks={teks}
@@ -384,7 +417,7 @@ export function AdminApp() {
           />
         ) : tab === 'lainnya' ? (
           <div className="acms-panel">
-            {PLATFORM.filter((p) => p.key !== 'pengguna').map((p) => (
+            {[...WEB.filter((w) => w.key === 'mitra'), ...PLATFORM.filter((p) => p.key !== 'pengguna')].map((p) => (
               <button key={p.key} type="button" className="acms-baris" onClick={() => setTab(p.key)}>
                 <span className="acms-ik">
                   <Icon name={p.icon} />
@@ -491,6 +524,7 @@ export function AdminApp() {
 function Beranda({
   data,
   kom,
+  aju,
   riwayat,
   cmsGalat,
   onTab,
@@ -499,6 +533,7 @@ function Beranda({
 }: {
   data: Data | null;
   kom: KomunitasCms[] | null;
+  aju: PengajuanMitra[] | null;
   riwayat: RiwayatCms[] | null;
   cmsGalat: string | null;
   onTab: (t: Tab) => void;
@@ -511,10 +546,12 @@ function Beranda({
   const kolab = data?.collabs.filter((c) => c.status === 'baru').length ?? 0;
   const masukan = data?.feedback.filter((f) => f.status === 'baru').length ?? 0;
   const nilai = (n: number | undefined) => (n === undefined ? '…' : angka(n));
+  const mitra = aju?.filter((x) => x.status === 'baru').length ?? 0;
   const cek = [
-    { tab: 'verifikasi' as Tab, ikon: 'shield', judul: 'Verifikasi Journey', ket: 'Pengajuan naik tahap menunggu keputusan', n: menunggu },
-    { tab: 'kolaborasi' as Tab, ikon: 'briefcase', judul: 'Kolaborasi baru', ket: 'Permintaan kerja sama dari form landing', n: kolab },
-    { tab: 'masukan' as Tab, ikon: 'chat', judul: 'Masukan pengguna', ket: 'Dikirim dari Passport', n: masukan },
+    { tab: 'mitra' as Tab, ikon: 'user-plus', judul: 'Pengajuan mitra', ket: 'Komunitas yang mengisi formulir Community Partner', n: mitra, siap: !!aju },
+    { tab: 'verifikasi' as Tab, ikon: 'shield', judul: 'Verifikasi Journey', ket: 'Pengajuan naik tahap menunggu keputusan', n: menunggu, siap: !!data },
+    { tab: 'kolaborasi' as Tab, ikon: 'briefcase', judul: 'Kolaborasi baru', ket: 'Permintaan kerja sama dari form landing', n: kolab, siap: !!data },
+    { tab: 'masukan' as Tab, ikon: 'chat', judul: 'Masukan pengguna', ket: 'Dikirim dari Passport', n: masukan, siap: !!data },
   ];
   return (
     <>
@@ -539,7 +576,7 @@ function Beranda({
         </div>
         <div>
           <span className="acms-mono">Menunggu dicek</span>
-          <b>{nilai(data ? menunggu + kolab + masukan : undefined)}</b>
+          <b>{nilai(data ? mitra + menunggu + kolab + masukan : undefined)}</b>
         </div>
       </div>
       <div className="acms-dua">
@@ -557,7 +594,7 @@ function Beranda({
                   <b>{c.judul}</b>
                   <span>{c.ket}</span>
                 </span>
-                <span className={`acms-lencana${c.n ? ' kuning' : ''}`}>{data ? angka(c.n) : '…'}</span>
+                <span className={`acms-lencana${c.n ? ' kuning' : ''}`}>{c.siap ? angka(c.n) : '…'}</span>
                 <Icon name="chevron" className="acms-panah" />
               </button>
             ))}

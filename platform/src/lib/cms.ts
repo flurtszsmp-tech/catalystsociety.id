@@ -67,6 +67,37 @@ export interface KomunitasCms {
   diubah?: string;
 }
 
+/** Pengajuan dari formulir publik /gabung-mitra/ (tabel cms_pengajuan, migrasi 0008). */
+export type StatusPengajuan = 'baru' | 'disetujui' | 'ditolak';
+export interface PengajuanMitra {
+  id: string;
+  dibuat: string;
+  status: StatusPengajuan;
+  nama: string;
+  kanal: KanalCms;
+  kategori: string | null;
+  topik: string[];
+  anggota: string[];
+  deskripsi: string | null;
+  logo: string;
+  sampul: string | null;
+  /** tanda tangan PIC (PNG transparan) dari kotak tanda tangan di formulir */
+  ttd: string;
+  web: string | null;
+  wa: string | null;
+  discord: string | null;
+  ig: string | null;
+  tiktok: string | null;
+  pic_nama: string;
+  pic_jabatan: string;
+  pic_email: string;
+  pic_wa: string;
+  /** slug kartu di cms_komunitas setelah disetujui */
+  slug: string | null;
+}
+export type PengajuanBaru = Omit<PengajuanMitra, 'id' | 'dibuat' | 'status' | 'slug' | 'logo' | 'sampul' | 'ttd'>;
+export type GambarPengajuan = { logo: Blob; sampul: Blob | null; ttd: Blob };
+
 export interface RiwayatCms {
   id: number;
   tabel: string;
@@ -89,10 +120,30 @@ export const jadiSlug = (s: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
 
-/** Logo lama berupa nama berkas di komunitas/logo/, logo unggahan berupa alamat lengkap. */
-export const logoSrc = (logo: string) => (/^https:\/\//.test(logo) ? logo : `/komunitas/logo/${logo}`);
+/** Logo lama berupa nama berkas di komunitas/logo/, logo unggahan berupa alamat lengkap (data URL di mode demo). */
+export const logoSrc = (logo: string) => (/^(https:\/\/|data:image\/)/.test(logo) ? logo : `/komunitas/logo/${logo}`);
 /** Backdrop: alamat lengkap (unggahan, atau data URL di mode demo) atau nama berkas di komunitas/sampul/. */
 export const sampulSrc = (s: string) => (/^(https:\/\/|data:image\/)/.test(s) ? s : `/komunitas/sampul/${s}`);
+
+/** Tautan tanpa https:// dilengkapi otomatis; http:// dinaikkan ke https://. */
+export function rapikanTautan(v: string | null): string | null {
+  const t = (v ?? '').trim();
+  if (!t) return null;
+  if (/^https:\/\//i.test(t)) return t;
+  if (/^http:\/\//i.test(t)) return `https://${t.slice(7)}`;
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(t)) return `https://${t}`;
+  return t;
+}
+export const TAUTAN_SAH = /^https:\/\/[^\s"'<>`]+$/;
+
+const keDataUrl = (b: Blob) =>
+  new Promise<string>((ok, gagal) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => gagal(new Error('Gagal membaca foto.'));
+    r.readAsDataURL(b);
+  });
+const ekstensi = (b: Blob) => (b.type === 'image/png' ? 'png' : b.type === 'image/webp' ? 'webp' : 'jpg');
 
 /** Foto backdrop dikecilkan di browser (lebar maksimal 1600 px, WebP atau JPEG) supaya foto HP pun lolos batas 1 MB. */
 export async function kecilkanFoto(berkas: File, lebar = 1600): Promise<Blob> {
@@ -173,8 +224,11 @@ type PgError = { code?: string; message?: string; details?: string } | null;
 function pesan(e: PgError | Error, bawaan: string): Error {
   const kode = (e as { code?: string })?.code ?? '';
   const isi = `${(e as { message?: string })?.message ?? ''} ${(e as { details?: string })?.details ?? ''}`;
+  if (kode === 'P0001' && (e as { message?: string })?.message) return new Error((e as { message: string }).message);
   if (kode === '23505') return new Error('Slug sudah dipakai komunitas lain. Ganti slug.');
   if (kode === '23514' || /check constraint/i.test(isi)) {
+    if (/_pic_email_check/.test(isi)) return new Error('Email PIC tidak sah.');
+    if (/_pic_wa_check/.test(isi)) return new Error('Nomor WhatsApp PIC tidak sah.');
     if (/_(web|wa|discord|ig|tiktok)_check/.test(isi)) return new Error('Tautan tidak sah. Tautan wajib diawali https://');
     if (/_slug_check/.test(isi)) return new Error('Slug hanya boleh huruf kecil, angka, dan tanda hubung.');
     if (/_logo_check/.test(isi)) return new Error('Logo tidak sah. Unggah ulang logonya.');
@@ -184,6 +238,8 @@ function pesan(e: PgError | Error, bawaan: string): Error {
   if (kode === '42501' || /row-level security|permission denied/i.test(isi)) return new Error('Akun ini tidak punya hak admin.');
   if (/sampul/.test(isi) && (kode === 'PGRST204' || kode === '42703' || /does not exist|schema cache/i.test(isi)))
     return new Error('Kolom backdrop belum dipasang di Supabase. Jalankan migrasi 0007_cms_sampul.sql di SQL Editor.');
+  if (/cms_pengajuan/.test(isi) && (kode === 'PGRST205' || kode === '42P01' || /does not exist|schema cache/i.test(isi)))
+    return new Error('Tabel pengajuan mitra belum dipasang di Supabase. Jalankan migrasi 0008_pengajuan_mitra.sql di SQL Editor.');
   if (kode === 'PGRST205' || kode === '42P01' || /does not exist|schema cache/i.test(isi))
     return new Error('Tabel CMS belum dipasang di Supabase. Jalankan migrasi 0006_cms.sql di SQL Editor.');
   if (/Failed to fetch|NetworkError|Load failed/i.test(isi)) return new Error('Tidak bisa terhubung ke database. Periksa internet lalu coba lagi.');
@@ -202,6 +258,16 @@ export interface CmsRepo {
   riwayat(batas: number): Promise<RiwayatCms[]>;
   /** folder logo (asli) atau sampul (foto backdrop yang sudah dikecilkan). */
   unggahLogo(berkas: Blob, slug: string, folder?: 'logo' | 'sampul'): Promise<string>;
+  /** Formulir publik: siapa pun boleh mengirim, hanya admin yang bisa membaca. */
+  kirimPengajuan(p: PengajuanBaru, g: GambarPengajuan): Promise<void>;
+  pengajuan(): Promise<PengajuanMitra[]>;
+  ubahPengajuan(id: string, patch: { status: StatusPengajuan; slug?: string | null }): Promise<void>;
+  hapusPengajuan(id: string): Promise<void>;
+}
+
+/** Galat untuk pengunjung formulir publik: tanpa istilah admin atau database. */
+function galatTamu(e: Error): Error {
+  return /admin|Supabase|migrasi/i.test(e.message) ? new Error('Formulir belum bisa menerima pengajuan. Coba lagi nanti atau hubungi tim Catalyst.') : e;
 }
 
 const KOLOM = 'slug,nama,kanal,kategori,logo,sampul,topik,anggota,web,wa,discord,ig,tiktok,deskripsi,tampil,urutan,diubah';
@@ -299,11 +365,41 @@ class SupabaseCms implements CmsRepo {
   }
 
   async unggahLogo(berkas: Blob, slug: string, folder: 'logo' | 'sampul' = 'logo') {
-    const ext = berkas.type === 'image/png' ? 'png' : berkas.type === 'image/webp' ? 'webp' : 'jpg';
-    const jalur = `${folder}/${slug || 'komunitas'}-${Date.now().toString(36)}.${ext}`;
+    const jalur = `${folder}/${slug || 'komunitas'}-${Date.now().toString(36)}.${ekstensi(berkas)}`;
     const { error } = await this.db.storage.from('cms').upload(jalur, berkas, { contentType: berkas.type, cacheControl: '31536000', upsert: false });
     if (error) throw pesan(error as PgError, folder === 'sampul' ? 'Gagal mengunggah foto backdrop.' : 'Gagal mengunggah logo.');
     return this.db.storage.from('cms').getPublicUrl(jalur).data.publicUrl;
+  }
+
+  async kirimPengajuan(p: PengajuanBaru, g: GambarPengajuan) {
+    const unggah = async (b: Blob) => {
+      const jalur = `pengajuan/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.${ekstensi(b)}`;
+      const { error } = await this.db.storage.from('cms').upload(jalur, b, { contentType: b.type, cacheControl: '31536000', upsert: false });
+      if (error) throw galatTamu(pesan(error as PgError, 'Gambar gagal diunggah.'));
+      return this.db.storage.from('cms').getPublicUrl(jalur).data.publicUrl;
+    };
+    const baris = { ...p, logo: await unggah(g.logo), sampul: g.sampul ? await unggah(g.sampul) : null, ttd: await unggah(g.ttd), setuju: true };
+    // tanpa .select(): tamu memang tidak boleh membaca kembali isi tabel ini
+    const { error } = await this.db.from('cms_pengajuan').insert(baris);
+    if (error) throw galatTamu(pesan(error, 'Pengajuan gagal terkirim.'));
+  }
+
+  async pengajuan() {
+    const { data, error } = await this.db.from('cms_pengajuan').select('*').order('dibuat', { ascending: false });
+    if (error) throw pesan(error, 'Gagal memuat pengajuan mitra.');
+    return (data ?? []) as PengajuanMitra[];
+  }
+
+  async ubahPengajuan(id: string, patch: { status: StatusPengajuan; slug?: string | null }) {
+    const { data, error } = await this.db.from('cms_pengajuan').update(patch).eq('id', id).select('id');
+    if (error) throw pesan(error, 'Gagal menyimpan pengajuan.');
+    if (!data?.length) throw new Error('Tidak tersimpan. Muat ulang halaman lalu coba lagi.');
+  }
+
+  async hapusPengajuan(id: string) {
+    const { data, error } = await this.db.from('cms_pengajuan').delete().eq('id', id).select('id');
+    if (error) throw pesan(error, 'Gagal menghapus pengajuan.');
+    if (!data?.length) throw new Error('Tidak terhapus. Muat ulang halaman lalu coba lagi.');
   }
 }
 
@@ -315,6 +411,7 @@ interface DemoIsi {
   komunitas: KomunitasCms[];
   teks: Record<string, Teks3>;
   riwayat: RiwayatCms[];
+  pengajuan?: PengajuanMitra[];
 }
 
 class DemoCms implements CmsRepo {
@@ -422,12 +519,42 @@ class DemoCms implements CmsRepo {
   async unggahLogo(berkas: Blob, _slug: string, folder: 'logo' | 'sampul' = 'logo') {
     // Demo: logo memakai logo contoh; backdrop disimpan sebagai data URL di browser ini.
     if (folder === 'logo') return 'blockplay.webp';
-    return new Promise<string>((ok, gagal) => {
-      const r = new FileReader();
-      r.onload = () => ok(String(r.result));
-      r.onerror = () => gagal(new Error('Gagal membaca foto.'));
-      r.readAsDataURL(berkas);
-    });
+    return keDataUrl(berkas);
+  }
+  async kirimPengajuan(p: PengajuanBaru, g: GambarPengajuan) {
+    const s = await this.isi();
+    const id = crypto.randomUUID?.() ?? `${Date.now().toString(16)}-demo`;
+    const baru: PengajuanMitra = {
+      ...p,
+      id,
+      dibuat: new Date().toISOString(),
+      status: 'baru',
+      slug: null,
+      logo: await keDataUrl(g.logo),
+      sampul: g.sampul ? await keDataUrl(g.sampul) : null,
+      ttd: await keDataUrl(g.ttd),
+    };
+    s.pengajuan = [baru, ...(s.pengajuan ?? [])];
+    try {
+      this.tulis(s);
+    } catch {
+      throw new Error('Penyimpanan browser penuh (mode demo). Pakai foto yang lebih kecil.');
+    }
+  }
+  async pengajuan() {
+    return [...((await this.isi()).pengajuan ?? [])].sort((a, b) => b.dibuat.localeCompare(a.dibuat));
+  }
+  async ubahPengajuan(id: string, patch: { status: StatusPengajuan; slug?: string | null }) {
+    const s = await this.isi();
+    const p = s.pengajuan?.find((x) => x.id === id);
+    if (!p) throw new Error('Tidak tersimpan. Muat ulang halaman lalu coba lagi.');
+    Object.assign(p, patch);
+    this.tulis(s);
+  }
+  async hapusPengajuan(id: string) {
+    const s = await this.isi();
+    s.pengajuan = (s.pengajuan ?? []).filter((x) => x.id !== id);
+    this.tulis(s);
   }
 }
 

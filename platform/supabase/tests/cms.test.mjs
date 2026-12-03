@@ -79,6 +79,8 @@ await db.exec(read('../migrations/0006_cms.sql'));
 await db.exec(read('../migrations/0006_cms.sql'));
 await db.exec(read('../migrations/0007_cms_sampul.sql'));
 await db.exec(read('../migrations/0007_cms_sampul.sql'));
+await db.exec(read('../migrations/0008_pengajuan_mitra.sql'));
+await db.exec(read('../migrations/0008_pengajuan_mitra.sql'));
 await db.exec('reset role');
 
 const admin = await signup({}, 'info@catalystsociety.id');
@@ -174,6 +176,59 @@ await test('bucket cms: hanya admin yang mengunggah', async () => {
   await rejects(unggah(null, 'logo/tamu.webp'), /policy|permission/, 'tamu');
   await unggah(admin, 'logo/baru.webp');
   eq(await val(`select count(*)::int from storage.objects where bucket_id = 'cms'`), 1, 'satu berkas');
+});
+
+const URL_CMS = 'https://abcdefgh.supabase.co/storage/v1/object/public/cms/pengajuan/';
+const AJU = `insert into public.cms_pengajuan (nama, kanal, logo, pic_nama, pic_jabatan, pic_email, pic_wa, setuju, wa, status, ttd)
+  values ($1, 'business', $2, 'Andi Wijaya', 'Ketua', 'andi@contoh.id', '+62 812-3456-7890', true, $3, coalesce($4, 'baru'), $5)`;
+const aju = (uid, nama, extra = {}) =>
+  as(uid, () => db.query(AJU, [nama, extra.logo ?? `${URL_CMS}logo-1.webp`, extra.wa ?? null, extra.status ?? null, 'ttd' in extra ? extra.ttd : `${URL_CMS}ttd-1.png`]));
+
+await test('pengajuan: tamu bisa mengirim tetapi tidak bisa membaca', async () => {
+  await aju(null, 'Komunitas Tamu');
+  await aju(anggota, 'Komunitas Anggota', { wa: 'https://chat.whatsapp.com/abc' });
+  eq(await as(null, () => q('select * from public.cms_pengajuan')).then((r) => r.length, () => 0), 0, 'tamu tidak membaca');
+  eq(await as(anggota, () => val('select count(*)::int from public.cms_pengajuan')), 0, 'anggota tidak melihat');
+  eq(await as(admin, () => val('select count(*)::int from public.cms_pengajuan')), 2, 'admin melihat semua');
+  eq(await val(`select status from public.cms_pengajuan where nama = 'Komunitas Tamu'`), 'baru', 'status baru');
+});
+
+await test('pengajuan: tamu tidak bisa mengatur status, dan isian berbahaya ditolak', async () => {
+  await rejects(aju(null, 'Langsung Setuju', { status: 'disetujui' }), /policy/, 'status disetujui');
+  await rejects(aju(null, 'Logo Luar', { logo: 'https://jahat.com/x.png' }), /check/, 'logo dari luar');
+  await rejects(aju(null, 'Logo Folder Lain', { logo: 'https://abcdefgh.supabase.co/storage/v1/object/public/cms/logo/x.webp' }), /check/, 'logo bukan folder pengajuan');
+  await rejects(aju(null, 'Tautan Jahat', { wa: 'javascript:alert(1)' }), /check/, 'javascript:');
+  await rejects(aju(null, 'Tanpa TTD', { ttd: null }), /null value/, 'tanpa tanda tangan');
+  await rejects(aju(null, 'TTD Luar', { ttd: 'https://jahat.com/ttd.png' }), /check/, 'tanda tangan dari luar');
+  await rejects(as(null, () => db.query(`insert into public.cms_pengajuan (nama, kanal, logo, pic_nama, pic_jabatan, pic_email, pic_wa, setuju, ttd)
+    values ('Tanpa Setuju', 'business', $1, 'A B', 'Ketua', 'a@b.id', '081234567890', false, $2)`, [`${URL_CMS}x.webp`, `${URL_CMS}t.png`])), /check/, 'belum setuju');
+  await rejects(as(null, () => db.query(`insert into public.cms_pengajuan (nama, kanal, logo, pic_nama, pic_jabatan, pic_email, pic_wa, setuju, ttd)
+    values ('Email Salah', 'business', $1, 'A B', 'Ketua', 'bukan-email', '081234567890', true, $2)`, [`${URL_CMS}x.webp`, `${URL_CMS}t.png`])), /check/, 'email');
+  await as(null, () => db.query(`update public.cms_pengajuan set status = 'disetujui'`));
+  eq(await val(`select count(*)::int from public.cms_pengajuan where status <> 'baru'`), 0, 'tamu tidak bisa mengubah');
+});
+
+await test('pengajuan: admin menyetujui dan menghapus', async () => {
+  const id = await val(`select id from public.cms_pengajuan where nama = 'Komunitas Tamu'`);
+  await as(admin, () => db.query(`update public.cms_pengajuan set status = 'disetujui', slug = 'komunitas-tamu' where id = $1`, [id]));
+  const r = await one(`select status, slug, diubah_oleh from public.cms_pengajuan where id = $1`, [id]);
+  eq([r.status, r.slug, r.diubah_oleh], ['disetujui', 'komunitas-tamu', admin], 'disetujui');
+  await as(admin, () => db.query(`delete from public.cms_pengajuan where id = $1`, [id]));
+  eq(await val('select count(*)::int from public.cms_pengajuan'), 1, 'terhapus');
+});
+
+await test('pengajuan: banjir kiriman dibatasi 40 per jam', async () => {
+  for (let i = 0; i < 39; i++) await aju(null, `Banjir ${i}`);
+  await rejects(aju(null, 'Banjir 40'), /Terlalu banyak/, 'kiriman ke-41');
+  await db.query(`update public.cms_pengajuan set dibuat = now() - interval '2 hours'`);
+});
+
+await test('storage: tamu hanya mengunggah ke cms/pengajuan/', async () => {
+  const unggah = (uid, nama) => as(uid, () => db.query(`insert into storage.objects (bucket_id, name, owner) values ('cms', $1, $2)`, [nama, uid]));
+  await unggah(null, 'pengajuan/tamu-1.webp');
+  await rejects(unggah(null, 'logo/tamu.webp'), /policy|permission/, 'folder logo');
+  await rejects(unggah(null, 'pengajuan/../logo/x.webp'), /policy|permission/, 'jalur naik');
+  await rejects(unggah(null, 'sampul/x.webp'), /policy|permission/, 'folder sampul');
 });
 
 // ------------------------------------------------------------

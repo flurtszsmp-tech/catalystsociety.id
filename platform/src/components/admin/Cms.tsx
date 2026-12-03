@@ -23,6 +23,7 @@ import {
   jadiSlug,
   kecilkanFoto,
   logoSrc,
+  rapikanTautan,
   sampulSrc,
   type Bahasa,
   type KanalCms,
@@ -56,7 +57,7 @@ export function Laci({
   );
 }
 
-function Bidang({ label, catatan, children, htmlFor }: { label: string; catatan?: ReactNode; children: ReactNode; htmlFor?: string }) {
+export function Bidang({ label, catatan, children, htmlFor }: { label: string; catatan?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
     <div className="acms-bidang">
       {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <span className="acms-lbl">{label}</span>}
@@ -113,7 +114,7 @@ function TeksBahasa({
   );
 }
 
-const waktuLalu = (s: string) => {
+export const waktuLalu = (s: string) => {
   const d = (Date.now() - new Date(s).getTime()) / 1000;
   if (d < 60) return 'Baru saja';
   if (d < 3600) return `${Math.floor(d / 60)} menit lalu`;
@@ -121,16 +122,6 @@ const waktuLalu = (s: string) => {
   if (d < 172800) return 'Kemarin';
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(s));
 };
-
-/** Tautan tanpa https:// dilengkapi otomatis; http:// dinaikkan ke https://. */
-function rapikanTautan(v: string | null): string | null {
-  const t = (v ?? '').trim();
-  if (!t) return null;
-  if (/^https:\/\//i.test(t)) return t;
-  if (/^http:\/\//i.test(t)) return `https://${t.slice(7)}`;
-  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(t)) return `https://${t}`;
-  return t;
-}
 
 /* ===================== Komunitas ===================== */
 
@@ -305,9 +296,10 @@ export function KomunitasCmsView({
   );
 }
 
-function FormKomunitas({
+export function FormKomunitas({
   awal,
   baru,
+  judul,
   urutanBaru,
   onClose,
   onSimpan,
@@ -315,6 +307,7 @@ function FormKomunitas({
 }: {
   awal: KomunitasCms;
   baru: boolean;
+  judul?: string;
   urutanBaru: number;
   onClose: () => void;
   onSimpan: (k: KomunitasCms) => void;
@@ -403,7 +396,7 @@ function FormKomunitas({
 
   return (
     <Laci
-      judul={baru ? 'Tambah komunitas' : awal.nama}
+      judul={judul ?? (baru ? 'Tambah komunitas' : awal.nama)}
       onClose={onClose}
       sibuk={sibuk || !!unggah}
       kaki={
