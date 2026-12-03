@@ -263,7 +263,13 @@ export interface CmsRepo {
   pengajuan(): Promise<PengajuanMitra[]>;
   ubahPengajuan(id: string, patch: { status: StatusPengajuan; slug?: string | null }): Promise<void>;
   hapusPengajuan(id: string): Promise<void>;
+  /** Tanda tangan founder Catalyst untuk kontrak yang sudah disetujui. Privat, hanya admin. null = belum diatur. */
+  ttdCatalyst(): Promise<Blob | null>;
+  simpanTtdCatalyst(b: Blob): Promise<void>;
 }
+
+/** Bucket privat 'kontrak' (migrasi 0008): tidak punya alamat publik, hanya admin yang bisa membaca. */
+const TTD_CATALYST = 'ttd-catalyst.png';
 
 /** Galat untuk pengunjung formulir publik: tanpa istilah admin atau database. */
 function galatTamu(e: Error): Error {
@@ -401,6 +407,20 @@ class SupabaseCms implements CmsRepo {
     if (error) throw pesan(error, 'Gagal menghapus pengajuan.');
     if (!data?.length) throw new Error('Tidak terhapus. Muat ulang halaman lalu coba lagi.');
   }
+
+  async ttdCatalyst() {
+    // cacheNonce: selalu ambil versi terbaru setelah tanda tangan diganti
+    const { data, error } = await this.db.storage.from('kontrak').download(TTD_CATALYST, { cacheNonce: String(Date.now()) });
+    if (!error) return data;
+    if (/bucket/i.test(error.message)) throw new Error('Penyimpanan tanda tangan belum dipasang di Supabase (migrasi 0008_pengajuan_mitra.sql).');
+    if (/not.?found/i.test(error.message)) return null;
+    throw pesan(error as PgError, 'Gagal memuat tanda tangan Catalyst.');
+  }
+
+  async simpanTtdCatalyst(b: Blob) {
+    const { error } = await this.db.storage.from('kontrak').upload(TTD_CATALYST, b, { contentType: 'image/png', cacheControl: '0', upsert: true });
+    if (error) throw pesan(error as PgError, 'Gagal menyimpan tanda tangan Catalyst.');
+  }
 }
 
 // ------------------------------------------------------------
@@ -412,6 +432,7 @@ interface DemoIsi {
   teks: Record<string, Teks3>;
   riwayat: RiwayatCms[];
   pengajuan?: PengajuanMitra[];
+  ttdCatalyst?: string;
 }
 
 class DemoCms implements CmsRepo {
@@ -555,6 +576,19 @@ class DemoCms implements CmsRepo {
     const s = await this.isi();
     s.pengajuan = (s.pengajuan ?? []).filter((x) => x.id !== id);
     this.tulis(s);
+  }
+  async ttdCatalyst() {
+    const t = (await this.isi()).ttdCatalyst;
+    return t ? (await fetch(t)).blob() : null;
+  }
+  async simpanTtdCatalyst(b: Blob) {
+    const s = await this.isi();
+    s.ttdCatalyst = await keDataUrl(b);
+    try {
+      this.tulis(s);
+    } catch {
+      throw new Error('Penyimpanan browser penuh (mode demo).');
+    }
   }
 }
 

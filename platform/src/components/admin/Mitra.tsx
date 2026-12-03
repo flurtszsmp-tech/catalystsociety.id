@@ -4,11 +4,14 @@
    Pengajuan Community Partner dari formulir publik /gabung-mitra/.
    Admin membaca, mengunduh kontrak terisi (lib/kontrak.ts), lalu
    menyetujui (jadi kartu komunitas di website) atau menolak.
+   Tanda tangan Catalyst disimpan privat dan hanya masuk ke kontrak
+   pengajuan yang sudah disetujui.
    =========================================================== */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/ui/Dialog';
-import { FormError } from '@/components/ui/form';
+import { FileButton, FormError } from '@/components/ui/form';
 import { Icon } from '@/components/ui/Icon';
+import { KotakTtd, ambilTtd } from '@/components/ui/KotakTtd';
 import { useToast } from '@/components/ui/Toast';
 import {
   ANGGOTA_CMS,
@@ -60,6 +63,14 @@ export function MitraView({
   const [saring, setSaring] = useState<StatusPengajuan | ''>('baru');
   const [bukaId, setBukaId] = useState<string | null>(null);
   const [kartu, setKartu] = useState<{ p: PengajuanMitra; awal: KomunitasCms } | null>(null);
+  // tanda tangan Catalyst: undefined = sedang dimuat, null = belum diatur, string = alamat pratinjau
+  const [ttd, setTtd] = useState<string | null | undefined>(undefined);
+  const [ttdGalat, setTtdGalat] = useState<string | null>(null);
+  const [aturTtd, setAturTtd] = useState(false);
+  const pasangTtd = (b: Blob | null) => setTtd(b ? URL.createObjectURL(b) : null);
+  useEffect(() => {
+    cms.ttdCatalyst().then(pasangTtd, (e) => setTtdGalat(e instanceof Error ? e.message : 'Gagal memuat tanda tangan Catalyst.'));
+  }, [cms]);
 
   if (galat) return <Gagal pesan={galat} onMuat={onMuat} />;
   if (!data) return <Muat />;
@@ -149,6 +160,29 @@ export function MitraView({
         . Pengajuan yang disetujui menjadi kartu komunitas dan langsung tayang di website.
       </p>
 
+      <div className="acms-panel acms-ttd-panel">
+        <button type="button" className="acms-baris" onClick={() => setAturTtd(true)} disabled={ttd === undefined && !ttdGalat}>
+          {ttd ? <img className="acms-aju-ttd kecil" src={ttd} alt="" /> : null}
+          <span className="acms-isi">
+            <b>Tanda tangan Catalyst</b>
+            <span>{ttdGalat ?? 'Masuk ke kontrak hanya setelah pengajuan disetujui. Disimpan privat, tidak bisa dibuka dari website.'}</span>
+          </span>
+          <span className={`acms-lencana${ttd ? ' hijau' : ttd === null ? ' kuning' : ''}`}>{ttd ? 'Sudah diatur' : ttd === null ? 'Belum diatur' : ttdGalat ? 'Gagal dimuat' : 'Memuat…'}</span>
+          <Icon name="chevron" className="acms-panah" />
+        </button>
+      </div>
+      {aturTtd && (
+        <AturTtdCatalyst
+          sekarang={ttd ?? null}
+          onClose={() => setAturTtd(false)}
+          onSimpan={(b) => {
+            pasangTtd(b);
+            setTtdGalat(null);
+            setAturTtd(false);
+          }}
+        />
+      )}
+
       {buka && (
         <DetailPengajuan
           key={buka.id}
@@ -212,7 +246,8 @@ function DetailPengajuan({
     setSibuk('kontrak');
     try {
       const { buatKontrak, simpanBerkas, namaBerkasKontrak } = await import('@/lib/kontrak');
-      simpanBerkas(await buatKontrak(p), namaBerkasKontrak(p.nama));
+      const sah = p.status === 'disetujui';
+      simpanBerkas(await buatKontrak(p, sah ? await cms.ttdCatalyst() : null), namaBerkasKontrak(p.nama, !sah));
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Kontrak gagal dibuat.');
     } finally {
@@ -310,9 +345,13 @@ function DetailPengajuan({
       )}
       <button type="button" className="acms-tombol acms-penuh" onClick={() => void unduh()} disabled={!!sibuk}>
         <Icon name="download" />
-        {sibuk === 'kontrak' ? 'Menyiapkan kontrak…' : 'Unduh kontrak PDF'}
+        {sibuk === 'kontrak' ? 'Menyiapkan kontrak…' : p.status === 'disetujui' ? 'Unduh kontrak bertanda tangan' : 'Unduh draf kontrak'}
       </button>
-      <p className="acms-aju-catatan">Kontrak Community Partnership 2027, terisi nama komunitas, PIC, dan tanggal pengajuan.</p>
+      <p className="acms-aju-catatan">
+        {p.status === 'disetujui'
+          ? 'Kontrak Community Partnership 2027 lengkap: data komunitas, tanda tangan PIC, dan tanda tangan Catalyst.'
+          : 'Draf terisi nama komunitas, PIC, tanggal, dan tanda tangan PIC. Tanda tangan Catalyst baru masuk setelah pengajuan disetujui.'}
+      </p>
 
       {p.sampul && <img className="acms-aju-sampul" src={sampulSrc(p.sampul)} alt="Foto backdrop dari komunitas" />}
       <dl className="acms-aju-data">
@@ -351,6 +390,89 @@ function DetailPengajuan({
         onConfirm={() => void hapusSekarang()}
         onCancel={() => setHapus(false)}
       />
+    </Laci>
+  );
+}
+
+function AturTtdCatalyst({ sekarang, onClose, onSimpan }: { sekarang: string | null; onClose: () => void; onSimpan: (b: Blob) => void }) {
+  const toast = useToast();
+  const cms = useMemo(() => getCms(), []);
+  const kanvas = useRef<HTMLCanvasElement>(null);
+  const [gores, setGores] = useState(false);
+  const [berkas, setBerkas] = useState<{ b: Blob; url: string } | null>(null);
+  const [sibuk, setSibuk] = useState(false);
+  const [galat, setGalat] = useState<string | null>(null);
+  useEffect(() => () => void (berkas && URL.revokeObjectURL(berkas.url)), [berkas]);
+
+  function pilih(f: File) {
+    setGalat(null);
+    if (f.type !== 'image/png') return setGalat('Pakai berkas PNG, sebaiknya berlatar transparan.');
+    if (f.size > 1024 * 1024) return setGalat('Berkas terlalu besar. Maksimal 1 MB.');
+    setBerkas({ b: f, url: URL.createObjectURL(f) });
+  }
+
+  async function simpan() {
+    setGalat(null);
+    setSibuk(true);
+    try {
+      const b = berkas?.b ?? (await ambilTtd(kanvas.current!));
+      await cms.simpanTtdCatalyst(b);
+      toast('Tanda tangan Catalyst tersimpan');
+      onSimpan(b);
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : 'Gagal menyimpan.');
+      setSibuk(false);
+    }
+  }
+
+  return (
+    <Laci
+      judul="Tanda tangan Catalyst"
+      onClose={onClose}
+      sibuk={sibuk}
+      kaki={
+        <>
+          <button type="button" className="acms-tombol" onClick={onClose} disabled={sibuk}>
+            Batal
+          </button>
+          <button type="button" className="acms-tombol utama" onClick={() => void simpan()} disabled={sibuk || !(berkas || gores)}>
+            {sibuk ? 'Menyimpan…' : 'Simpan'}
+          </button>
+        </>
+      }
+    >
+      <FormError message={galat} />
+      <p className="acms-aju-catatan">
+        Dipasang di kolom tanda tangan Catalyst Society, hanya pada kontrak pengajuan yang sudah disetujui. Disimpan privat: hanya admin yang bisa membuka.
+      </p>
+      {sekarang && (
+        <>
+          <p className="acms-sub">Tanda tangan sekarang</p>
+          <img className="acms-aju-ttd" src={sekarang} alt="Tanda tangan Catalyst sekarang" />
+        </>
+      )}
+      <p className="acms-sub">{sekarang ? 'Ganti dengan tanda tangan baru' : 'Tanda tangan baru'}</p>
+      {berkas ? (
+        <div className="acms-ttd-berkas">
+          <img className="acms-aju-ttd" src={berkas.url} alt="Tanda tangan dari berkas" />
+          <button
+            type="button"
+            className="acms-tautan"
+            onClick={() => {
+              setBerkas(null);
+              setGores(false);
+            }}
+            disabled={sibuk}
+          >
+            Gambar saja
+          </button>
+        </div>
+      ) : (
+        <KotakTtd kanvas={kanvas} onUbah={setGores} disabled={sibuk} label="Kotak tanda tangan Catalyst. Gambar dengan trackpad, mouse, atau jari." />
+      )}
+      <FileButton accept="image/png" onFile={pilih} disabled={sibuk} className="acms-tombol acms-penuh">
+        {berkas ? 'Pilih berkas lain' : 'Atau unggah berkas PNG'}
+      </FileButton>
     </Laci>
   );
 }

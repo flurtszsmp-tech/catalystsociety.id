@@ -239,3 +239,10 @@ button.acms-baris:hover,.acms-baris:has(.acms-buka:hover){background:#fafaf8}
 .acms-aju-data dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
 .acms-aju-data a{color:inherit}
 .acms-aju-ttd{display:block;max-width:200px;max-height:70px;object-fit:contain}
+/* kotak tanda tangan (components/ui/KotakTtd.tsx): formulir mitra dan Tanda tangan Catalyst */
+.gm-ttd canvas{display:block;width:100%;height:170px;border:1px dashed var(--a-garis-kuat);border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
+.gm-ttd-kaki{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;font-size:13px;color:var(--a-redup)}
+.gm-ttd-kaki .acms-tautan,.acms-ttd-berkas .acms-tautan{background:none;border:0;padding:0 4px;font:inherit;font-size:14px;color:var(--a-teks);min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.acms-ttd-panel{margin-top:20px}
+.acms-aju-ttd.kecil{max-width:72px;max-height:36px;flex:none}
+.acms-ttd-berkas{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px dashed var(--a-garis-kuat);border-radius:12px;background:#fff}

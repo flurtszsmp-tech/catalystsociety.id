@@ -8,6 +8,7 @@
 -- Data PIC (nama, jabatan, email, WhatsApp) tidak pernah tampil publik.
 --
 -- Logo, foto backdrop, dan tanda tangan PIC diunggah tamu ke bucket cms, folder pengajuan/.
+-- Tanda tangan Catalyst disimpan di bucket privat kontrak (hanya admin).
 -- Aman dijalankan ulang.
 -- ============================================================
 create table if not exists public.cms_pengajuan (
@@ -94,5 +95,28 @@ drop policy if exists "cms: tamu unggah pengajuan" on storage.objects;
 create policy "cms: tamu unggah pengajuan" on storage.objects
   for insert to anon, authenticated
   with check (bucket_id = 'cms' and name ~ '^pengajuan/[A-Za-z0-9._-]+$');
+
+-- Tanda tangan Catalyst (Founder) untuk kontrak: bucket PRIVAT kontrak, hanya admin yang
+-- membaca dan menggantinya. Dipasang di PDF hanya setelah pengajuan disetujui.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
+  ('kontrak', 'kontrak', false, 1048576, array['image/png'])
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "kontrak: admin baca" on storage.objects;
+create policy "kontrak: admin baca" on storage.objects
+  for select to authenticated using (bucket_id = 'kontrak' and (select public.is_staff()));
+drop policy if exists "kontrak: admin unggah" on storage.objects;
+create policy "kontrak: admin unggah" on storage.objects
+  for insert to authenticated with check (bucket_id = 'kontrak' and (select public.is_staff()));
+drop policy if exists "kontrak: admin ubah" on storage.objects;
+create policy "kontrak: admin ubah" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'kontrak' and (select public.is_staff()))
+  with check (bucket_id = 'kontrak' and (select public.is_staff()));
+drop policy if exists "kontrak: admin hapus" on storage.objects;
+create policy "kontrak: admin hapus" on storage.objects
+  for delete to authenticated using (bucket_id = 'kontrak' and (select public.is_staff()));
 
 notify pgrst, 'reload schema';

@@ -4,8 +4,9 @@
    Kontrak Community Partnership 2027 yang terisi data pengajuan.
 
    Template: /assets/kontrak/partnership-2027.pdf, dibuat dari PDF desainer
-   lewat scripts/siapkan-kontrak.py (garis isian, tautan forms.gle, dan QR
-   lama sudah dihapus; latar dan tanda tangan Catalyst tetap).
+   lewat scripts/siapkan-kontrak.py (garis isian, tautan forms.gle, QR lama,
+   dan tanda tangan Catalyst sudah dihapus). Tanda tangan Catalyst disimpan
+   privat (bucket kontrak) dan baru dipasang setelah pengajuan disetujui.
    Posisi dalam poin PDF, diukur dari ATAS halaman (sama dengan PyMuPDF).
    Kalau desain PDF berubah, ukur ulang posisi di bawah.
    pdf-lib dimuat hanya saat tombol unduh ditekan.
@@ -25,7 +26,13 @@ async function ambil(url: string, galat = 'Template kontrak tidak ditemukan. Mua
 export const tanggalPanjang = (s: string) =>
   new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date(s));
 
-export async function buatKontrak(p: Pick<PengajuanMitra, 'nama' | 'pic_nama' | 'pic_jabatan' | 'dibuat' | 'ttd'>): Promise<Blob> {
+/** Sebelum disetujui hasilnya draf tanpa tanda tangan Catalyst; ttdCatalyst hanya dipakai kalau status disetujui. */
+export async function buatKontrak(
+  p: Pick<PengajuanMitra, 'nama' | 'pic_nama' | 'pic_jabatan' | 'dibuat' | 'ttd' | 'status'>,
+  ttdCatalyst: Blob | null = null,
+): Promise<Blob> {
+  const sah = p.status === 'disetujui';
+  if (sah && !ttdCatalyst) throw new Error('Tanda tangan Catalyst belum diatur. Atur dulu lewat Tanda tangan Catalyst di tab Pengajuan Mitra.');
   const [{ PDFDocument, rgb }, { default: fontkit }, template, tebal] = await Promise.all([
     import('pdf-lib'),
     import('@pdf-lib/fontkit'),
@@ -68,6 +75,14 @@ export async function buatKontrak(p: Pick<PengajuanMitra, 'nama' | 'pic_nama' | 
     const s = Math.min(130 / ttd.width, 22 / ttd.height);
     hal3.drawImage(ttd, { x: 308, y: tinggi - 789, width: ttd.width * s, height: ttd.height * s });
   }
+  // tanda tangan Catalyst di atas garis kolom kiri, di tempat aslinya pada PDF desainer
+  if (sah && ttdCatalyst) {
+    const ttd = await doc.embedPng(await ttdCatalyst.arrayBuffer()).catch(() => {
+      throw new Error('Tanda tangan Catalyst tidak terbaca. Atur ulang dengan berkas PNG.');
+    });
+    const s = Math.min(110 / ttd.width, 23 / ttd.height);
+    hal3.drawImage(ttd, { x: 45, y: tinggi - 789, width: ttd.width * s, height: ttd.height * s });
+  }
 
   // halaman 3: tautan dan QR formulir Catalyst (tautan yang bisa diklik sudah ada di template)
   hal3.drawText('catalystsociety.id/gabung-mitra', { x: 50, y: tinggi - 373, size: 10, font, color: warna(0x101114) });
@@ -108,4 +123,4 @@ export function simpanBerkas(b: Blob, nama: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-export const namaBerkasKontrak = (nama: string) => `Kontrak Community Partner ${nama.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()}.pdf`;
+export const namaBerkasKontrak = (nama: string, draf = false) => `${draf ? 'Draf ' : ''}Kontrak Community Partner ${nama.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()}.pdf`;

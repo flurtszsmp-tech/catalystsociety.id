@@ -231,6 +231,19 @@ await test('storage: tamu hanya mengunggah ke cms/pengajuan/', async () => {
   await rejects(unggah(null, 'sampul/x.webp'), /policy|permission/, 'folder sampul');
 });
 
+await test('bucket kontrak: privat, hanya admin membaca dan mengunggah tanda tangan Catalyst', async () => {
+  const b = await one(`select public, allowed_mime_types from storage.buckets where id = 'kontrak'`);
+  eq([b.public, b.allowed_mime_types], [false, ['image/png']], 'bucket privat');
+  const unggah = (uid) => as(uid, () => db.query(`insert into storage.objects (bucket_id, name, owner) values ('kontrak', 'ttd-catalyst.png', $1)`, [uid]));
+  await rejects(unggah(null), /policy|permission/, 'tamu');
+  await rejects(unggah(anggota), /policy/, 'anggota');
+  await unggah(admin);
+  const baca = (uid) => as(uid, () => q(`select name from storage.objects where bucket_id = 'kontrak'`)).then((r) => r.length, () => 0);
+  eq(await baca(null), 0, 'tamu tidak melihat');
+  eq(await baca(anggota), 0, 'anggota tidak melihat');
+  eq(await baca(admin), 1, 'admin melihat');
+});
+
 // ------------------------------------------------------------
 const gagal = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? 'ok  ' : 'GAGAL'} ${r.name}${r.ok ? '' : `\n      ${r.msg}`}`);
