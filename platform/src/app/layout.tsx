@@ -23,6 +23,15 @@ export const metadata: Metadata = {
   description:
     'Catalyst Society adalah ekosistem generasi muda yang menghubungkan builders, innovators, investors, dan changemakers menjadi dampak nyata.',
   other: { google: 'notranslate' },
+  // pratinjau saat tautan (misalnya profil /pass/nama) dibagikan ke WhatsApp atau media sosial
+  openGraph: {
+    type: 'website',
+    siteName: 'Catalyst Society',
+    title: 'Catalyst Passport · Catalyst Society',
+    description: 'Identitas profesional digital untuk builder muda: profil, karya, sertifikat, komunitas, dan Journey dalam satu tautan.',
+    images: [{ url: 'https://catalystsociety.id/assets/img/og.jpg', width: 1200, height: 630 }],
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {
