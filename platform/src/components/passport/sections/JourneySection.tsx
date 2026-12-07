@@ -46,7 +46,7 @@ const PRINSIP = [
   { icon: 'journey', title: 'Berurutan', text: 'Setiap tahap membuka tahap berikutnya. Syarat yang terpenuhi lebih awal tetap tercatat.' },
   { icon: 'up', title: 'Hanya naik', text: 'Tahap yang sudah dicapai tidak pernah turun, walau datanya kemudian diubah.' },
   { icon: 'bolt', title: 'Poin terpisah', text: 'Poin CATA tidak menaikkan tahap. Poin ditukar dengan merchandise, akses event, dan program.' },
-  { icon: 'shield-check', title: 'Diverifikasi', text: 'Syarat di luar Passport diperiksa tim Catalyst, biasanya dalam 1–3 hari kerja.' },
+  { icon: 'shield-check', title: 'Diverifikasi', text: 'Syarat di luar Passport diperiksa tim Catalyst, biasanya dalam 1 sampai 3 hari kerja.' },
 ];
 
 const FAQ = [
@@ -624,7 +624,7 @@ function ClaimDialog({ kind, onClose, onDone }: { kind: ClaimKind; onClose: () =
     setSibuk(true);
     try {
       await repo.submitClaim({ kind, detail, url: url.trim() || null, valuation: kind === 'founder' ? angkaValuasi : null });
-      toast('Pengajuan terkirim. Tim Catalyst akan memeriksanya dalam 1–3 hari kerja.');
+      toast('Pengajuan terkirim. Tim Catalyst akan memeriksanya dalam 1 sampai 3 hari kerja.');
       onDone();
     } catch (err) {
       setGalat(errMsg(err, 'Gagal mengirim pengajuan.'));
@@ -668,7 +668,7 @@ function ClaimDialog({ kind, onClose, onDone }: { kind: ClaimKind; onClose: () =
             <h4>Proses pemeriksaan</h4>
             <ol>
               <li>Pengajuan masuk antrean tim Catalyst.</li>
-              <li>Tim memeriksa dalam 1–3 hari kerja dan bisa menghubungi Anda bila perlu.</li>
+              <li>Tim memeriksa dalam 1 sampai 3 hari kerja dan bisa menghubungi Anda bila perlu.</li>
               <li>Status tampil di Pengajuan saya. Bila ditolak, ada catatan dan Anda bisa mengajukan ulang.</li>
             </ol>
           </section>

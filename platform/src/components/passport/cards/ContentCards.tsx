@@ -289,7 +289,7 @@ export function CommunitiesCard({ slugs, owner = false }: { slugs: string[]; own
 function rentang(p: Project): string {
   const a = bulanTahun(p.startedOn);
   const b = p.endedOn ? bulanTahun(p.endedOn) : 'Sekarang';
-  return a ? `${a} – ${b}` : p.endedOn ? `Selesai ${b}` : '';
+  return a ? `${a} sampai ${b}` : p.endedOn ? `Selesai ${b}` : '';
 }
 
 export function ProjectsCard({ projects, owner = false }: { projects: Project[]; owner?: boolean }) {

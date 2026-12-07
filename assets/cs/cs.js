@@ -14,16 +14,19 @@
       halo: 'Halo! Saya asisten Catalyst Society. Mau tahu soal program, komunitas, Passport, atau cara berkolaborasi?',
       saran: ['Apa itu Catalyst Society?', 'Cara gabung komunitas', 'Apa itu Catalyst Passport?', 'Info Catalyst Summit'],
       galat: 'Maaf, asisten sedang tidak bisa dihubungi. Coba lagi sebentar, atau email info@catalystsociety.id.',
+      batas: 'Pesanmu terlalu cepat. Tunggu sebentar lalu kirim lagi.',
       catatan: 'AI bisa keliru. Untuk hal penting, hubungi tim Catalyst.', tutup: 'Tutup', kirim: 'Kirim' },
     en: { tombol: 'Ask Catalyst', judul: 'Catalyst Assistant', sub: 'AI answers from official Catalyst info', ph: 'Type your question…',
       halo: 'Hi! I am the Catalyst Society assistant. Want to know about our programs, communities, Passport, or how to collaborate?',
       saran: ['What is Catalyst Society?', 'How to join a community', 'What is Catalyst Passport?', 'Catalyst Summit info'],
       galat: 'Sorry, the assistant is unavailable right now. Try again shortly, or email info@catalystsociety.id.',
+      batas: 'You are sending messages too quickly. Wait a moment, then try again.',
       catatan: 'AI can make mistakes. For anything important, contact the Catalyst team.', tutup: 'Close', kirim: 'Send' },
     zh: { tombol: '咨询 Catalyst', judul: 'Catalyst 助手', sub: '由 AI 根据 Catalyst 官方信息回答', ph: '输入你的问题…',
       halo: '你好！我是 Catalyst Society 助手。想了解我们的项目、社区、Passport，或如何合作吗？',
       saran: ['Catalyst Society 是什么？', '如何加入社区', 'Catalyst Passport 是什么？', 'Catalyst Summit 信息'],
       galat: '抱歉，助手暂时无法连接。请稍后再试，或发送邮件至 info@catalystsociety.id。',
+      batas: '消息发送太快了，请稍等片刻再试。',
       catatan: 'AI 可能会出错。重要事项请联系 Catalyst 团队。', tutup: '关闭', kirim: '发送' }
   };
   /* di dalam Passport pertanyaannya soal cara pakai dasbor, jadi sapaan dan sarannya diganti */
@@ -138,11 +141,12 @@
     var tunggu = gelembung('', 'model'); tunggu.innerHTML = '<span class="cs-mengetik"><i></i><i></i><i></i></span>';
     fetch(URL_CS, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ bahasa: bahasa(), ruang: RUANG, pesan: riwayat.slice(-10) }) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
       .then(function (h) {
         tunggu.remove();
         if (h.ok && h.d.balasan) { riwayat.push({ peran: 'model', teks: h.d.balasan }); simpan(); gelembung(h.d.balasan, 'model'); }
-        else gelembung(h.d.error || t('galat'), 'model', true);
+        /* pesan galat Worker hanya berbahasa Indonesia, jadi teksnya diambil dari kamus bahasa halaman */
+        else gelembung(t(h.status === 429 ? 'batas' : 'galat'), 'model', true);
       })
       .catch(function () { tunggu.remove(); gelembung(t('galat'), 'model', true); })
       .then(function () { sibuk = false; kirimBtn.disabled = !input.value.trim(); });

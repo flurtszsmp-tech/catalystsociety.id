@@ -861,7 +861,7 @@ function Pengguna({ data, akun, onOpen }: { data: Data; akun: Map<string, AdminA
           <option value="baru">Terbaru daftar</option>
           <option value="aktif">Terakhir aktif</option>
           <option value="poin">Poin tertinggi</option>
-          <option value="nama">Nama A–Z</option>
+          <option value="nama">Nama A ke Z</option>
         </select>
         <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={ekspor}>
           <Icon name="download" />

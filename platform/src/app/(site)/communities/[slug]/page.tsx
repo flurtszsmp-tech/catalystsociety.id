@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: c.name,
     description: c.short.id || c.short.en || c.name,
     alternates: { canonical: `/communities/${c.slug}` },
-    openGraph: { title: `${c.name} — Catalyst Society`, description: c.short.id || c.name },
+    openGraph: { title: `${c.name} · Catalyst Society`, description: c.short.id || c.name },
   };
 }
 

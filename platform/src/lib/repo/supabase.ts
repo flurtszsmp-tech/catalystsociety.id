@@ -133,7 +133,7 @@ export class SupabaseRepo implements PassportRepo {
   async updateMyProfile(patch: ProfilePatch): Promise<Profile> {
     const id = await this.me();
     if (patch.slug !== undefined && !SLUG_PATTERN.test(patch.slug)) {
-      throw new RepoError('Alamat profil hanya boleh huruf kecil, angka, dan tanda hubung (3–40 karakter).');
+      throw new RepoError('Alamat profil hanya boleh huruf kecil, angka, dan tanda hubung (3 sampai 40 karakter).');
     }
     const row: Row = {};
     if (patch.fullName !== undefined) row.full_name = patch.fullName.trim();

@@ -3,7 +3,10 @@
    Isi pengetahuan dibaca dari website, jadi memperbarui jawaban cukup dengan mengubah
    assets/cs/pengetahuan.md lalu deploy website; Worker tidak perlu diubah. */
 
-const MODEL = 'gemini-3.5-flash-lite';   // 2.5 Flash Lite sudah ditutup untuk pengguna baru (Okt 2026)
+/* Model dicoba berurutan. Model pertama kadang penuh (503 "high demand") berjam jam, jadi
+   ada cadangan; alias *-latest selalu menunjuk versi terbaru, model yang tidak ada (404) dilewati.
+   2.5 Flash Lite sudah ditutup untuk pengguna baru (Okt 2026). */
+const MODEL = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
 const BERKAS = { landing: '/assets/cs/pengetahuan.md', passport: '/assets/cs/pengetahuan-passport.md' };
 const ASAL = ['https://catalystsociety.id', 'https://www.catalystsociety.id', 'https://catalyst-proto.pages.dev', 'https://catalyst-society.vercel.app', 'http://127.0.0.1:4325', 'http://localhost:4325'];
 /* situs yang membaca pengetahuannya sendiri (isinya beda dengan web live), selain itu dari catalystsociety.id */
@@ -66,10 +69,9 @@ function json(isi, status, header) {
 }
 
 /* Kunci AI Studio (format lama AIza maupun format baru AQ.) memakai Gemini API;
-   Vertex AI dipakai sebagai cadangan kalau Gemini API menolak kuncinya. */
-function alamatGemini() {
-  return `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-}
+   Vertex AI hanya dicoba kalau Gemini API menolak kuncinya (401/403). */
+const GEMINI = (m) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;
+const VERTEX = (m) => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent`;
 
 /* nama kunci: secret GEMINI_API_KEY, atau variabel Catalyst_Gemini_API yang diisi lewat dashboard */
 function kunciGemini(env) { return (env.GEMINI_API_KEY || env.Catalyst_Gemini_API || '').trim(); }
@@ -81,24 +83,31 @@ async function tanyaGemini(env, sistem, contents) {
     contents,
     generationConfig: { temperature: 0.3, maxOutputTokens: 700 },
   });
-  // alamat utama sesuai jenis kunci; kalau ditolak (401/403/404), coba alamat satunya
-  const utama = alamatGemini();
-  const cadangan = utama.includes('aiplatform')
-    ? `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
-    : `https://aiplatform.googleapis.com/v1/publishers/google/models/${MODEL}:generateContent`;
-  for (const url of [utama, cadangan]) {
-    for (let coba = 0; coba < 2; coba++) {          // Gemini kadang 503 sesaat; coba sekali lagi
-      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': kunci }, body });
-      if (r.ok) {
-        const d = await r.json();
-        return (d.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
-      }
-      const pesan = (await r.text()).slice(0, 300);
-      console.log('Gemini menolak', r.status, new URL(url).host, pesan);
-      if (r.status === 503 || r.status === 429) { await new Promise((s) => setTimeout(s, 700)); continue; }
-      if (![401, 403, 404].includes(r.status)) return null;
-      break;
+  /* Saat Gemini penuh, 503 datang acak per permintaan; bergiliran antar model sampai
+     6 kali dalam 35 detik jauh lebih sering berhasil daripada menyerah di percobaan kedua. */
+  const batas = Date.now() + 35000;
+  const model = MODEL.slice();
+  let pakaiVertex = false;
+  for (let i = 0; i < 6 && model.length && Date.now() < batas - 2000; i++) {
+    const m = model[i % model.length];
+    const url = (pakaiVertex ? VERTEX : GEMINI)(m);
+    let r;
+    try {   // Gemini yang penuh kadang menggantung lebih dari semenit; jangan biarkan pengunjung menunggu
+      r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': kunci }, body,
+        signal: AbortSignal.timeout(Math.min(15000, batas - Date.now())) });
+    } catch (e) { console.log('Gemini lambat', m, String(e).slice(0, 120)); continue; }
+    if (r.ok) {
+      const d = await r.json();
+      const teks = (d.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
+      if (teks) return teks;
+      console.log('Gemini kosong', m, d.candidates?.[0]?.finishReason || d.promptFeedback?.blockReason || '');
+      continue;
     }
+    console.log('Gemini menolak', r.status, m, new URL(url).host, (await r.text()).slice(0, 300));
+    if ((r.status === 401 || r.status === 403) && !pakaiVertex) { pakaiVertex = true; i--; continue; }
+    if (r.status === 404 || r.status === 400) { model.splice(model.indexOf(m), 1); i--; continue; }   // model tidak tersedia
+    if (r.status !== 503 && r.status !== 429 && r.status !== 500) return null;
+    await new Promise((s) => setTimeout(s, 400));
   }
   return null;
 }

@@ -13,6 +13,8 @@
 .dd-panel::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
 .nav-dd:hover .dd-panel,.nav-dd:focus-within .dd-panel,.nav-dd.buka .dd-panel{
   opacity:1;visibility:visible;transform:translate(-50%,0);pointer-events:auto;transition-delay:0s}
+.nav-dd.tutup .dd-panel{opacity:0;visibility:hidden;transform:translate(-50%,-8px);pointer-events:none}
+.nav-dd.tutup .nav-dd-t svg{transform:none}
 
 .dd-panel a{display:flex;align-items:center;gap:14px;padding:11px 12px;border-radius:15px;color:var(--ink);
   transition:background .25s cubic-bezier(.16,1,.3,1),color .25s}

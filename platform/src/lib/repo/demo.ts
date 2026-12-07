@@ -169,7 +169,7 @@ export class DemoRepo implements PassportRepo {
 
   async updateMyProfile(patch: ProfilePatch): Promise<Profile> {
     if (patch.slug !== undefined && !SLUG_PATTERN.test(patch.slug)) {
-      throw new RepoError('Alamat profil hanya boleh huruf kecil, angka, dan tanda hubung (3–40 karakter).');
+      throw new RepoError('Alamat profil hanya boleh huruf kecil, angka, dan tanda hubung (3 sampai 40 karakter).');
     }
     if (patch.fullName !== undefined && !patch.fullName.trim()) {
       throw new RepoError('Nama tidak boleh kosong.');

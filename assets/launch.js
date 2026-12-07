@@ -36,12 +36,16 @@
   }
 
   /* ---------- jalur di tepi kiri ---------- */
-  var bagian = [
-    ['hero', 'Start'], ['about', 'About Us'], ['ecosystem', 'Ecosystem'],
-    ['community', 'Community'], ['programs', 'Programs'], ['summit', 'Summit'],
-    ['alur', 'Path'], ['join', 'Join'], ['kolaborasi', 'Collaborate']
-  ].map(function(b){ return {el: document.getElementById(b[0]), nama: b[1], id: b[0]}; })
-   .filter(function(b){ return b.el; });
+  /* label jalur mengikuti bahasa halaman (urutan sama dengan daftar bagian) */
+  var LABEL = {
+    id: ['Mulai', 'About Us', 'Ekosistem', 'Komunitas', 'Program', 'Summit', 'Alur', 'Gabung', 'Kolaborasi'],
+    en: ['Start', 'About Us', 'Ecosystem', 'Community', 'Programs', 'Summit', 'Path', 'Join', 'Collaborate'],
+    zh: ['开始', '关于我们', '生态系统', '社群', '项目', '峰会', '路径', '加入', '合作']
+  };
+  function label(i){ var l = (document.documentElement.lang || 'id').slice(0, 2); return (LABEL[l] || LABEL.id)[i]; }
+  var bagian = ['hero', 'about', 'ecosystem', 'community', 'programs', 'summit', 'alur', 'join', 'kolaborasi']
+    .map(function(id, i){ return {el: document.getElementById(id), nama: label(i), i: i, id: id}; })
+    .filter(function(b){ return b.el; });
 
   var rel = null;
   if(bagian.length > 2){
@@ -56,6 +60,9 @@
     html += '<span class="j-bintang" aria-hidden="true"><svg viewBox="82 -112 46 48"><path d="' + BINTANG + '"/></svg></span>';
     rel.innerHTML = html;
     document.body.appendChild(rel);
+    document.addEventListener('bahasa-berubah', function(){
+      rel.querySelectorAll('a').forEach(function(a, k){ var t = label(bagian[k].i); a.dataset.t = t; a.setAttribute('aria-label', t); });
+    });
   }
 
   /* ---------- pembaruan saat gulir ---------- */

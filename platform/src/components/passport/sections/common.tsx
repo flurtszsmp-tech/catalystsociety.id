@@ -239,8 +239,8 @@ export function fmtDayMonth(d: Date): string {
 
 /** "Jan 2026 – Sekarang". Kosong bila kedua tanggal tidak diisi. */
 export function fmtRange(start: string | null, end: string | null): string {
-  if (start && end) return `${fmtMonthYear(start)} – ${fmtMonthYear(end)}`;
-  if (start) return `${fmtMonthYear(start)} – Sekarang`;
+  if (start && end) return `${fmtMonthYear(start)} sampai ${fmtMonthYear(end)}`;
+  if (start) return `${fmtMonthYear(start)} sampai sekarang`;
   if (end) return `Selesai ${fmtMonthYear(end)}`;
   return '';
 }

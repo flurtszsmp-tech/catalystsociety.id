@@ -139,7 +139,7 @@ export function CvCard({ profile }: { profile: Profile }) {
           <h2 id="pf-cv-h">CV / Resume</h2>
           <p>Unggah PDF (maksimal 5 MB) atau tautkan CV dari Google Drive. Pengunjung melihat pratinjaunya tanpa mengunduh.</p>
         </div>
-        <span className="pf-badge">Opsional — tidak wajib</span>
+        <span className="pf-badge">Opsional, tidak wajib</span>
       </div>
 
       {demo && (

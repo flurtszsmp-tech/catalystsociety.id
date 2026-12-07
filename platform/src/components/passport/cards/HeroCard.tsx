@@ -32,7 +32,7 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
             <Icon name="pencil" />
             Edit Profile
           </Link>
-          {shareUrl && <ShareButton url={shareUrl} title={`${p.fullName} — Catalyst Society`} />}
+          {shareUrl && <ShareButton url={shareUrl} title={`${p.fullName} · Catalyst Society`} />}
         </div>
       )}
 

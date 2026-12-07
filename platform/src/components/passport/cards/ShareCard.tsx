@@ -12,7 +12,7 @@ export const SHARE_FIELD_ID = 'pass-share-url';
 export function ShareCard({ url, name }: { url: string; name: string }) {
   const kolom = useRef<HTMLInputElement>(null);
   const [qr, setQr] = useState(false);
-  const judul = `${name} — Catalyst Society`;
+  const judul = `${name} · Catalyst Society`;
 
   return (
     <section className="pass-card" id={SHARE_CARD_ID} aria-labelledby="pass-share-h">

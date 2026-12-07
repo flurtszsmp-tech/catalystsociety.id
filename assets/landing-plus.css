@@ -276,7 +276,7 @@ html.dark-theme .pl-col:nth-child(2) li::before{background:#fff}
 .kf-back svg{width:15px;height:15px;stroke:currentColor;fill:none;transform:scaleX(-1)}
 .kf-back[hidden],.kf-nav [hidden]{display:none}
 .kf-done{display:flex;flex-direction:column;gap:14px;outline:none;animation:plMasuk .5s var(--ease) both}
-.kf-done[hidden]{display:none}
+.kf-done[hidden],.kf form[hidden]{display:none}
 .kf-done-ico{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#0a0a0e}
 .kf-done-ico svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:kfCentang .7s .2s var(--ease) forwards}
 @keyframes kfCentang{to{stroke-dashoffset:0}}
