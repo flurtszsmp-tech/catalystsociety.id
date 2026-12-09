@@ -112,6 +112,137 @@ async function tanyaGemini(env, sistem, contents) {
   return null;
 }
 
+/* ---------- email sambutan ----------
+   Passport memanggil POST /sambut sekali sesudah anggota baru masuk pertama kali.
+   Token sesi diperiksa ke Supabase, jadi email hanya terkirim ke alamat milik token itu,
+   yang sudah terkonfirmasi, akun berumur paling lama 3 hari, dan belum pernah disambut.
+   Kunci Resend ada di variabel RESEND_API_KEY (dashboard Cloudflare), tidak pernah ke browser. */
+const SUPABASE = 'https://bznjrrzngarmjyfnjszi.supabase.co';
+const PENGIRIM = 'Catalyst Society <halo@catalystsociety.id>';
+const SITUS = 'https://catalystsociety.id';
+const UMUR_MAKS = 3 * 86400000;
+const disambut = new Set();   // ponytail: per isolate; penjaga utamanya flag disambut di akun dan Idempotency-Key Resend
+
+const SURAT = {
+  id: {
+    subjek: 'Selamat datang di Catalyst Society',
+    halo: (n) => `Halo ${n},`,
+    buka: 'Akun Anda sudah aktif. Catalyst Passport kini menjadi tempat semua capaian, keahlian, dan perjalanan Anda di Catalyst Society.',
+    judul: 'Tiga langkah pertama',
+    langkah: [
+      ['Lengkapi profil', 'Tambahkan foto, headline, bagian Tentang, dan tiga keahlian. Anda mendapat +20 poin CATA.'],
+      ['Gabung komunitas', 'Pilih komunitas yang sesuai minat Anda dan mulai terhubung dengan anggota lain.'],
+      ['Mulai Journey', 'Naik dari Explorer sampai Founder lewat aktivitas nyata, satu tahap demi satu tahap.'],
+    ],
+    tombol: 'Buka Catalyst Passport',
+    tutup: 'Ada pertanyaan? Balas email ini atau hubungi info@catalystsociety.id.',
+    kaki: 'Anda menerima email ini karena baru membuat akun di catalystsociety.id.',
+  },
+  en: {
+    subjek: 'Welcome to Catalyst Society',
+    halo: (n) => `Hi ${n},`,
+    buka: 'Your account is active. Catalyst Passport is now home to all your achievements, skills, and journey at Catalyst Society.',
+    judul: 'Your first three steps',
+    langkah: [
+      ['Complete your profile', 'Add a photo, headline, About section, and three skills. You get +20 CATA points.'],
+      ['Join a community', 'Pick the communities that match your interests and start connecting with other members.'],
+      ['Start your Journey', 'Move up from Explorer to Founder through real activity, one stage at a time.'],
+    ],
+    tombol: 'Open Catalyst Passport',
+    tutup: 'Questions? Reply to this email or contact info@catalystsociety.id.',
+    kaki: 'You received this email because you just created an account at catalystsociety.id.',
+  },
+  zh: {
+    subjek: '欢迎加入 Catalyst Society',
+    halo: (n) => `${n}，您好：`,
+    buka: '您的账号已激活。Catalyst Passport 将记录您在 Catalyst Society 的所有成就、技能和成长历程。',
+    judul: '开始的三个步骤',
+    langkah: [
+      ['完善个人资料', '添加照片、头衔、简介和三项技能，即可获得 +20 CATA 积分。'],
+      ['加入社群', '选择符合您兴趣的社群，开始与其他成员建立联系。'],
+      ['开启成长旅程', '通过真实的行动，从 Explorer 一步步成长为 Founder。'],
+    ],
+    tombol: '打开 Catalyst Passport',
+    tutup: '有任何问题？直接回复此邮件，或联系 info@catalystsociety.id。',
+    kaki: '您收到这封邮件，是因为您刚刚在 catalystsociety.id 注册了账号。',
+  },
+};
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function suratSambut(bahasa, nama) {
+  const t = SURAT[bahasa] || SURAT.id;
+  const n = esc(nama);
+  const langkah = t.langkah.map(([j, d], i) => `
+        <tr><td style="padding:0 0 18px 0;vertical-align:top;width:36px">
+          <div style="width:28px;height:28px;border-radius:14px;background:#0b0b0c;color:#fff;font:600 13px/28px Arial,sans-serif;text-align:center">${i + 1}</div>
+        </td><td style="padding:0 0 18px 0;vertical-align:top">
+          <div style="font:600 15px/22px Arial,sans-serif;color:#0b0b0c">${esc(j)}</div>
+          <div style="font:400 14px/21px Arial,sans-serif;color:#55585f">${esc(d)}</div>
+        </td></tr>`).join('');
+  const html = `<!doctype html><html lang="${bahasa}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.subjek)}</title></head>
+<body style="margin:0;padding:0;background:#f4f4f5">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 12px"><tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;border:1px solid #e4e4e7">
+      <tr><td style="padding:32px 36px 8px 36px">
+        <img src="${SITUS}/apple-icon.png" width="40" height="40" alt="Catalyst Society" style="display:block;border-radius:10px">
+        <div style="margin-top:14px;font:700 12px/16px Arial,sans-serif;letter-spacing:3px;color:#0b0b0c">CATALYST SOCIETY</div>
+      </td></tr>
+      <tr><td style="padding:16px 36px 0 36px">
+        <p style="margin:0 0 12px 0;font:600 20px/28px Arial,sans-serif;color:#0b0b0c">${t.halo(n)}</p>
+        <p style="margin:0 0 24px 0;font:400 15px/23px Arial,sans-serif;color:#3f4147">${esc(t.buka)}</p>
+        <p style="margin:0 0 14px 0;font:700 12px/16px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#8a8d94">${esc(t.judul)}</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">${langkah}
+        </table>
+      </td></tr>
+      <tr><td style="padding:8px 36px 32px 36px">
+        <a href="${SITUS}/passport/" style="display:inline-block;background:#0b0b0c;color:#ffffff;text-decoration:none;font:600 15px/20px Arial,sans-serif;padding:14px 24px;border-radius:999px">${esc(t.tombol)}</a>
+        <p style="margin:24px 0 0 0;font:400 14px/21px Arial,sans-serif;color:#55585f">${esc(t.tutup)}</p>
+      </td></tr>
+    </table>
+    <p style="max-width:560px;margin:16px auto 0 auto;font:400 12px/18px Arial,sans-serif;color:#8a8d94">${esc(t.kaki)}</p>
+  </td></tr></table>
+</body></html>`;
+  const teks = [t.halo(nama), '', t.buka, '', t.judul.toUpperCase(),
+    ...t.langkah.map(([j, d], i) => `${i + 1}. ${j}: ${d}`), '', `${t.tombol}: ${SITUS}/passport/`, '', t.tutup, '', t.kaki].join('\n');
+  return { subjek: t.subjek, html, teks };
+}
+
+async function sambut(req, env, cors) {
+  const kunci = (env.RESEND_API_KEY || '').trim();
+  if (!kunci) return json({ error: 'Email belum dikonfigurasi.' }, 503, cors);
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const anon = (req.headers.get('apikey') || '').trim();
+  if (!token || !anon) return json({ error: 'Tidak diizinkan.' }, 401, cors);
+
+  const r = await fetch(`${SUPABASE}/auth/v1/user`, { headers: { apikey: anon, Authorization: `Bearer ${token}` } });
+  if (!r.ok) return json({ error: 'Sesi tidak sah.' }, 401, cors);
+  const u = await r.json();
+  const meta = u.user_metadata || {};
+  // Bukan galat: akun lama, belum terkonfirmasi, atau sudah disambut cukup ditandai selesai oleh Passport.
+  if (!u.email || !u.email_confirmed_at || meta.disambut || disambut.has(u.id)) return json({ kirim: false }, 200, cors);
+  if (!(Date.now() - Date.parse(u.created_at) <= UMUR_MAKS)) return json({ kirim: false }, 200, cors);
+
+  let isi = {};
+  try { isi = await req.json(); } catch (e) { /* bahasa bawaan */ }
+  const bahasa = ['id', 'en', 'zh'].includes(isi.bahasa) ? isi.bahasa : ['id', 'en', 'zh'].includes(meta.bahasa) ? meta.bahasa : 'id';
+  const nama = String(meta.full_name || meta.name || u.email.split('@')[0]).trim().slice(0, 60) || 'Builder';
+  const s = suratSambut(bahasa, nama);
+
+  const kirim = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${kunci}`, 'Content-Type': 'application/json', 'Idempotency-Key': `sambut-${u.id}` },
+    body: JSON.stringify({ from: PENGIRIM, to: [u.email], reply_to: 'info@catalystsociety.id', subject: s.subjek, html: s.html, text: s.teks }),
+  });
+  if (!kirim.ok) {
+    console.log('Resend menolak', kirim.status, (await kirim.text()).slice(0, 300));
+    return json({ error: 'Email sambutan gagal dikirim.' }, 502, cors);
+  }
+  disambut.add(u.id);
+  if (disambut.size > 5000) disambut.clear();
+  return json({ kirim: true }, 200, cors);
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
@@ -119,11 +250,15 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': boleh ? origin : ASAL[0],
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey',
       'Vary': 'Origin',
     };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST' || !boleh) return json({ error: 'Tidak diizinkan.' }, 403, cors);
+    if (new URL(req.url).pathname === '/sambut') {
+      if (kebanyakan('sambut:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak permintaan.' }, 429, cors);
+      return sambut(req, env, cors);
+    }
     if (!kunciGemini(env)) return json({ error: 'Asisten belum dikonfigurasi.' }, 503, cors);
     if (kebanyakan(req.headers.get('CF-Connecting-IP') || 'x')) return json({ error: 'Terlalu banyak pesan. Coba lagi sebentar lagi.' }, 429, cors);
 
