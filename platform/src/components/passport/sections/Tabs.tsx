@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useTr } from '@/lib/i18n/pp';
 
 export interface TabItem {
   id: string;
@@ -29,6 +30,7 @@ export function TabBar({
   panelId?: string;
 }) {
   const tombol = useRef<(HTMLButtonElement | null)[]>([]);
+  const tr = useTr();
 
   function tekan(e: KeyboardEvent, i: number) {
     const n = items.length;
@@ -40,7 +42,7 @@ export function TabBar({
   }
 
   return (
-    <div className="ps-tablist" role="tablist" aria-label={label}>
+    <div className="ps-tablist" role="tablist" aria-label={tr(label)}>
       {items.map((t, i) => {
         const on = t.id === value;
         return (
@@ -59,7 +61,7 @@ export function TabBar({
             onClick={() => onChange(t.id)}
             onKeyDown={(e) => tekan(e, i)}
           >
-            {t.label}
+            {typeof t.label === 'string' ? tr(t.label) : t.label}
           </button>
         );
       })}

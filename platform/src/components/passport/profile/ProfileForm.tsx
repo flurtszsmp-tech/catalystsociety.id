@@ -9,6 +9,8 @@ import { LINK_KEYS, type Channel, type LinkKey, type Profile } from '@/lib/types
 import { errorText, useCompletionReward, useUnsavedGuard } from './hooks';
 import { LinkField } from './LinkField';
 import { canonicalLink, linkError, resolveLink } from './links';
+import { useTr } from '@/lib/i18n/pp';
+import { useLocalized } from '@/lib/i18n/provider';
 
 type Links = Record<LinkKey, string>;
 type LinkErrors = Partial<Record<LinkKey, string>>;
@@ -22,10 +24,6 @@ interface Draft {
   links: Links;
 }
 
-const CHANNEL_OPTIONS = [
-  { value: 'none', label: 'Belum memilih kanal' },
-  ...CHANNELS.map((c) => ({ value: c.key, label: c.label.id })),
-];
 
 function draftOf(p: Profile): Draft {
   const links = {} as Links;
@@ -75,6 +73,9 @@ export function ProfileForm({
   const { repo, setProfile } = usePassport();
   const toast = useToast();
   const reward = useCompletionReward();
+  const tr = useTr();
+  const loc = useLocalized();
+  const channelOptions = [{ value: 'none', label: 'Belum memilih kanal' }, ...CHANNELS.map((c) => ({ value: c.key, label: loc(c.label) }))];
   const [d, setD] = useState<Draft>(() => draftOf(profile));
   const [linkErr, setLinkErr] = useState<LinkErrors>({});
   const [nameErr, setNameErr] = useState<string | null>(null);
@@ -175,8 +176,8 @@ export function ProfileForm({
         <section className="pf-card" aria-labelledby="pf-info-h" hidden={bagian !== undefined && bagian !== 'identitas'}>
           <div className="pf-card-head">
             <div>
-              <h2 id="pf-info-h">Tentang Anda</h2>
-              <p>Tampil di kartu Passport dan halaman profil publik Anda.</p>
+              <h2 id="pf-info-h">{tr('Tentang Anda')}</h2>
+              <p>{tr('Tampil di kartu Passport dan halaman profil publik Anda.')}</p>
             </div>
           </div>
           <div className="pf-fields">
@@ -216,7 +217,7 @@ export function ProfileForm({
                 hint="Kanal Catalyst yang paling dekat dengan minat Anda."
                 value={d.channel}
                 onChange={(v) => set('channel', v)}
-                options={CHANNEL_OPTIONS}
+                options={channelOptions}
               />
             </div>
             <TextArea
@@ -234,10 +235,9 @@ export function ProfileForm({
         <section className="pf-card" id="tautan" tabIndex={-1} aria-labelledby="pf-link-h" hidden={bagian !== undefined && bagian !== 'tautan'}>
           <div className="pf-card-head">
             <div>
-              <h2 id="pf-link-h">Tautan sosial</h2>
+              <h2 id="pf-link-h">{tr('Tautan sosial')}</h2>
               <p>
-                Isi nama pengguna seperti @nama, sebagian alamat, atau URL lengkap; semuanya dirapikan otomatis.
-                Kosongkan kolom untuk menghapus tautan dari profil.
+                {tr('Isi nama pengguna seperti @nama, sebagian alamat, atau URL lengkap; semuanya dirapikan otomatis. Kosongkan kolom untuk menghapus tautan dari profil.')}
               </p>
             </div>
           </div>
@@ -260,12 +260,12 @@ export function ProfileForm({
           <FormError message={err} />
           <div className="pf-savebar-row">
             <p className="pf-savebar-status" aria-live="polite">
-              {dirty ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan tersimpan.'}
+              {dirty ? tr('Ada perubahan yang belum disimpan.') : tr('Semua perubahan tersimpan.')}
             </p>
             <div className="pf-btns">
               {dirty && (
                 <button type="button" className="ui-btn ui-btn-ghost" onClick={batal} disabled={busy}>
-                  Batalkan
+                  {tr('Batalkan')}
                 </button>
               )}
               <SubmitButton busy={busy} disabled={!dirty}>

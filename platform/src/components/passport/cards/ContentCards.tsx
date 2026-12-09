@@ -11,6 +11,9 @@ import { findCommunity } from '@/lib/data/communities';
 import { STAGE_RULES } from '@/lib/repo/journey-rules';
 import { STAGES, type JourneyEvent, type LinkKey, type Profile, type Project, type Stage } from '@/lib/types';
 import { safeHref } from '@/lib/url';
+import { useTr, type Tr } from '@/lib/i18n/pp';
+import { useLang } from '@/lib/i18n/provider';
+import type { Lang } from '@/lib/i18n/dict';
 import { STAGE_DETAIL, bulanTahun, localAsset, stageIndex, stageName } from './format';
 import { TeksRingkas } from './TeksRingkas';
 
@@ -55,6 +58,7 @@ function alamatSingkat(href: string, key: LinkKey): string {
  * sekali, juga di dasbor pemilik; kartunya hilang bila keduanya kosong.
  */
 export function AboutCard({ profile: p, ringkas = false }: { profile: Profile; owner?: boolean; /** Dipotong tiga baris dengan Selengkapnya (Home). */ ringkas?: boolean }) {
+  const tr = useTr();
   const tautan = SOSIAL.flatMap((s) => {
     const href = safeHref(p.links[s.key]);
     return href ? [{ ...s, href, sub: alamatSingkat(href, s.key) }] : [];
@@ -64,7 +68,7 @@ export function AboutCard({ profile: p, ringkas = false }: { profile: Profile; o
 
   return (
     <section className="pass-card pass-about" aria-labelledby="pass-about-h">
-      <h2 id="pass-about-h">About Me</h2>
+      <h2 id="pass-about-h">{tr('Tentang Saya')}</h2>
       {p.about?.trim() && (ringkas ? <TeksRingkas>{p.about}</TeksRingkas> : <p>{p.about}</p>)}
       {tautan.length > 0 && (
         <ul className="pass-links">
@@ -75,11 +79,11 @@ export function AboutCard({ profile: p, ringkas = false }: { profile: Profile; o
                   <Icon name={t.icon} />
                 </span>
                 <span className="pass-link-txt">
-                  <b>{t.label}</b>
+                  <b>{tr(t.label)}</b>
                   {t.sub && <small>{t.sub}</small>}
                 </span>
                 <Icon name="external" className="pass-link-go" />
-                <span className="sr-only"> (membuka tab baru)</span>
+                <span className="sr-only"> {tr('(membuka tab baru)')}</span>
               </a>
             </li>
           ))}
@@ -113,6 +117,8 @@ export function JourneyCard({
   /** Pemilik bisa membuka lagi kartu ucapan untuk tahap yang sudah dilewati. */
   onOpenStage?: (s: Stage) => void;
 }) {
+  const tr = useTr();
+  const { lang } = useLang();
   const kini = stageIndex(profile.journeyStage);
   const peta = new Map(journey.map((j) => [j.stage, j]));
   // Tujuan berikutnya satu tahap di depan; di tahap terakhir, tahap itu sendiri.
@@ -121,10 +127,10 @@ export function JourneyCard({
   return (
     <section className="pass-card" aria-labelledby="pass-journey-h">
       <div className="pass-head">
-        <h2 id="pass-journey-h">Journey</h2>
+        <h2 id="pass-journey-h">{tr('Journey')}</h2>
         {owner && (
           <Link className="pass-all" href="/passport/journey">
-            Lihat detail
+            {tr('Lihat detail')}
           </Link>
         )}
       </div>
@@ -144,12 +150,12 @@ export function JourneyCard({
                 const isi = (
                   <>
                     <Icon name={JOURNEY_ICON[s]} className="ico" />
-                    <b>{j?.title ?? stageName(s)}</b>
-                    <span>{j?.detail ?? STAGE_DETAIL[s]}</span>
+                    <b>{tr(j?.title ?? stageName(s))}</b>
+                    <span>{tr(j?.detail ?? STAGE_DETAIL[s])}</span>
                     {next ? (
-                      <span className="goal">Next Goal</span>
+                      <span className="goal">{tr('Target berikutnya')}</span>
                     ) : (
-                      <em>{lewat && j ? bulanTahun(j.occurredAt) : lewat ? '' : s === 'founder' ? 'Eksklusif' : 'Belum'}</em>
+                      <em>{lewat && j ? bulanTahun(j.occurredAt, lang) : lewat ? '' : s === 'founder' ? tr('Eksklusif') : tr('Belum')}</em>
                     )}
                   </>
                 );
@@ -162,7 +168,7 @@ export function JourneyCard({
                     className={`${kelas} can-open`}
                     aria-current={i === kini ? 'step' : undefined}
                     onClick={() => onOpenStage(s)}
-                    title={`Buka kartu ${stageName(s)}`}
+                    title={tr('Buka kartu {nama}', { nama: stageName(s) })}
                   >
                     {isi}
                   </button>
@@ -187,6 +193,8 @@ export function JourneyCard({
  * antara tujuh tahap, dan arti tahap itu dalam bahasa orang ketiga.
  */
 export function JourneyPositionCard({ profile, journey }: { profile: Profile; journey: JourneyEvent[] }) {
+  const tr = useTr();
+  const { lang } = useLang();
   const s = profile.journeyStage;
   const kini = stageIndex(s);
   const r = STAGE_RULES[s];
@@ -194,10 +202,8 @@ export function JourneyPositionCard({ profile, journey }: { profile: Profile; jo
   return (
     <section className={`pass-card jpos stg-${s}`} aria-labelledby="pass-jpos-h">
       <div className="pass-head">
-        <h2 id="pass-jpos-h">Journey</h2>
-        <span className="pass-all">
-          Tahap {kini + 1} dari {STAGES.length}
-        </span>
+        <h2 id="pass-jpos-h">{tr('Journey')}</h2>
+        <span className="pass-all">{tr('Tahap {a} dari {b}', { a: kini + 1, b: STAGES.length })}</span>
       </div>
       <div className="jpos-top">
         <span className="jpos-ico" aria-hidden>
@@ -206,12 +212,12 @@ export function JourneyPositionCard({ profile, journey }: { profile: Profile; jo
         <div className="jpos-name">
           <b>{r.name}</b>
           <span>
-            {r.summary}
-            {ev && ` · sejak ${bulanTahun(ev.occurredAt)}`}
+            {tr(r.summary)}
+            {ev && ` · ${tr('sejak {t}', { t: bulanTahun(ev.occurredAt, lang) })}`}
           </span>
         </div>
       </div>
-      <ol className="jpos-track" aria-label={`Posisi ${r.name} di antara ${STAGES.length} tahap`}>
+      <ol className="jpos-track" aria-label={tr('Posisi {nama} di antara {n} tahap', { nama: r.name, n: STAGES.length })}>
         {STAGES.map((x, i) => (
           <li key={x} className={`stg-${x}${i < kini ? ' done' : i === kini ? ' now' : ''}`} aria-current={i === kini ? 'step' : undefined}>
             <span className="bar" />
@@ -219,12 +225,12 @@ export function JourneyPositionCard({ profile, journey }: { profile: Profile; jo
           </li>
         ))}
       </ol>
-      <p className="jpos-about">{r.publicAbout}</p>
+      <p className="jpos-about">{tr(r.publicAbout)}</p>
       <ul className="jpos-signals">
         {r.signals.map((t) => (
           <li key={t}>
             <Icon name="check" />
-            {t}
+            {tr(t)}
           </li>
         ))}
       </ul>
@@ -235,18 +241,19 @@ export function JourneyPositionCard({ profile, journey }: { profile: Profile; jo
 /* ---------- Communities ---------- */
 
 export function CommunitiesCard({ slugs, owner = false }: { slugs: string[]; owner?: boolean }) {
+  const tr = useTr();
   if (!owner && slugs.length === 0) return null;
   const items = slugs.map((s) => ({ slug: s, c: findCommunity(s) }));
 
   return (
     <section className="pass-card" aria-labelledby="pass-coms-h">
       <div className="pass-head">
-        <h2 id="pass-coms-h">Communities</h2>
+        <h2 id="pass-coms-h">{tr('Komunitas')}</h2>
         {/* Semua komunitas sudah tampil di kartu ini; tamu hanya melihat
             jumlahnya, pemilik mendapat tautan ke halaman kelolanya. */}
         {owner ? (
           <Link className="pass-all" href="/passport/communities">
-            View all ({slugs.length})
+            {tr('Lihat semua ({n})', { n: slugs.length })}
           </Link>
         ) : (
           <span className="pass-all">{slugs.length}</span>
@@ -275,7 +282,7 @@ export function CommunitiesCard({ slugs, owner = false }: { slugs: string[]; own
           <li>
             <Link className="pass-com add" href="/passport/communities">
               <Icon name="plus" />
-              Join More Communities
+              {tr('Gabung komunitas lain')}
             </Link>
           </li>
         )}
@@ -286,34 +293,36 @@ export function CommunitiesCard({ slugs, owner = false }: { slugs: string[]; own
 
 /* ---------- Projects ---------- */
 
-function rentang(p: Project): string {
-  const a = bulanTahun(p.startedOn);
-  const b = p.endedOn ? bulanTahun(p.endedOn) : 'Sekarang';
-  return a ? `${a} sampai ${b}` : p.endedOn ? `Selesai ${b}` : '';
+function rentang(p: Project, tr: Tr, lang: Lang): string {
+  const a = bulanTahun(p.startedOn, lang);
+  const b = p.endedOn ? bulanTahun(p.endedOn, lang) : tr('Sekarang');
+  return a ? tr('{a} sampai {b}', { a, b }) : p.endedOn ? tr('Selesai {b}', { b }) : '';
 }
 
 export function ProjectsCard({ projects, owner = false }: { projects: Project[]; owner?: boolean }) {
+  const tr = useTr();
+  const { lang } = useLang();
   if (!owner && projects.length === 0) return null;
 
   return (
     <section className="pass-card" aria-labelledby="pass-proj-h">
       <div className="pass-head">
-        <h2 id="pass-proj-h">Projects</h2>
+        <h2 id="pass-proj-h">{tr('Proyek')}</h2>
         {owner && (
           <Link className="pass-all" href="/passport/projects">
-            {projects.length ? `View all (${projects.length})` : 'Tambah projek'}
+            {projects.length ? tr('Lihat semua ({n})', { n: projects.length }) : tr('Tambah proyek')}
           </Link>
         )}
       </div>
       {projects.length === 0 ? (
         <p className="pass-muted">
-          Belum ada projek. Projek atau komunitas yang pernah Anda bangun adalah syarat tahap Innovator.
+          {tr('Belum ada proyek. Proyek atau komunitas yang pernah Anda bangun adalah syarat tahap Innovator.')}
         </p>
       ) : (
         <ul className="pass-proj-list">
           {projects.slice(0, 3).map((p) => {
             const href = safeHref(p.url);
-            const waktu = rentang(p);
+            const waktu = rentang(p, tr, lang);
             return (
               <li key={p.id} className="pass-proj">
                 <div className="pass-proj-body">
@@ -326,13 +335,13 @@ export function ProjectsCard({ projects, owner = false }: { projects: Project[];
                 </div>
                 <div className="pass-proj-side">
                   {p.collaborators > 0 && (
-                    <span className="pass-faces" title={`${p.collaborators} kolaborator`}>
+                    <span className="pass-faces" title={tr('{n} kolaborator', { n: p.collaborators })}>
                       <span className="more">+{p.collaborators}</span>
                     </span>
                   )}
                   {href ? (
                     <a className="pass-outline" href={href} target="_blank" rel="noopener noreferrer">
-                      View Project
+                      {tr('Lihat proyek')}
                     </a>
                   ) : null}
                 </div>

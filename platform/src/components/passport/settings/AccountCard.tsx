@@ -6,18 +6,20 @@ import { errorText } from '@/components/passport/profile/hooks';
 import { Icon } from '@/components/ui/Icon';
 import { FormError, SubmitButton, TextField } from '@/components/ui/form';
 import { useToast } from '@/components/ui/Toast';
+import { tk, useTr } from '@/lib/i18n/pp';
 import type { Profile } from '@/lib/types';
 
 const METODE: Record<string, string> = {
   google: 'Google',
-  email: 'Email dan kata sandi',
-  demo: 'Mode demo (tanpa akun)',
+  email: tk('Email dan kata sandi'),
+  demo: tk('Mode demo (tanpa akun)'),
 };
 
 function PasswordForm({ email }: { email: string | null }) {
   const { repo } = usePassport();
   const toast = useToast();
   const headId = useId();
+  const tr = useTr();
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [pwErr, setPwErr] = useState<string | null>(null);
@@ -49,7 +51,7 @@ function PasswordForm({ email }: { email: string | null }) {
 
   return (
     <form className="pf-form pf-pw" onSubmit={(e) => void kirim(e)} noValidate aria-labelledby={headId}>
-      <h3 id={headId}>Ganti kata sandi</h3>
+      <h3 id={headId}>{tr('Ganti kata sandi')}</h3>
       {/* Membantu pengelola kata sandi mengaitkan sandi baru ke akun yang benar. */}
       <input type="email" name="username" autoComplete="username" value={email ?? ''} readOnly hidden />
       <div className="pf-grid">
@@ -99,6 +101,7 @@ function sandiKurang(pw: string): string | null {
 export function AccountCard({ profile }: { profile: Profile }) {
   const { user } = usePassport();
   const provider = user?.provider ?? 'email';
+  const tr = useTr();
 
   // Tautan "Ganti kata sandi" dari tempat lain mengarah ke #password.
   // Karena konten dirender sesudah profil dimuat, browser tidak sempat
@@ -122,19 +125,19 @@ export function AccountCard({ profile }: { profile: Profile }) {
     <section className="pf-card" aria-labelledby="pf-akun-h">
       <div className="pf-card-head">
         <div>
-          <h2 id="pf-akun-h">Akun</h2>
-          <p>Cara Anda masuk ke Catalyst Passport.</p>
+          <h2 id="pf-akun-h">{tr('Akun')}</h2>
+          <p>{tr('Cara Anda masuk ke Catalyst Passport.')}</p>
         </div>
       </div>
 
       <dl className="pf-dl">
         <div>
-          <dt>Email</dt>
-          <dd>{user?.email ?? 'Tidak ada'}</dd>
+          <dt>{tr('Email')}</dt>
+          <dd>{user?.email ?? tr('Tidak ada')}</dd>
         </div>
         <div>
-          <dt>Metode masuk</dt>
-          <dd>{METODE[provider] ?? provider}</dd>
+          <dt>{tr('Metode masuk')}</dt>
+          <dd>{tr(METODE[provider] ?? provider)}</dd>
         </div>
         <div>
           <dt>Catalyst ID</dt>
@@ -152,8 +155,8 @@ export function AccountCard({ profile }: { profile: Profile }) {
             <Icon name="shield" />
             <span>
               {provider === 'google'
-                ? 'Anda masuk dengan Google, jadi kata sandi dikelola oleh akun Google Anda. Ubah lewat pengaturan keamanan Google.'
-                : 'Mode demo tidak memakai kata sandi. Masuk dengan email untuk mengatur kata sandi sendiri.'}
+                ? tr('Anda masuk dengan Google, jadi kata sandi dikelola oleh akun Google Anda. Ubah lewat pengaturan keamanan Google.')
+                : tr('Mode demo tidak memakai kata sandi. Masuk dengan email untuk mengatur kata sandi sendiri.')}
             </span>
           </p>
         )}

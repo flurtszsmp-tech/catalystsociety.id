@@ -9,7 +9,15 @@
    menyimpan, bukan sesudah ditolak server.
    =========================================================== */
 import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { useTr } from '@/lib/i18n/pp';
 import { Icon } from './Icon';
+
+/* Teks label, petunjuk, galat, dan placeholder diterjemahkan di sini
+   lewat kamus Passport, jadi pemanggil cukup menulis teks Indonesia. */
+function useTrNode() {
+  const tr = useTr();
+  return { tr, trn: (n: ReactNode) => (typeof n === 'string' ? tr(n) : n) };
+}
 
 interface FieldShell {
   label: string;
@@ -27,22 +35,23 @@ function Shell({
   children,
   count,
 }: FieldShell & { id: string; children: ReactNode; count?: ReactNode }) {
+  const { tr, trn } = useTrNode();
   return (
     <div className={`ui-field${error ? ' has-error' : ''}`}>
       <div className="ui-label-row">
         <label htmlFor={id} className="ui-label">
-          {label}
+          {tr(label)}
         </label>
         {count}
       </div>
       {children}
       {error ? (
         <p id={`${id}-err`} className="ui-error" role="alert">
-          {error}
+          {tr(error)}
         </p>
       ) : hint ? (
         <p id={`${id}-hint`} className="ui-hint">
-          {hint}
+          {trn(hint)}
         </p>
       ) : null}
     </div>
@@ -62,7 +71,9 @@ export function TextField({
   ...rest
 }: FieldShell & Omit<InputHTMLAttributes<HTMLInputElement>, 'value'> & { value: string }) {
   const id = useId();
+  const tr = useTr();
   const max = rest.maxLength;
+  const ph = typeof rest.placeholder === 'string' ? tr(rest.placeholder) : rest.placeholder;
   return (
     <Shell
       id={id}
@@ -78,6 +89,7 @@ export function TextField({
         aria-invalid={!!error || undefined}
         aria-describedby={describedBy(id, error, hint)}
         {...rest}
+        placeholder={ph}
       />
     </Shell>
   );
@@ -92,7 +104,9 @@ export function TextArea({
   ...rest
 }: FieldShell & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value'> & { value: string }) {
   const id = useId();
+  const tr = useTr();
   const max = rest.maxLength;
+  const ph = typeof rest.placeholder === 'string' ? tr(rest.placeholder) : rest.placeholder;
   return (
     <Shell
       id={id}
@@ -108,6 +122,7 @@ export function TextArea({
         aria-invalid={!!error || undefined}
         aria-describedby={describedBy(id, error, hint)}
         {...rest}
+        placeholder={ph}
       />
     </Shell>
   );
@@ -126,6 +141,7 @@ export function SelectField({
   options: { value: string; label: string }[];
 }) {
   const id = useId();
+  const tr = useTr();
   return (
     <Shell id={id} label={label} hint={hint} error={error}>
       <select
@@ -137,7 +153,7 @@ export function SelectField({
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
-            {o.label}
+            {tr(o.label)}
           </option>
         ))}
       </select>
@@ -160,15 +176,16 @@ export function Toggle({
   disabled?: boolean;
 }) {
   const id = useId();
+  const { tr, trn } = useTrNode();
   return (
     <div className="ui-toggle-row">
       <div>
         <label htmlFor={id} className="ui-label">
-          {label}
+          {tr(label)}
         </label>
         {hint && (
           <p id={`${id}-hint`} className="ui-hint">
-            {hint}
+            {trn(hint)}
           </p>
         )}
       </div>
@@ -210,6 +227,7 @@ export function TagInput({
   placeholder?: string;
 }) {
   const id = useId();
+  const { tr, trn } = useTrNode();
   const [draft, setDraft] = useState('');
   const penuh = value.length >= max;
 
@@ -225,7 +243,7 @@ export function TagInput({
     <div className="ui-field">
       <div className="ui-label-row">
         <label htmlFor={id} className="ui-label">
-          {label}
+          {tr(label)}
         </label>
         <span className="ui-count">
           {value.length}/{max}
@@ -235,7 +253,7 @@ export function TagInput({
         {value.map((v) => (
           <span key={v} className="ui-tag">
             {v}
-            <button type="button" aria-label={`Hapus ${v}`} onClick={() => onChange(value.filter((x) => x !== v))}>
+            <button type="button" aria-label={tr('Hapus {nama}', { nama: v })} onClick={() => onChange(value.filter((x) => x !== v))}>
               <Icon name="close" />
             </button>
           </span>
@@ -245,7 +263,7 @@ export function TagInput({
           className="ui-tag-input"
           value={draft}
           maxLength={maxLength}
-          placeholder={penuh ? 'Sudah penuh' : placeholder}
+          placeholder={penuh ? tr('Sudah penuh') : placeholder && tr(placeholder)}
           disabled={penuh}
           aria-describedby={hint ? `${id}-hint` : undefined}
           onChange={(e) => {
@@ -266,7 +284,7 @@ export function TagInput({
       </div>
       {hint && (
         <p id={`${id}-hint`} className="ui-hint">
-          {hint}
+          {trn(hint)}
         </p>
       )}
     </div>
@@ -314,20 +332,22 @@ export function FileButton({
 
 /** Tombol kirim yang menampilkan status sibuk. */
 export function SubmitButton({ busy, children, disabled }: { busy?: boolean; children: ReactNode; disabled?: boolean }) {
+  const { tr, trn } = useTrNode();
   return (
     <button type="submit" className="ui-btn ui-btn-primary" disabled={busy || disabled} aria-busy={busy || undefined}>
-      {busy ? 'Menyimpan…' : children}
+      {busy ? tr('Menyimpan…') : trn(children)}
     </button>
   );
 }
 
 /** Kotak galat di atas formulir. */
 export function FormError({ message }: { message: string | null }) {
+  const tr = useTr();
   if (!message) return null;
   return (
     <div className="ui-form-error" role="alert">
       <Icon name="alert" />
-      <span>{message}</span>
+      <span>{tr(message)}</span>
     </div>
   );
 }

@@ -10,18 +10,20 @@ import { CvCard } from './CvCard';
 import { publicPath } from './links';
 import { ProfileForm, type BagianProfil } from './ProfileForm';
 import { PageHead, WithProfile } from './WithProfile';
+import { tk, useTr } from '@/lib/i18n/pp';
 
 type TabProfil = BagianProfil | 'cv';
 
 const TAB: { id: TabProfil; label: string }[] = [
-  { id: 'identitas', label: 'Identitas' },
-  { id: 'tautan', label: 'Tautan sosial' },
+  { id: 'identitas', label: tk('Identitas') },
+  { id: 'tautan', label: tk('Tautan sosial') },
   { id: 'cv', label: 'CV' },
 ];
 
 export function ProfileView() {
   const { profile } = usePassport();
   const dasar = useId();
+  const tr = useTr();
   const [tab, setTab] = useState<TabProfil>('identitas');
   // Elemen yang dituju tautan #tautan atau #cv, digulir sesudah tabnya terlihat.
   const lompat = useRef<string | null>(null);
@@ -52,7 +54,7 @@ export function ProfileView() {
         {profile && (
           <a className="ui-btn ui-btn-ghost" href={publicPath(profile.slug)}>
             <Icon name="user" />
-            Lihat profil publik
+            {tr('Lihat profil publik')}
           </a>
         )}
       </PageHead>
@@ -81,8 +83,8 @@ export function ProfileView() {
                 <p className="pf-note">
                   <Icon name="shield" />
                   <span>
-                    Profil Anda sedang privat, jadi halaman publik hanya bisa Anda lihat sendiri.{' '}
-                    <Link href="/passport/settings">Ubah di Pengaturan</Link>
+                    {tr('Profil Anda sedang privat, jadi halaman publik hanya bisa Anda lihat sendiri.')}{' '}
+                    <Link href="/passport/settings">{tr('Ubah di Pengaturan')}</Link>
                   </span>
                 </p>
               )}

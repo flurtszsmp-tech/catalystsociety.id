@@ -11,6 +11,7 @@ import { assertFile, LIMITS } from '@/lib/repo/types';
 import type { Profile } from '@/lib/types';
 import { avatarSrc, initials } from '@/lib/url';
 import { errorText, useCompletionReward } from './hooks';
+import { useTr } from '@/lib/i18n/pp';
 
 /**
  * Hanya host yang terdaftar di images.remotePatterns yang boleh lewat
@@ -31,6 +32,7 @@ export function AvatarCard({ profile }: { profile: Profile }) {
   const { repo, setProfile } = usePassport();
   const toast = useToast();
   const reward = useCompletionReward();
+  const tr = useTr();
   const [busy, setBusy] = useState<null | 'upload' | 'remove'>(null);
   const [err, setErr] = useState<string | null>(null);
   // Pratinjau lokal selama unggahan berjalan, supaya pengguna langsung
@@ -44,7 +46,7 @@ export function AvatarCard({ profile }: { profile: Profile }) {
     try {
       assertFile(file, LIMITS.avatarTypes, LIMITS.avatarBytes, 'Foto profil');
     } catch (e) {
-      setErr(errorText(e, 'Berkas foto tidak bisa dipakai.'));
+      setErr(tr(errorText(e, 'Berkas foto tidak bisa dipakai.')));
       return;
     }
     const lokal = URL.createObjectURL(file);
@@ -56,7 +58,7 @@ export function AvatarCard({ profile }: { profile: Profile }) {
       toast('Foto profil diperbarui.');
       void reward(profile, p);
     } catch (e) {
-      setErr(errorText(e, 'Gagal mengunggah foto.'));
+      setErr(tr(errorText(e, 'Gagal mengunggah foto.')));
     } finally {
       setPreview(null);
       URL.revokeObjectURL(lokal);
@@ -71,7 +73,7 @@ export function AvatarCard({ profile }: { profile: Profile }) {
       setProfile(await repo.removeAvatar());
       toast('Foto profil dihapus.');
     } catch (e) {
-      setErr(errorText(e, 'Gagal menghapus foto.'));
+      setErr(tr(errorText(e, 'Gagal menghapus foto.')));
     } finally {
       setBusy(null);
     }
@@ -81,8 +83,8 @@ export function AvatarCard({ profile }: { profile: Profile }) {
     <section className="pf-card" aria-labelledby="pf-foto-h">
       <div className="pf-card-head">
         <div>
-          <h2 id="pf-foto-h">Foto profil</h2>
-          <p>JPG, PNG, atau WebP, maksimal 2 MB. Foto persegi dengan wajah terlihat jelas paling mudah dikenali.</p>
+          <h2 id="pf-foto-h">{tr('Foto profil')}</h2>
+          <p>{tr('JPG, PNG, atau WebP, maksimal 2 MB. Foto persegi dengan wajah terlihat jelas paling mudah dikenali.')}</p>
         </div>
       </div>
 
@@ -91,7 +93,7 @@ export function AvatarCard({ profile }: { profile: Profile }) {
           {src ? (
             <Image
               src={src}
-              alt="Foto profil Anda"
+              alt={tr('Foto profil Anda')}
               width={96}
               height={96}
               className="pf-avatar-img"
@@ -113,12 +115,12 @@ export function AvatarCard({ profile }: { profile: Profile }) {
               className="ui-btn ui-btn-primary"
             >
               <Icon name="upload" />
-              {profile.avatarPath ? 'Unggah foto baru' : 'Unggah foto'}
+              {profile.avatarPath ? tr('Unggah foto baru') : tr('Unggah foto')}
             </FileButton>
             {profile.avatarPath && (
               <button type="button" className="ui-btn ui-btn-ghost" onClick={() => void hapus()} disabled={!!busy}>
                 <Icon name="trash" />
-                {busy === 'remove' ? 'Menghapus…' : 'Hapus foto'}
+                {busy === 'remove' ? tr('Menghapus…') : tr('Hapus foto')}
               </button>
             )}
           </div>
@@ -129,15 +131,15 @@ export function AvatarCard({ profile }: { profile: Profile }) {
                 <span className="pf-bar" aria-hidden>
                   <i />
                 </span>
-                Mengunggah foto…
+                {tr('Mengunggah foto…')}
               </span>
             )}
           </div>
 
           {!profile.avatarPath && profile.avatarUrl && !preview && (
-            <p className="ui-hint">Saat ini memakai foto dari akun Google Anda. Unggah foto untuk menggantinya.</p>
+            <p className="ui-hint">{tr('Saat ini memakai foto dari akun Google Anda. Unggah foto untuk menggantinya.')}</p>
           )}
-          {!src && <p className="ui-hint">Belum ada foto. Inisial nama Anda tampil sebagai gantinya.</p>}
+          {!src && <p className="ui-hint">{tr('Belum ada foto. Inisial nama Anda tampil sebagai gantinya.')}</p>}
           {err && (
             <p className="ui-error" role="alert">
               {err}

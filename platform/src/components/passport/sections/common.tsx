@@ -9,6 +9,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '@/components/ui/Icon';
 import type { ProfileSummary } from '@/lib/types';
 import { avatarSrc, initials } from '@/lib/url';
+import { bahasaAktif } from '@/lib/i18n/aktif';
+import type { Lang } from '@/lib/i18n/dict';
+import { terjemah, useTr } from '@/lib/i18n/pp';
 import { StageSeal } from '../cards/StageSeal';
 
 export function errMsg(e: unknown, fallback = 'Terjadi kesalahan. Coba lagi.'): string {
@@ -81,12 +84,13 @@ export function useFocusAfterRender() {
 /* ---------- tampilan ---------- */
 
 export function PageHead({ title, lead, children }: { title: string; lead?: ReactNode; children?: ReactNode }) {
+  const tr = useTr();
   return (
     <header className="ps2-head">
       <div>
         <p className="ps2-kicker">Catalyst Passport</p>
-        <h1>{title}</h1>
-        {lead && <p className="ps2-lead">{lead}</p>}
+        <h1>{tr(title)}</h1>
+        {lead && <p className="ps2-lead">{typeof lead === 'string' ? tr(lead) : lead}</p>}
       </div>
       {children && <div className="ps2-head-act">{children}</div>}
     </header>
@@ -106,12 +110,13 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
+  const tr = useTr();
   return (
     <section className={`ps2-card${className ? ` ${className}` : ''}`} aria-labelledby={id}>
       <div className="ps2-card-head">
         {/* tabIndex -1 supaya fokus bisa dipindah ke judul sesudah item terakhir dihapus. */}
         <h2 id={id} tabIndex={-1}>
-          {title}
+          {tr(title)}
         </h2>
         {aside}
       </div>
@@ -121,9 +126,10 @@ export function Card({
 }
 
 export function Skeleton({ rows = 3, height = 64, label = 'Memuat…' }: { rows?: number; height?: number; label?: string }) {
+  const tr = useTr();
   return (
     <div className="ps2-skel" role="status">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{tr(label)}</span>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="ui-skeleton" style={{ height }} aria-hidden />
       ))}
@@ -132,11 +138,12 @@ export function Skeleton({ rows = 3, height = 64, label = 'Memuat…' }: { rows?
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const tr = useTr();
   return (
     <div className="ps2-err" role="alert">
-      <p>{message}</p>
+      <p>{tr(message)}</p>
       <button type="button" className="ui-btn ui-btn-ghost" onClick={onRetry}>
-        Coba lagi
+        {tr('Coba lagi')}
       </button>
     </div>
   );
@@ -153,11 +160,12 @@ export function EmptyState({
   children: ReactNode;
   action?: ReactNode;
 }) {
+  const tr = useTr();
   return (
     <div className="ui-empty">
       <Icon name={icon} />
-      <b>{title}</b>
-      <p>{children}</p>
+      <b>{tr(title)}</b>
+      <p>{typeof children === 'string' ? tr(children) : children}</p>
       {action}
     </div>
   );
@@ -208,7 +216,11 @@ export function PersonAvatar({ person, size = 40 }: { person: ProfileSummary; si
 
 /* ---------- format ---------- */
 
-const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const BULAN: Record<Lang, string[]> = {
+  id: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  zh: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+};
 
 /**
  * Tanggal YYYY-MM-DD dibaca sebagai tanggal lokal. new Date('2026-01-05')
@@ -225,29 +237,41 @@ export function parseDay(s: string | null | undefined): Date | null {
 
 export function fmtMonthYear(s: string | null | undefined): string {
   const d = parseDay(s);
-  return d ? `${BULAN[d.getMonth()]} ${d.getFullYear()}` : '';
+  if (!d) return '';
+  const l = bahasaAktif();
+  return l === 'zh' ? `${d.getFullYear()}年${d.getMonth() + 1}月` : `${BULAN[l][d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function fmtDate(s: string | null | undefined): string {
   const d = parseDay(s);
-  return d ? `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}` : '';
+  if (!d) return '';
+  const l = bahasaAktif();
+  if (l === 'zh') return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  return l === 'en' ? `${BULAN.en[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}` : `${d.getDate()} ${BULAN.id[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function fmtDayMonth(d: Date): string {
-  return `${d.getDate()} ${BULAN[d.getMonth()]}`;
+  const l = bahasaAktif();
+  if (l === 'zh') return `${d.getMonth() + 1}月${d.getDate()}日`;
+  return l === 'en' ? `${BULAN.en[d.getMonth()]} ${d.getDate()}` : `${d.getDate()} ${BULAN.id[d.getMonth()]}`;
 }
 
-/** "Jan 2026 – Sekarang". Kosong bila kedua tanggal tidak diisi. */
+/** "Jan 2026 sampai sekarang". Kosong bila kedua tanggal tidak diisi. */
 export function fmtRange(start: string | null, end: string | null): string {
-  if (start && end) return `${fmtMonthYear(start)} sampai ${fmtMonthYear(end)}`;
-  if (start) return `${fmtMonthYear(start)} sampai sekarang`;
-  if (end) return `Selesai ${fmtMonthYear(end)}`;
+  const l = bahasaAktif();
+  if (start && end) return terjemah(l, '{a} sampai {b}', { a: fmtMonthYear(start), b: fmtMonthYear(end) });
+  if (start) return terjemah(l, '{a} sampai sekarang', { a: fmtMonthYear(start) });
+  if (end) return terjemah(l, 'Selesai {b}', { b: fmtMonthYear(end) });
   return '';
 }
 
-const ANGKA = new Intl.NumberFormat('id-ID');
+const ANGKA: Record<Lang, Intl.NumberFormat> = {
+  id: new Intl.NumberFormat('id-ID'),
+  en: new Intl.NumberFormat('en-US'),
+  zh: new Intl.NumberFormat('zh-CN'),
+};
 export function fmtNumber(n: number): string {
-  return ANGKA.format(n);
+  return ANGKA[bahasaAktif()].format(n);
 }
 
 export function fmtPoints(delta: number): string {

@@ -108,7 +108,7 @@ export function PublicCta() {
           <div className="pub-end-copy">
             <span className="pub-cta-kicker">Catalyst Society</span>
             <h2 id="pub-cta-h">Bangun Passport dan Journey Anda sendiri</h2>
-            <p>Satu profil untuk keahlian, projek, komunitas, dan setiap langkah Anda di ekosistem builder Indonesia.</p>
+            <p>Satu profil untuk keahlian, proyek, komunitas, dan setiap langkah Anda di ekosistem builder Indonesia.</p>
           </div>
           <div className="pub-cta-act">
             <a href="/login?mode=daftar" className="ui-btn pub-cta-main">

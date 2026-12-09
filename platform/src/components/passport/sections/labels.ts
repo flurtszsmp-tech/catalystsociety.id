@@ -7,6 +7,8 @@
    =========================================================== */
 import { STAGE_RULES } from '@/lib/repo/journey-rules';
 import { STAGES, type Stage } from '@/lib/types';
+import { bahasaAktif } from '@/lib/i18n/aktif';
+import { terjemah } from '@/lib/i18n/pp';
 
 export interface StageInfo {
   name: string;
@@ -20,7 +22,7 @@ export const STAGE_INFO: Record<Stage, StageInfo> = Object.fromEntries(
 const REASON_LABEL: Record<string, string> = {
   signup: 'Membuat Catalyst Passport',
   profile_complete: 'Melengkapi profil',
-  first_project: 'Menambahkan projek pertama',
+  first_project: 'Menambahkan proyek pertama',
   // Alasan dari skema lama, tetap dikenali untuk riwayat yang tersisa.
   first_community: 'Bergabung ke komunitas pertama',
   connector: 'Tahap Connector',
@@ -33,13 +35,14 @@ const REASON_LABEL: Record<string, string> = {
 export const OTHER_REASON = 'Aktivitas lainnya';
 
 export function reasonLabel(reason: string): string {
-  if (REASON_LABEL[reason]) return REASON_LABEL[reason];
+  const l = bahasaAktif();
+  if (REASON_LABEL[reason]) return terjemah(l, REASON_LABEL[reason]);
   // Alasan berawalan dicatat per komunitas, per sertifikat, dan per tahap.
-  if (reason.startsWith('community:')) return 'Komunitas terverifikasi';
-  if (reason.startsWith('cert:')) return 'Sertifikat terverifikasi';
+  if (reason.startsWith('community:')) return terjemah(l, 'Komunitas terverifikasi');
+  if (reason.startsWith('cert:')) return terjemah(l, 'Sertifikat terverifikasi');
   if (reason.startsWith('stage:')) {
     const s = reason.slice(6) as Stage;
-    return STAGE_RULES[s] ? `Mencapai tahap ${STAGE_RULES[s].name}` : OTHER_REASON;
+    return terjemah(l, STAGE_RULES[s] ? 'Mencapai tahap {nama}' : OTHER_REASON, { nama: STAGE_RULES[s]?.name ?? '' });
   }
-  return OTHER_REASON;
+  return terjemah(l, OTHER_REASON);
 }

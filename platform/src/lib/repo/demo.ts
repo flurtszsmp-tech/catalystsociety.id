@@ -32,6 +32,8 @@ import {
 import { safeHref } from '@/lib/url';
 import { LIMITS, RepoError, SLUG_PATTERN, assertFile, cvDisplayName, type PassportRepo } from './types';
 import { STAGE_RULES, targetStage } from './journey-rules';
+import { bahasaAktif } from '@/lib/i18n/aktif';
+import { terjemah } from '@/lib/i18n/pp';
 
 const KEY = 'catalyst-passport-demo-v3';
 
@@ -176,7 +178,7 @@ export class DemoRepo implements PassportRepo {
     }
     if (patch.links) {
       for (const [k, v] of Object.entries(patch.links)) {
-        if (v && !safeHref(v)) throw new RepoError(`Tautan ${k} tidak valid. Gunakan alamat http:// atau https://.`);
+        if (v && !safeHref(v)) throw new RepoError(terjemah(bahasaAktif(), 'Tautan {k} tidak valid. Gunakan alamat http:// atau https://.', { k }));
       }
     }
     this.s.profile = { ...this.s.profile, ...patch, updatedAt: new Date().toISOString() };
@@ -312,10 +314,10 @@ export class DemoRepo implements PassportRepo {
     this.save();
   }
 
-  // ---------- projek ----------
+  // ---------- proyek ----------
   private checkProject(input: ProjectInput): void {
-    if (!input.title.trim()) throw new RepoError('Judul projek wajib diisi.');
-    if (input.url && !safeHref(input.url)) throw new RepoError('Tautan projek harus diawali http:// atau https://.');
+    if (!input.title.trim()) throw new RepoError('Judul proyek wajib diisi.');
+    if (input.url && !safeHref(input.url)) throw new RepoError('Tautan proyek harus diawali http:// atau https://.');
     if (input.startedOn && input.endedOn && input.endedOn < input.startedOn) {
       throw new RepoError('Tanggal selesai tidak boleh sebelum tanggal mulai.');
     }
@@ -327,7 +329,7 @@ export class DemoRepo implements PassportRepo {
 
   async createProject(input: ProjectInput): Promise<Project> {
     this.checkProject(input);
-    if (this.s.projects.length >= 50) throw new RepoError('Batas 50 projek per profil tercapai.');
+    if (this.s.projects.length >= 50) throw new RepoError('Batas 50 proyek per profil tercapai.');
     const p: Project = { ...input, id: uid('pr'), userId: DEMO_USER_ID, createdAt: new Date().toISOString() };
     this.s.projects.push(p);
     this.recompute();
@@ -338,7 +340,7 @@ export class DemoRepo implements PassportRepo {
   async updateProject(id: string, input: ProjectInput) {
     this.checkProject(input);
     const i = this.s.projects.findIndex((p) => p.id === id);
-    if (i < 0) throw new RepoError('Projek tidak ditemukan.');
+    if (i < 0) throw new RepoError('Proyek tidak ditemukan.');
     this.s.projects[i] = { ...this.s.projects[i], ...input };
     this.save();
     return structuredClone(this.s.projects[i]);

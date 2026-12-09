@@ -6,13 +6,14 @@ import { usePassport } from '@/components/passport/PassportProvider';
 import { Modal } from '@/components/ui/Dialog';
 import { FormError, SubmitButton, TextArea } from '@/components/ui/form';
 import { useToast } from '@/components/ui/Toast';
+import { tk, useTr } from '@/lib/i18n/pp';
 import type { FeedbackKind } from '@/lib/types';
 
 const JENIS: { key: FeedbackKind; label: string; hint: string }[] = [
-  { key: 'saran', label: 'Saran', hint: 'Ide fitur atau perbaikan tampilan.' },
-  { key: 'masalah', label: 'Masalah', hint: 'Sesuatu tidak berjalan semestinya.' },
-  { key: 'pertanyaan', label: 'Pertanyaan', hint: 'Hal yang ingin Anda tanyakan ke tim.' },
-  { key: 'lainnya', label: 'Lainnya', hint: 'Apa pun yang ingin Anda sampaikan.' },
+  { key: 'saran', label: tk('Saran'), hint: tk('Ide fitur atau perbaikan tampilan.') },
+  { key: 'masalah', label: tk('Masalah'), hint: tk('Sesuatu tidak berjalan semestinya.') },
+  { key: 'pertanyaan', label: tk('Pertanyaan'), hint: tk('Hal yang ingin Anda tanyakan ke tim.') },
+  { key: 'lainnya', label: tk('Lainnya'), hint: tk('Apa pun yang ingin Anda sampaikan.') },
 ];
 
 /** Masukan dikirim ke tabel feedback dan hanya terbaca admin Catalyst. */
@@ -20,6 +21,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const { repo } = usePassport();
   const toast = useToast();
   const path = usePathname() ?? '/passport';
+  const tr = useTr();
   const [kind, setKind] = useState<FeedbackKind>('saran');
   const [pesan, setPesan] = useState('');
   const [sibuk, setSibuk] = useState(false);
@@ -44,7 +46,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title="Kirim masukan" width={500} dismissible={!sibuk}>
       <form className="ui-form" onSubmit={(e) => void kirim(e)}>
-        <div className="fb-kinds" role="radiogroup" aria-label="Jenis masukan">
+        <div className="fb-kinds" role="radiogroup" aria-label={tr('Jenis masukan')}>
           {JENIS.map((j) => (
             <button
               key={j.key}
@@ -54,8 +56,8 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
               className={`fb-kind${kind === j.key ? ' on' : ''}`}
               onClick={() => setKind(j.key)}
             >
-              <b>{j.label}</b>
-              <small>{j.hint}</small>
+              <b>{tr(j.label)}</b>
+              <small>{tr(j.hint)}</small>
             </button>
           ))}
         </div>
@@ -73,7 +75,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
         <FormError message={galat} />
         <div className="ui-actions">
           <button type="button" className="ui-btn ui-btn-ghost" onClick={onClose} disabled={sibuk}>
-            Batal
+            {tr('Batal')}
           </button>
           <SubmitButton busy={sibuk}>Kirim masukan</SubmitButton>
         </div>

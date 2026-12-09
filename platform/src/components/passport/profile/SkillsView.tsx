@@ -7,7 +7,7 @@ export function SkillsView() {
   return (
     <>
       <PageHead
-        title="Skills & Roles"
+        title="Keahlian & Peran"
         lead="Keahlian dan peran membantu anggota lain dan mitra komunitas menemukan Anda."
       />
       <WithProfile>{(p) => <SkillsForm profile={p} />}</WithProfile>

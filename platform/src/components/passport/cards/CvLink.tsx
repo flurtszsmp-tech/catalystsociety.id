@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CvPreviewButton } from '@/components/passport/cv/CvViewer';
 import { usePassport } from '@/components/passport/PassportProvider';
 import { Icon } from '@/components/ui/Icon';
+import { useTr } from '@/lib/i18n/pp';
 import type { Profile } from '@/lib/types';
 
 /**
@@ -24,6 +25,7 @@ export function CvLink({ profile }: { profile: Profile; owner?: boolean }) {
   }, [repo, profile.id]);
 
   const load = useCallback(() => repo.getCvUrl(profile), [repo, profile]);
+  const tr = useTr();
 
   if (link === undefined) return null;
   if (!link && !profile.cvFileName) {
@@ -33,8 +35,8 @@ export function CvLink({ profile }: { profile: Profile; owner?: boolean }) {
           <Icon name="plus" />
         </span>
         <span className="cvb-txt">
-          <b>Tambahkan CV</b>
-          <small>Unggah PDF atau tautkan Google Drive</small>
+          <b>{tr('Tambahkan CV')}</b>
+          <small>{tr('Unggah PDF atau tautkan Google Drive')}</small>
         </span>
       </Link>
     );
@@ -42,7 +44,7 @@ export function CvLink({ profile }: { profile: Profile; owner?: boolean }) {
   return (
     <CvPreviewButton
       name={profile.fullName}
-      sub={link ? `${/drive\.google\.com|docs\.google\.com/.test(link) ? 'Google Drive' : 'Tautan CV'} · pratinjau` : `${profile.cvFileName} · pratinjau`}
+      sub={`${link ? (/drive\.google\.com|docs\.google\.com/.test(link) ? 'Google Drive' : tr('Tautan CV')) : profile.cvFileName} · ${tr('pratinjau')}`}
       load={load}
       privat={profile.cvVisibility === 'private'}
     />

@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { fmtDate, fmtDayMonth, fmtNumber, parseDay } from '@/components/passport/sections/common';
 import type { DailyCount } from '@/lib/types';
 import { DataTable } from './DataTable';
+import { useTr } from '@/lib/i18n/pp';
 import { niceTicks, useWidth } from './scale';
 
 // Tinggi grafik dikecilkan supaya halaman Analitik muat satu layar laptop.
@@ -15,6 +16,7 @@ export function ViewsChart({ data }: { data: DailyCount[] }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const titleId = useId();
   const descId = useId();
+  const tr = useTr();
 
   const n = Math.max(1, data.length);
   const max = data.reduce((m, d) => Math.max(m, d.count), 0);
@@ -34,10 +36,10 @@ export function ViewsChart({ data }: { data: DailyCount[] }) {
   return (
     <div className="ps2-chart" ref={ref}>
       <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="img" aria-labelledby={`${titleId} ${descId}`}>
-        <title id={titleId}>{`Kunjungan profil per hari, ${data.length} hari terakhir`}</title>
+        <title id={titleId}>{tr('Kunjungan profil per hari, {n} hari terakhir', { n: data.length })}</title>
         <desc id={descId}>
-          {`Total ${fmtNumber(total)} kunjungan.`}
-          {peak && peak.count > 0 ? ` Tertinggi ${fmtNumber(peak.count)} pada ${fmtDate(peak.date)}.` : ''}
+          {tr('Total {n} kunjungan.', { n: fmtNumber(total) })}
+          {peak && peak.count > 0 ? ` ${tr('Tertinggi {n} pada {t}.', { n: fmtNumber(peak.count), t: fmtDate(peak.date) })}` : ''}
         </desc>
         {ticks.map((t) => (
           <g key={t}>
@@ -54,7 +56,7 @@ export function ViewsChart({ data }: { data: DailyCount[] }) {
           const fromEnd = data.length - 1 - i;
           return (
             <g key={d.date}>
-              <title>{`${fmtDate(d.date)}: ${fmtNumber(d.count)} kunjungan`}</title>
+              <title>{`${fmtDate(d.date)}: ${tr('{n} kunjungan', { n: fmtNumber(d.count) })}`}</title>
               <rect className="ps2-col-hit" x={M.left + slot * i} y={M.top} width={slot} height={innerH} />
               <rect
                 className={d.count > 0 ? 'ps2-col' : 'ps2-col-zero'}
@@ -67,7 +69,7 @@ export function ViewsChart({ data }: { data: DailyCount[] }) {
               />
               {day && fromEnd % labelEvery === 0 && (
                 <text x={cx} y={H - 8} textAnchor="middle">
-                  {fromEnd === 0 ? 'Hari ini' : fmtDayMonth(day)}
+                  {fromEnd === 0 ? tr('Hari ini') : fmtDayMonth(day)}
                 </text>
               )}
             </g>

@@ -29,6 +29,8 @@ import type {
   SessionUser,
   Stage,
 } from '@/lib/types';
+import { bahasaAktif } from '@/lib/i18n/aktif';
+import { terjemah } from '@/lib/i18n/pp';
 
 /**
  * Satu kontrak untuk seluruh data Catalyst Passport di browser.
@@ -95,7 +97,7 @@ export interface PassportRepo {
   joinCommunity(slug: string): Promise<void>;
   leaveCommunity(slug: string): Promise<void>;
 
-  // ---------- projek ----------
+  // ---------- proyek ----------
   listProjects(userId: string): Promise<Project[]>;
   createProject(input: ProjectInput): Promise<Project>;
   updateProject(id: string, input: ProjectInput): Promise<Project>;
@@ -163,7 +165,8 @@ export interface PassportRepo {
 
 export class RepoError extends Error {
   constructor(message: string, readonly cause?: unknown) {
-    super(message);
+    // Pesan ditulis dalam bahasa Indonesia lalu diterjemahkan ke bahasa yang sedang dipilih.
+    super(terjemah(bahasaAktif(), message));
     this.name = 'RepoError';
   }
 }
@@ -200,10 +203,10 @@ export function assertFile(
 ): void {
   if (!types.includes(file.type)) {
     const nama = types.map((t) => t.split('/')[1].toUpperCase()).join(', ');
-    throw new RepoError(`${label} harus berformat ${nama}.`);
+    throw new RepoError(terjemah(bahasaAktif(), '{label} harus berformat {nama}.', { label: terjemah(bahasaAktif(), label), nama }));
   }
   if (file.size > maxBytes) {
-    throw new RepoError(`${label} maksimal ${Math.round(maxBytes / 1024 / 1024)} MB.`);
+    throw new RepoError(terjemah(bahasaAktif(), '{label} maksimal {n} MB.', { label: terjemah(bahasaAktif(), label), n: Math.round(maxBytes / 1024 / 1024) }));
   }
 }
 

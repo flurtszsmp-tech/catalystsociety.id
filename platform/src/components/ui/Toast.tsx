@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { useTr } from '@/lib/i18n/pp';
 
 type Kind = 'ok' | 'error' | 'info';
 interface Toast {
@@ -18,6 +19,7 @@ const Ctx = createContext<((text: string, kind?: Kind) => void) | null>(null);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [list, setList] = useState<Toast[]>([]);
   const n = useRef(0);
+  const tr = useTr();
 
   const show = useCallback((text: string, kind: Kind = 'ok') => {
     const id = ++n.current;
@@ -31,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="ui-toasts">
         {list.map((t) => (
           <div key={t.id} className={`ui-toast ui-toast-${t.kind}`} role={t.kind === 'error' ? 'alert' : 'status'}>
-            {t.text}
+            {tr(t.text)}
           </div>
         ))}
       </div>

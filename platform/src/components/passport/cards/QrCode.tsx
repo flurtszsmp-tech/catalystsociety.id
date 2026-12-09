@@ -2,6 +2,7 @@
 
 import qrcode from 'qrcode-generator';
 import { useMemo } from 'react';
+import { useTr } from '@/lib/i18n/pp';
 
 type Hasil = { d: string; n: number } | { error: string };
 
@@ -47,11 +48,12 @@ function buat(teks: string): Hasil {
 
 export function QrCode({ text, size = 150 }: { text: string; size?: number }) {
   const hasil = useMemo(() => buat(text), [text]);
+  const tr = useTr();
 
   if ('error' in hasil) {
     return (
       <p className="pass-qr-note" role="alert">
-        Kode QR gagal dibuat: {hasil.error}
+        {tr('Kode QR gagal dibuat:')} {hasil.error}
       </p>
     );
   }
@@ -60,12 +62,12 @@ export function QrCode({ text, size = 150 }: { text: string; size?: number }) {
     <>
       {/* Ukuran kotak wajib pasti; SVG tanpa width/height jatuh ke 300x150 dan kodenya melar. */}
       <div className="pass-qr-box" style={{ width: size, height: size }}>
-        <svg viewBox={`0 0 ${hasil.n} ${hasil.n}`} width={size} height={size} role="img" aria-label="Kode QR tautan profil" shapeRendering="crispEdges">
+        <svg viewBox={`0 0 ${hasil.n} ${hasil.n}`} width={size} height={size} role="img" aria-label={tr('Kode QR tautan profil')} shapeRendering="crispEdges">
           <rect width={hasil.n} height={hasil.n} fill="#fff" />
           <path d={hasil.d} fill="#000" />
         </svg>
       </div>
-      <p className="pass-qr-note">Pindai untuk membuka profil ini.</p>
+      <p className="pass-qr-note">{tr('Pindai untuk membuka profil ini.')}</p>
     </>
   );
 }

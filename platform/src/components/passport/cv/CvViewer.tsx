@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { safeHref } from '@/lib/url';
+import { useTr } from '@/lib/i18n/pp';
 
 /** Alamat yang bisa disematkan. Tautan Google Drive/Docs diubah ke mode preview. */
 export function embedUrl(raw: string): string {
@@ -44,6 +45,7 @@ export function CvViewer({ name, load, onClose }: { name: string; load: () => Pr
   // Dimuat sekali saat dibuka; fungsi baru dari render ulang induk tidak
   // boleh menutup lalu membuka dialog lagi.
   const muat = useRef(load);
+  const tr = useTr();
 
   useEffect(() => {
     const d = ref.current;
@@ -86,10 +88,10 @@ export function CvViewer({ name, load, onClose }: { name: string; load: () => Pr
           {url && (
             <a className="ui-btn ui-btn-ghost ps2-btn-sm" href={url} target="_blank" rel="noopener noreferrer">
               <Icon name="external" />
-              Buka di tab baru
+              {tr('Buka di tab baru')}
             </a>
           )}
-          <button type="button" className="ui-icon-btn" aria-label="Tutup pratinjau" onClick={onClose}>
+          <button type="button" className="ui-icon-btn" aria-label={tr('Tutup pratinjau')} onClick={onClose}>
             <Icon name="close" />
           </button>
         </header>
@@ -97,14 +99,14 @@ export function CvViewer({ name, load, onClose }: { name: string; load: () => Pr
           {url === undefined ? (
             <div className="cvv-state" role="status">
               <span className="cvv-spin" aria-hidden />
-              Menyiapkan pratinjau CV…
+              {tr('Menyiapkan pratinjau CV…')}
             </div>
           ) : !sematan ? (
             <div className="cvv-state" role="alert">
-              CV tidak tersedia atau disetel privat oleh pemiliknya.
+              {tr('CV tidak tersedia atau disetel privat oleh pemiliknya.')}
             </div>
           ) : (
-            <iframe className="cvv-frame" src={sematan} title={`Pratinjau CV ${name}`} referrerPolicy="no-referrer" />
+            <iframe className="cvv-frame" src={sematan} title={tr('Pratinjau CV {nama}', { nama: name })} referrerPolicy="no-referrer" />
           )}
         </div>
       </div>
@@ -128,6 +130,7 @@ export function CvPreviewButton({
   privat?: boolean;
 }) {
   const [buka, setBuka] = useState(false);
+  const tr = useTr();
   return (
     <>
       <button type="button" className="cvb" onClick={() => setBuka(true)}>
@@ -136,10 +139,10 @@ export function CvPreviewButton({
         </span>
         <span className="cvb-txt">
           <b>
-            Lihat CV
-            {privat && <em>privat</em>}
+            {tr('Lihat CV')}
+            {privat && <em>{tr('privat')}</em>}
           </b>
-          <small>{sub}</small>
+          <small>{tr(sub)}</small>
         </span>
         <span className="cvb-go" aria-hidden>
           <Icon name="eye" />

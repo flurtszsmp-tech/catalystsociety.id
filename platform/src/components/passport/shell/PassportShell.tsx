@@ -8,6 +8,7 @@ import { CelebrationProvider } from '../journey/Celebration';
 import { FeedbackDialog } from './FeedbackDialog';
 import { Fx } from './Fx';
 import { ADMIN_EMAIL } from '@/lib/env';
+import { useTr } from '@/lib/i18n/pp';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
@@ -20,6 +21,7 @@ import { Topbar } from './Topbar';
  */
 export function PassportShell({ children }: { children: ReactNode }) {
   const { profile, loading, error, reload, repo, user } = usePassport();
+  const tr = useTr();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const side = useRef<HTMLElement>(null);
@@ -36,6 +38,24 @@ export function PassportShell({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOpen(false);
   }, [path]);
+
+  // Judul tab dari metadata statis berbahasa Indonesia; bagian sebelum " · " diterjemahkan.
+  // Next bisa memasang ulang judul sesudah efek ini berjalan, jadi perubahan judul diamati. Judul Indonesia
+  // disimpan supaya ganti bahasa berkali-kali tetap menerjemahkan dari teks aslinya.
+  const judul = useRef({ asli: '', dipasang: '' });
+  useEffect(() => {
+    const j = judul.current;
+    const terap = () => {
+      if (document.title !== j.dipasang) j.asli = document.title;
+      const [a, ...sisa] = j.asli.split(' · ');
+      j.dipasang = sisa.length ? [tr(a), ...sisa].join(' · ') : j.asli;
+      if (document.title !== j.dipasang) document.title = j.dipasang;
+    };
+    terap();
+    const mo = new MutationObserver(terap);
+    mo.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => mo.disconnect();
+  }, [tr]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1040px)');
@@ -77,7 +97,7 @@ export function PassportShell({ children }: { children: ReactNode }) {
   let isi: ReactNode;
   if (loading) {
     isi = (
-      <div className="pass-loading" aria-busy="true" aria-label="Memuat Passport">
+      <div className="pass-loading" aria-busy="true" aria-label={tr('Memuat Passport')}>
         <div className="ui-skeleton" style={{ height: 300, borderRadius: 16 }} />
         <div className="ui-skeleton" style={{ height: 140 }} />
         <div className="ui-skeleton" style={{ height: 180 }} />
@@ -86,10 +106,10 @@ export function PassportShell({ children }: { children: ReactNode }) {
   } else if (error) {
     isi = (
       <div className="ui-empty pass-state" role="alert">
-        <b>Passport tidak bisa dimuat</b>
-        <p>{error}</p>
+        <b>{tr('Passport tidak bisa dimuat')}</b>
+        <p>{tr(error)}</p>
         <button type="button" className="ui-btn ui-btn-primary" onClick={() => void reload()}>
-          Coba lagi
+          {tr('Coba lagi')}
         </button>
       </div>
     );
@@ -97,23 +117,20 @@ export function PassportShell({ children }: { children: ReactNode }) {
     // Akun admin sengaja tidak punya Passport; tempatnya di dashboard admin.
     isi = (
       <div className="ui-empty pass-state" role="status">
-        <b>Ini akun admin Catalyst</b>
-        <p>Akun admin tidak memiliki Catalyst Passport. Buka dashboard admin untuk memantau anggota.</p>
+        <b>{tr('Ini akun admin Catalyst')}</b>
+        <p>{tr('Akun admin tidak memiliki Catalyst Passport. Buka dashboard admin untuk memantau anggota.')}</p>
         <a className="ui-btn ui-btn-primary" href="/admin-cms/">
-          Buka dashboard admin
+          {tr('Buka dashboard admin')}
         </a>
       </div>
     );
   } else if (!profile) {
     isi = (
       <div className="ui-empty pass-state" role="alert">
-        <b>Profil Anda belum dibuat</b>
-        <p>
-          Profil semestinya dibuat otomatis saat mendaftar. Bila pesan ini tetap muncul, pastikan berkas
-          supabase/migrations/0001_init.sql sudah dijalankan di project Supabase.
-        </p>
+        <b>{tr('Profil Anda belum dibuat')}</b>
+        <p>{tr('Profil semestinya dibuat otomatis saat mendaftar. Bila pesan ini tetap muncul, muat ulang halaman atau hubungi tim Catalyst.')}</p>
         <button type="button" className="ui-btn ui-btn-primary" onClick={() => void reload()}>
-          Muat ulang
+          {tr('Muat ulang')}
         </button>
       </div>
     );

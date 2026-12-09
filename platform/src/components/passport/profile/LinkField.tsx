@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import type { LinkKey } from '@/lib/types';
 import { LINK_META, resolveLink } from './links';
+import { useTr } from '@/lib/i18n/pp';
 
 /**
  * Satu kanal sosial. Pengguna boleh mengetik "@nama", "nama",
@@ -29,21 +30,22 @@ export function LinkField({
   const meta = LINK_META[kind];
   const url = error ? null : resolveLink(kind, value);
   const ketik = value.trim();
+  const tr = useTr();
 
   let hint: ReactNode;
-  if (!ketik) hint = 'Kosong, tidak tampil di profil.';
+  if (!ketik) hint = tr('Kosong, tidak tampil di profil.');
   else if (url && url !== ketik)
     hint = (
       <>
-        Akan disimpan sebagai <span className="pf-link-url">{url}</span>
+        {tr('Akan disimpan sebagai')} <span className="pf-link-url">{url}</span>
       </>
     );
   else if (url)
     hint = (
       <a className="pf-link-open" href={url} target="_blank" rel="noopener noreferrer">
-        Buka tautan
+        {tr('Buka tautan')}
         <Icon name="arrow" />
-        <span className="sr-only"> (tab baru)</span>
+        <span className="sr-only"> ({tr('tab baru')})</span>
       </a>
     );
 
@@ -62,7 +64,7 @@ export function LinkField({
         autoCapitalize="none"
         spellCheck={false}
         maxLength={500}
-        placeholder={meta.placeholder}
+        placeholder={tr(meta.placeholder)}
         value={value}
         disabled={disabled}
         aria-invalid={!!error || undefined}

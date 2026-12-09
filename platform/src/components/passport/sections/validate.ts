@@ -3,6 +3,10 @@
    pengguna diberi tahu sebelum menyimpan, bukan sesudah ditolak.
    =========================================================== */
 import { safeHref } from '@/lib/url';
+import { bahasaAktif } from '@/lib/i18n/aktif';
+import { terjemah } from '@/lib/i18n/pp';
+
+const tr = (s: string, v?: Record<string, string | number>) => terjemah(bahasaAktif(), s, v);
 
 /** Teks kosong disimpan sebagai null, bukan string kosong. */
 export function orNull(v: string): string | null {
@@ -21,8 +25,8 @@ export function urlOrNull(v: string): string | null {
 
 export function lengthError(v: string, max: number, label: string, required = false): string | null {
   const t = v.trim();
-  if (required && !t) return `${label} wajib diisi.`;
-  if (t.length > max) return `${label} maksimal ${max} karakter.`;
+  if (required && !t) return tr('{label} wajib diisi.', { label: tr(label) });
+  if (t.length > max) return tr('{label} maksimal {n} karakter.', { label: tr(label), n: max });
   return null;
 }
 
@@ -45,7 +49,7 @@ export function isDay(v: string): boolean {
 
 export function dayError(v: string, label: string): string | null {
   if (!v) return null;
-  return isDay(v) ? null : `${label} tidak valid.`;
+  return isDay(v) ? null : tr('{label} tidak valid.', { label: tr(label) });
 }
 
 export type Errors<K extends string> = Partial<Record<K, string>>;

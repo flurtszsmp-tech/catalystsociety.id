@@ -8,6 +8,7 @@ import { FormError, SubmitButton } from '@/components/ui/form';
 import { useToast } from '@/components/ui/Toast';
 import { SITE_URL } from '@/lib/env';
 import { SLUG_PATTERN } from '@/lib/repo/types';
+import { useTr } from '@/lib/i18n/pp';
 import type { Profile } from '@/lib/types';
 
 type Hasil = 'tersedia' | 'terpakai' | 'galat';
@@ -28,6 +29,7 @@ export function SlugField({ profile }: { profile: Profile }) {
   const { repo, setProfile } = usePassport();
   const toast = useToast();
   const id = useId();
+  const tr = useTr();
   const [v, setV] = useState(profile.slug);
   const [cek, setCek] = useState<{ slug: string; hasil: Hasil } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,7 +86,7 @@ export function SlugField({ profile }: { profile: Profile }) {
     <form className="pf-form" onSubmit={(e) => void simpan(e)} noValidate>
       <div className={`ui-field${status.kind === 'bad' ? ' has-error' : ''}`}>
         <label htmlFor={id} className="ui-label">
-          Alamat profil kustom
+          {tr('Alamat profil kustom')}
         </label>
         <div className="pf-slug">
           <span className="pf-slug-pre" id={`${id}-pre`}>
@@ -107,14 +109,13 @@ export function SlugField({ profile }: { profile: Profile }) {
           />
         </div>
         <p id={`${id}-st`} className={`pf-status is-${status.kind}`} aria-live="polite">
-          {status.text}
+          {tr(status.text)}
         </p>
       </div>
 
       <p id={`${id}-warn`} className="pf-warn">
-        Mengganti alamat membuat tautan lama{' '}
-        <a href={publicPath(profile.slug)}>/pass/{profile.slug}</a> berhenti bekerja. Perbarui tautan yang sudah
-        Anda bagikan, misalnya di bio media sosial atau CV.
+        {tr('Mengganti alamat membuat tautan lama')} <a href={publicPath(profile.slug)}>/pass/{profile.slug}</a>{' '}
+        {tr('berhenti bekerja. Perbarui tautan yang sudah Anda bagikan, misalnya di bio media sosial atau CV.')}
       </p>
 
       <FormError message={err} />
@@ -124,7 +125,7 @@ export function SlugField({ profile }: { profile: Profile }) {
         </SubmitButton>
         {!sama && (
           <button type="button" className="ui-btn ui-btn-ghost" disabled={busy} onClick={() => setV(profile.slug)}>
-            Kembalikan
+            {tr('Kembalikan')}
           </button>
         )}
       </div>

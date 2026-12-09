@@ -11,6 +11,7 @@ import { LIMITS, assertFile } from '@/lib/repo/types';
 import type { Certificate, CertificateInput } from '@/lib/types';
 import { CertStatus } from '@/components/passport/cards/CertStatus';
 import { certificateImageSrc, safeHref } from '@/lib/url';
+import { useTr } from '@/lib/i18n/pp';
 import {
   Card,
   EmptyState,
@@ -63,6 +64,7 @@ export function CertificatesSection() {
   const load = useMemo(() => (uid ? () => repo.listCertificates(uid) : null), [repo, uid]);
   const list = useLoad(load);
   const focusLater = useFocusAfterRender();
+  const tr = useTr();
 
   const [editing, setEditing] = useState<Editing | null>(null);
   const [removing, setRemoving] = useState<Certificate | null>(null);
@@ -108,7 +110,7 @@ export function CertificatesSection() {
             disabled={!list.data || full}
           >
             <Icon name="plus" />
-            Tambah sertifikat
+            {tr('Tambah sertifikat')}
           </button>
         )}
       </PageHead>
@@ -116,7 +118,7 @@ export function CertificatesSection() {
         <Card
           id="ps2-certs-title"
           title="Sertifikat saya"
-          aside={list.data ? <span className="ps2-pill">{list.data.length} sertifikat</span> : undefined}
+          aside={list.data ? <span className="ps2-pill">{tr('{n} sertifikat', { n: list.data.length })}</span> : undefined}
         >
           {list.error ? (
             <ErrorState message={list.error} onRetry={list.retry} />
@@ -129,18 +131,17 @@ export function CertificatesSection() {
               action={
                 <button type="button" className="ui-btn ui-btn-primary" onClick={() => setEditing({ mode: 'new' })}>
                   <Icon name="plus" />
-                  Tambah sertifikat
+                  {tr('Tambah sertifikat')}
                 </button>
               }
             >
-              Tambahkan sertifikat kursus, pelatihan, atau kompetisi. Sertifikat dari program Catalyst akan muncul di sini
-              dengan tanda Terverifikasi.
+              {tr('Tambahkan sertifikat kursus, pelatihan, atau kompetisi. Sertifikat dari program Catalyst akan muncul di sini dengan tanda Terverifikasi.')}
             </EmptyState>
           ) : (
             <>
               {full && (
                 <p className="ps2-note" style={{ marginBottom: 12 }}>
-                  Batas {MAX_CERTS} sertifikat tercapai. Hapus sertifikat lama untuk menambah yang baru.
+                  {tr('Batas {n} sertifikat tercapai. Hapus sertifikat lama untuk menambah yang baru.', { n: MAX_CERTS })}
                 </p>
               )}
               <ul className="ps2-certs">
@@ -178,7 +179,7 @@ export function CertificatesSection() {
         <ConfirmDialog
           open={!!removing}
           title="Hapus sertifikat?"
-          message={<p>“{removing?.title}” beserta gambarnya akan dihapus dan tidak bisa dikembalikan.</p>}
+          message={<p>{tr('“{judul}” beserta gambarnya akan dihapus dan tidak bisa dikembalikan.', { judul: removing?.title ?? '' })}</p>}
           confirmLabel="Hapus"
           danger
           busy={busyDelete}
@@ -194,12 +195,13 @@ function CertItem({ c, onEdit, onDelete }: { c: Certificate; onEdit: () => void;
   const img = certificateImageSrc(c.imagePath);
   const href = safeHref(c.credentialUrl);
   const verified = isVerifiedCert(c);
+  const tr = useTr();
   return (
     <li className="ps2-cert">
       <div className="ps2-cert-img">
         {img ? (
           // unoptimized: gambar bisa berupa data URL mode demo.
-          <Image src={img} alt={`Gambar sertifikat ${c.title}`} fill sizes="(max-width: 640px) 100vw, 320px" unoptimized />
+          <Image src={img} alt={tr('Gambar sertifikat {judul}', { judul: c.title })} fill sizes="(max-width: 640px) 100vw, 320px" unoptimized />
         ) : (
           <CertPlaceholder />
         )}
@@ -218,29 +220,29 @@ function CertItem({ c, onEdit, onDelete }: { c: Certificate; onEdit: () => void;
             </>
           )}
         </p>
-        {c.credentialId && <p>ID kredensial: {c.credentialId}</p>}
-        {!verified && <p className="cert-wait">Tambahkan ID kredensial atau tautan bukti agar terverifikasi.</p>}
+        {c.credentialId && <p>{tr('ID kredensial:')} {c.credentialId}</p>}
+        {!verified && <p className="cert-wait">{tr('Tambahkan ID kredensial atau tautan bukti agar terverifikasi.')}</p>}
         <div className="ps2-cert-foot">
           {href ? (
             <a className="ps2-link" href={href} target="_blank" rel="noopener noreferrer nofollow">
-              Lihat kredensial
-              <span className="sr-only"> {c.title} (membuka tab baru)</span>
+              {tr('Lihat kredensial')}
+              <span className="sr-only"> {c.title} {tr('(membuka tab baru)')}</span>
             </a>
           ) : (
             <span />
           )}
           {isEditable(c) && (
             <div className="ps2-acts">
-              <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={onEdit} aria-label={`Ubah ${c.title}`}>
-                Ubah
+              <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={onEdit} aria-label={tr('Ubah {nama}', { nama: c.title })}>
+                {tr('Ubah')}
               </button>
               <button
                 type="button"
                 className="ui-btn ui-btn-ghost ps2-btn-sm"
                 onClick={onDelete}
-                aria-label={`Hapus ${c.title}`}
+                aria-label={tr('Hapus {nama}', { nama: c.title })}
               >
-                Hapus
+                {tr('Hapus')}
               </button>
             </div>
           )}
@@ -268,6 +270,7 @@ function CertForm({
   onBusy: (busy: boolean) => void;
 }) {
   const { repo } = usePassport();
+  const tr = useTr();
   const [v, setV] = useState({
     title: initial?.title ?? '',
     issuer: initial?.issuer ?? '',
@@ -389,10 +392,11 @@ function CertForm({
       </div>
       <p className="cert-rule">
         <Icon name="verified" />
-        <span>
-          Isi <b>ID kredensial</b> atau <b>tautan bukti</b> supaya sertifikat langsung bertanda terverifikasi. Tanpa keduanya, sertifikat
-          tetap tampil di profil publik dengan keterangan kecil &ldquo;belum terverifikasi&rdquo;.
-        </span>
+        <span
+          dangerouslySetInnerHTML={{
+            __html: tr('Isi <b>ID kredensial</b> atau <b>tautan bukti</b> supaya sertifikat langsung bertanda terverifikasi. Tanpa keduanya, sertifikat tetap tampil di profil publik dengan keterangan kecil “belum terverifikasi”.'),
+          }}
+        />
       </p>
       <TextField
         label="Tautan kredensial / bukti"
@@ -407,40 +411,40 @@ function CertForm({
       />
 
       <fieldset className="ui-field" aria-describedby="ps2-cert-img-hint">
-        <legend className="ui-label">Gambar sertifikat (opsional)</legend>
+        <legend className="ui-label">{tr('Gambar sertifikat (opsional)')}</legend>
         <div className="ps2-img-pick" style={{ marginTop: 6 }}>
           <div className="ps2-img-prev">
             {preview ? (
-              <Image src={preview} alt="Pratinjau gambar sertifikat" fill sizes="120px" unoptimized />
+              <Image src={preview} alt={tr('Pratinjau gambar sertifikat')} fill sizes="120px" unoptimized />
             ) : (
               <CertPlaceholder />
             )}
           </div>
           <div className="ps2-acts">
             <FileButton accept={LIMITS.certTypes.join(',')} onFile={onFile} disabled={busy}>
-              {hasImage ? 'Ganti gambar' : 'Pilih gambar'}
+              {hasImage ? tr('Ganti gambar') : tr('Pilih gambar')}
             </FileButton>
             {hasImage && (
               <button type="button" className="ui-btn ui-btn-ghost" onClick={() => choose(null)} disabled={busy}>
-                Hapus gambar
+                {tr('Hapus gambar')}
               </button>
             )}
           </div>
         </div>
         {errors.image ? (
           <p id="ps2-cert-img-hint" className="ui-error" role="alert">
-            {errors.image}
+            {tr(errors.image)}
           </p>
         ) : (
           <p id="ps2-cert-img-hint" className="ui-hint">
-            JPG, PNG, atau WebP, maksimal 5 MB.
+            {tr('JPG, PNG, atau WebP, maksimal 5 MB.')}
           </p>
         )}
       </fieldset>
 
       <div className="ui-actions">
         <button type="button" className="ui-btn ui-btn-ghost" onClick={onCancel} disabled={busy}>
-          Batal
+          {tr('Batal')}
         </button>
         <SubmitButton busy={busy}>{initial ? 'Simpan perubahan' : 'Tambah sertifikat'}</SubmitButton>
       </div>

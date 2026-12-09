@@ -11,18 +11,20 @@ import { DEFAULT_PEOPLE_FILTER, STAGES, type Channel, type PeopleFilter, type Pr
 import { SLUG_PATTERN } from '@/lib/repo/types';
 import { EmptyState, ErrorState, PageHead, PersonAvatar, SessionGate, Skeleton, errMsg, fmtNumber, useLoad } from './common';
 import { STAGE_INFO } from './labels';
+import { tk, useTr } from '@/lib/i18n/pp';
+import { useLocalized } from '@/lib/i18n/provider';
 
 type Tab = 'discover' | 'following' | 'followers';
 
 const DEBOUNCE_MS = 300;
 
 const SORT: { key: PeopleFilter['sort']; label: string }[] = [
-  { key: 'points_desc', label: 'Poin tertinggi' },
-  { key: 'points_asc', label: 'Poin terendah' },
-  { key: 'newest', label: 'Terbaru' },
+  { key: 'points_desc', label: tk('Poin tertinggi') },
+  { key: 'points_asc', label: tk('Poin terendah') },
+  { key: 'newest', label: tk('Terbaru') },
 ];
 
-const CHANNEL_LABEL = new Map<string, string>(CHANNELS.map((c) => [c.key, c.label.id]));
+const CHANNEL_LABEL = new Map(CHANNELS.map((c) => [c.key as string, c.label]));
 
 interface Lists {
   following: ProfileSummary[];
@@ -40,6 +42,8 @@ export function ConnectionsSection() {
   const toast = useToast();
   const params = useSearchParams();
   const uid = user?.id ?? null;
+  const tr = useTr();
+  const loc = useLocalized();
 
   const load = useMemo(
     () =>
@@ -105,11 +109,11 @@ export function ConnectionsSection() {
       if (isFollowing) {
         await repo.unfollow(p.id);
         lists.update((d) => ({ ...d, following: d.following.filter((x) => x.id !== p.id) }));
-        toast(`Berhenti mengikuti ${p.fullName}.`);
+        toast(tr('Berhenti mengikuti {nama}.', { nama: p.fullName }));
       } else {
         await repo.follow(p.id);
         lists.update((d) => ({ ...d, following: [p, ...d.following.filter((x) => x.id !== p.id)] }));
-        toast(`Anda mengikuti ${p.fullName}.`);
+        toast(tr('Anda mengikuti {nama}.', { nama: p.fullName }));
         // Koneksi kelima bisa menaikkan tahap Connector; profil disegarkan.
         void reload();
       }
@@ -132,11 +136,11 @@ export function ConnectionsSection() {
   /* ---------- saringan aktif sebagai pil yang bisa dilepas ---------- */
   const pil: { key: string; label: string; off: () => void }[] = [];
   if (filter.query.trim()) pil.push({ key: 'q', label: `“${filter.query.trim()}”`, off: () => ubah('query', '') });
-  if (filter.channel) pil.push({ key: 'ch', label: CHANNEL_LABEL.get(filter.channel) ?? filter.channel, off: () => ubah('channel', null) });
+  if (filter.channel) pil.push({ key: 'ch', label: loc(CHANNEL_LABEL.get(filter.channel)) || filter.channel, off: () => ubah('channel', null) });
   if (filter.stage) pil.push({ key: 'st', label: STAGE_INFO[filter.stage].name, off: () => ubah('stage', null) });
-  if (filter.sameBadges) pil.push({ key: 'b', label: 'Badges sama', off: () => ubah('sameBadges', false) });
-  if (filter.sameSkills) pil.push({ key: 'sk', label: 'Skills serupa', off: () => ubah('sameSkills', false) });
-  if (filter.sameRoles) pil.push({ key: 'r', label: 'Roles serupa', off: () => ubah('sameRoles', false) });
+  if (filter.sameBadges) pil.push({ key: 'b', label: tr('Lencana sama'), off: () => ubah('sameBadges', false) });
+  if (filter.sameSkills) pil.push({ key: 'sk', label: tr('Keahlian serupa'), off: () => ubah('sameSkills', false) });
+  if (filter.sameRoles) pil.push({ key: 'r', label: tr('Peran serupa'), off: () => ubah('sameRoles', false) });
   const butuhIsian = (filter.sameSkills && !(profile?.skills.length ?? 0)) || (filter.sameRoles && !(profile?.roles.length ?? 0));
 
   const jumlah = (n: number | undefined) => (lists.data ? fmtNumber(n ?? 0) : '…');
@@ -145,7 +149,7 @@ export function ConnectionsSection() {
     <div className="ps2">
       <PageHead title="Koneksi" lead="Temukan builders, mentor, dan investor baru di Catalyst Society, lalu bangun jaringan Anda." />
       <SessionGate loading={loading} error={error} onRetry={() => void reload()}>
-        <div className="cx-tabs" role="tablist" aria-label="Koneksi">
+        <div className="cx-tabs" role="tablist" aria-label={tr('Koneksi')}>
           {(
             [
               { key: 'discover', label: 'Temukan orang', icon: 'search', n: null },
@@ -162,7 +166,7 @@ export function ConnectionsSection() {
               onClick={() => setTab(t.key)}
             >
               <Icon name={t.icon} />
-              {t.label}
+              {tr(t.label)}
               {t.n !== null && <span className="cx-count">{jumlah(t.n)}</span>}
             </button>
           ))}
@@ -174,13 +178,13 @@ export function ConnectionsSection() {
               <div className="ps2-search cx-search">
                 <Icon name="search" />
                 <label htmlFor="ps2-q" className="sr-only">
-                  Cari nama atau headline
+                  {tr('Cari nama atau headline')}
                 </label>
                 <input
                   id="ps2-q"
                   type="search"
                   className="ui-input"
-                  placeholder="Cari nama, headline, atau peran"
+                  placeholder={tr('Cari nama, headline, atau peran')}
                   value={filter.query}
                   maxLength={60}
                   onChange={(e) => ubah('query', e.target.value)}
@@ -188,23 +192,23 @@ export function ConnectionsSection() {
                 />
               </div>
 
-              <div className="cx-toolbar" role="toolbar" aria-label="Saringan">
+              <div className="cx-toolbar" role="toolbar" aria-label={tr('Saringan')}>
                 <Dropdown
                   id="industri"
                   open={buka === 'industri'}
                   onToggle={() => setBuka((b) => (b === 'industri' ? null : 'industri'))}
                   onClose={() => setBuka(null)}
                   active={!!filter.channel}
-                  label={filter.channel ? (CHANNEL_LABEL.get(filter.channel) ?? 'Industri') : 'Industri'}
+                  label={filter.channel ? loc(CHANNEL_LABEL.get(filter.channel)) || tr('Industri') : tr('Industri')}
                   icon="briefcase"
                 >
                   <MenuOpt on={!filter.channel} onClick={() => pilihMenu(() => ubah('channel', null))}>
-                    Semua industri
+                    {tr('Semua industri')}
                   </MenuOpt>
                   {CHANNELS.map((c) => (
                     <MenuOpt key={c.key} on={filter.channel === c.key} onClick={() => pilihMenu(() => ubah('channel', c.key as Channel))}>
-                      {c.label.id}
-                      {profile?.channel === c.key && <em>Industri Anda</em>}
+                      {loc(c.label)}
+                      {profile?.channel === c.key && <em>{tr('Industri Anda')}</em>}
                     </MenuOpt>
                   ))}
                 </Dropdown>
@@ -215,11 +219,11 @@ export function ConnectionsSection() {
                   onToggle={() => setBuka((b) => (b === 'tahap' ? null : 'tahap'))}
                   onClose={() => setBuka(null)}
                   active={!!filter.stage}
-                  label={filter.stage ? STAGE_INFO[filter.stage].name : 'Tahap Journey'}
+                  label={filter.stage ? STAGE_INFO[filter.stage].name : tr('Tahap Journey')}
                   icon="journey"
                 >
                   <MenuOpt on={!filter.stage} onClick={() => pilihMenu(() => ubah('stage', null))}>
-                    Semua tahap
+                    {tr('Semua tahap')}
                   </MenuOpt>
                   {STAGES.map((st) => (
                     <MenuOpt key={st} on={filter.stage === st} onClick={() => pilihMenu(() => ubah('stage', st as Stage))}>
@@ -235,28 +239,28 @@ export function ConnectionsSection() {
                   onToggle={() => setBuka((b) => (b === 'mirip' ? null : 'mirip'))}
                   onClose={() => setBuka(null)}
                   active={filter.sameBadges || filter.sameSkills || filter.sameRoles}
-                  label={`Kesamaan${[filter.sameBadges, filter.sameSkills, filter.sameRoles].filter(Boolean).length ? ` · ${[filter.sameBadges, filter.sameSkills, filter.sameRoles].filter(Boolean).length}` : ''}`}
+                  label={`${tr('Kesamaan')}${[filter.sameBadges, filter.sameSkills, filter.sameRoles].filter(Boolean).length ? ` · ${[filter.sameBadges, filter.sameSkills, filter.sameRoles].filter(Boolean).length}` : ''}`}
                   icon="link"
                   wide
                 >
-                  <Switch on={filter.sameBadges} onChange={(v) => ubah('sameBadges', v)} title="Badges yang sama" sub="Punya setidaknya satu lencana seperti Anda" />
-                  <Switch on={filter.sameSkills} onChange={(v) => ubah('sameSkills', v)} title="Skills serupa" sub={profile?.skills.length ? profile.skills.slice(0, 3).join(', ') : 'Isi skills Anda dulu'} />
-                  <Switch on={filter.sameRoles} onChange={(v) => ubah('sameRoles', v)} title="Roles serupa" sub={profile?.roles.length ? profile.roles.slice(0, 3).join(', ') : 'Isi roles Anda dulu'} />
+                  <Switch on={filter.sameBadges} onChange={(v) => ubah('sameBadges', v)} title={tr('Lencana yang sama')} sub={tr('Punya setidaknya satu lencana seperti Anda')} />
+                  <Switch on={filter.sameSkills} onChange={(v) => ubah('sameSkills', v)} title={tr('Keahlian serupa')} sub={profile?.skills.length ? profile.skills.slice(0, 3).join(', ') : tr('Isi keahlian Anda dulu')} />
+                  <Switch on={filter.sameRoles} onChange={(v) => ubah('sameRoles', v)} title={tr('Peran serupa')} sub={profile?.roles.length ? profile.roles.slice(0, 3).join(', ') : tr('Isi peran Anda dulu')} />
                 </Dropdown>
 
                 <button type="button" className={`cx-chip${filter.hideFollowing ? ' on' : ''}`} aria-pressed={filter.hideFollowing} onClick={() => ubah('hideFollowing', !filter.hideFollowing)}>
                   <Icon name={filter.hideFollowing ? 'check' : 'user-plus'} />
-                  Hanya kenalan baru
+                  {tr('Hanya kenalan baru')}
                 </button>
 
                 <span className="cx-spacer" />
 
                 <label className="cx-sort-wrap">
-                  <span>Urutkan</span>
+                  <span>{tr('Urutkan')}</span>
                   <select value={filter.sort} onChange={(e) => ubah('sort', e.target.value as PeopleFilter['sort'])}>
                     {SORT.map((o) => (
                       <option key={o.key} value={o.key}>
-                        {o.label}
+                        {tr(o.label)}
                       </option>
                     ))}
                   </select>
@@ -267,19 +271,19 @@ export function ConnectionsSection() {
             <section className="cx-main" aria-labelledby="cx-hasil">
               <div className="cx-summary">
                 <h2 id="cx-hasil">
-                  {searching ? 'Mencari…' : `${fmtNumber(results.length)} orang`}
-                  <small>{filter.hideFollowing ? 'yang belum Anda ikuti' : 'di Catalyst Society'}</small>
+                  {searching ? tr('Mencari…') : tr('{n} orang', { n: fmtNumber(results.length) })}
+                  <small>{filter.hideFollowing ? tr('yang belum Anda ikuti') : tr('di Catalyst Society')}</small>
                 </h2>
                 {pil.length > 0 && (
-                  <ul className="cx-pills" aria-label="Saringan aktif">
+                  <ul className="cx-pills" aria-label={tr('Saringan aktif')}>
                     <li>
                       <button type="button" className="cx-pills-reset" onClick={() => setFilter({ ...DEFAULT_PEOPLE_FILTER, hideFollowing: filter.hideFollowing })}>
-                        Hapus semua
+                        {tr('Hapus semua')}
                       </button>
                     </li>
                     {pil.map((p) => (
                       <li key={p.key}>
-                        <button type="button" onClick={p.off} aria-label={`Hapus saringan ${p.label}`}>
+                        <button type="button" onClick={p.off} aria-label={tr('Hapus saringan {nama}', { nama: p.label })}>
                           {p.label}
                           <Icon name="close" />
                         </button>
@@ -290,14 +294,14 @@ export function ConnectionsSection() {
               </div>
 
               <p className="sr-only" role="status" aria-live="polite">
-                {searching ? 'Mencari…' : search.error ? '' : `${results.length} profil ditemukan.`}
+                {searching ? tr('Mencari…') : search.error ? '' : tr('{n} profil ditemukan.', { n: results.length })}
               </p>
 
               {butuhIsian ? (
-                <EmptyState icon="skills" title="Lengkapi skills dan roles Anda">
-                  Saringan serupa membandingkan dengan skills dan roles di Passport Anda.{' '}
+                <EmptyState icon="skills" title="Lengkapi keahlian dan peran Anda">
+                  {tr('Saringan serupa membandingkan dengan keahlian dan peran di Passport Anda.')}{' '}
                   <Link className="ps2-link" href="/passport/skills">
-                    Isi sekarang
+                    {tr('Isi sekarang')}
                   </Link>
                 </EmptyState>
               ) : search.error && search.key === wanted ? (
@@ -339,7 +343,7 @@ export function ConnectionsSection() {
             </section>
           </div>
         ) : (
-          <section className="ps2-card cx-network" aria-label={tab === 'following' ? 'Orang yang Anda ikuti' : 'Pengikut Anda'}>
+          <section className="ps2-card cx-network" aria-label={tab === 'following' ? tr('Orang yang Anda ikuti') : tr('Pengikut Anda')}>
             {lists.error ? (
               <ErrorState message={lists.error} onRetry={lists.retry} />
             ) : !lists.data ? (
@@ -478,6 +482,8 @@ function PersonCard({
   onToggle: () => void;
 }) {
   const href = profilHref(p.slug);
+  const tr = useTr();
+  const loc = useLocalized();
   return (
     <li className={`cx-card ch-${p.channel ?? 'none'}`}>
       <span className="cx-cover" aria-hidden />
@@ -485,18 +491,18 @@ function PersonCard({
         <span className="cx-avatar">
           <PersonAvatar person={p} size={64} />
         </span>
-        {followsYou && <span className="cx-follows">Mengikuti Anda</span>}
+        {followsYou && <span className="cx-follows">{tr('Mengikuti Anda')}</span>}
         <h3>
           {href ? <a href={href}>{p.fullName}</a> : p.fullName}
-          {p.isVerified && <Icon name="verified" title="Terverifikasi" />}
+          {p.isVerified && <Icon name="verified" title={tr('Terverifikasi')} />}
         </h3>
-        <p className="cx-headline">{p.headline || 'Anggota Catalyst Society'}</p>
+        <p className="cx-headline">{p.headline || tr('Anggota Catalyst Society')}</p>
         <div className="cx-tags">
           <span className={`cx-tag cx-stage stg-${p.journeyStage}`}>
             <Icon name={`j-${p.journeyStage}`} />
             {STAGE_INFO[p.journeyStage]?.name}
           </span>
-          {p.channel && <span className="cx-tag">{CHANNEL_LABEL.get(p.channel) ?? p.channel}</span>}
+          {p.channel && <span className="cx-tag">{loc(CHANNEL_LABEL.get(p.channel)) || p.channel}</span>}
           <span className="cx-tag cx-pts">
             <Icon name="bolt" />
             {fmtNumber(p.cataPoints ?? 0)}
@@ -505,7 +511,7 @@ function PersonCard({
         {shared.length > 0 && (
           <p className="cx-shared">
             <Icon name="link" />
-            Sama dengan Anda: {shared.slice(0, 3).join(', ')}
+            {tr('Sama dengan Anda:')} {shared.slice(0, 3).join(', ')}
           </p>
         )}
         <div className="cx-actions">
@@ -515,14 +521,14 @@ function PersonCard({
             onClick={onToggle}
             disabled={disabled}
             aria-busy={busy || undefined}
-            aria-label={`${following ? 'Batal ikuti' : 'Ikuti'} ${p.fullName}`}
+            aria-label={following ? tr('Batal ikuti {nama}', { nama: p.fullName }) : tr('Ikuti {nama}', { nama: p.fullName })}
           >
             <Icon name={following ? 'user-check' : 'user-plus'} />
-            {busy ? 'Memproses…' : following ? 'Mengikuti' : 'Ikuti'}
+            {busy ? tr('Memproses…') : following ? tr('Mengikuti') : tr('Ikuti')}
           </button>
           {href && (
             <a className="ui-btn ui-btn-ghost ps2-btn-sm" href={href}>
-              Lihat profil
+              {tr('Lihat profil')}
             </a>
           )}
         </div>
@@ -545,16 +551,17 @@ function PersonRow({
   onToggle: () => void;
 }) {
   const href = profilHref(p.slug);
+  const tr = useTr();
   const body = (
     <>
       <PersonAvatar person={p} size={44} />
       <span>
         <b>
           {p.fullName}
-          {p.isVerified && <Icon name="verified" title="Terverifikasi" />}
+          {p.isVerified && <Icon name="verified" title={tr('Terverifikasi')} />}
         </b>
         <small>
-          {p.headline || 'Anggota Catalyst Society'} · {STAGE_INFO[p.journeyStage]?.name}
+          {p.headline || tr('Anggota Catalyst Society')} · {STAGE_INFO[p.journeyStage]?.name}
         </small>
       </span>
     </>
@@ -574,9 +581,9 @@ function PersonRow({
         onClick={onToggle}
         disabled={disabled}
         aria-busy={busy || undefined}
-        aria-label={`${following ? 'Batal ikuti' : 'Ikuti balik'} ${p.fullName}`}
+        aria-label={following ? tr('Batal ikuti {nama}', { nama: p.fullName }) : tr('Ikuti balik {nama}', { nama: p.fullName })}
       >
-        {busy ? 'Memproses…' : following ? 'Mengikuti' : 'Ikuti balik'}
+        {busy ? tr('Memproses…') : following ? tr('Mengikuti') : tr('Ikuti balik')}
       </button>
     </li>
   );

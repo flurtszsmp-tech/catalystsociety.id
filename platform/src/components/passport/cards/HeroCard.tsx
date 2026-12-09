@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { BrandMark, Icon } from '@/components/ui/Icon';
+import { useTr } from '@/lib/i18n/pp';
+import { useLang } from '@/lib/i18n/provider';
 import { STAGES, type Profile } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { CopyButton } from './CopyButton';
@@ -18,6 +20,8 @@ interface Props {
 
 /** Kartu hitam Catalyst Passport di puncak dasbor dan profil publik. */
 export function HeroCard({ profile: p, communities, badges, owner = false, shareUrl }: Props) {
+  const tr = useTr();
+  const { lang } = useLang();
   const i = stageIndex(p.journeyStage);
   // Kemajuan diukur dari posisi tahap di antara enam tahap, bukan dari poin.
   const maju = (i / (STAGES.length - 1)) * 100;
@@ -30,7 +34,7 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
         <div className="pass-hero-act">
           <Link className="pass-edit" href="/passport/profile">
             <Icon name="pencil" />
-            Edit Profile
+            {tr('Edit profil')}
           </Link>
           {shareUrl && <ShareButton url={shareUrl} title={`${p.fullName} · Catalyst Society`} />}
         </div>
@@ -55,9 +59,9 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
           <h1>
             {p.fullName}
             {p.isVerified && (
-              <span className="pass-verified-wrap" title="Terverifikasi">
+              <span className="pass-verified-wrap" title={tr('Terverifikasi')}>
                 <Icon name="verified" className="pass-verified" />
-                <span className="sr-only">Terverifikasi</span>
+                <span className="sr-only">{tr('Terverifikasi')}</span>
               </span>
             )}
           </h1>
@@ -69,7 +73,7 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
             </div>
           )}
           {p.skills.length > 0 && (
-            <ul className="pass-skills" aria-label="Keahlian">
+            <ul className="pass-skills" aria-label={tr('Keahlian')}>
               {p.skills.map((s) => (
                 <li key={s} className="pass-skill">
                   {s}
@@ -82,22 +86,22 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
 
       <dl className="pass-stats">
         <div className="pass-stat">
-          <dt>CATA Points</dt>
+          <dt>{tr('CATA Points')}</dt>
           <dd>
             <Icon name="bolt" />
-            {angka(p.cataPoints)}
+            {angka(p.cataPoints, lang)}
           </dd>
         </div>
         <div className="pass-stat">
-          <dt>Communities</dt>
+          <dt>{tr('Komunitas')}</dt>
           <dd>{communities}</dd>
         </div>
         <div className="pass-stat">
-          <dt>Badges</dt>
+          <dt>{tr('Lencana')}</dt>
           <dd>{badges}</dd>
         </div>
         <div className="pass-stat">
-          <dt>Journey Stage</dt>
+          <dt>{tr('Tahap Journey')}</dt>
           <dd className={`pass-stage-dd stg-${p.journeyStage}`}>
             <StageSeal stage={p.journeyStage} label={false} />
             {stageName(p.journeyStage)}
@@ -113,11 +117,11 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
         <div
           className="pass-prog-bar"
           role="progressbar"
-          aria-label="Kemajuan journey"
+          aria-label={tr('Kemajuan Journey')}
           aria-valuemin={1}
           aria-valuemax={STAGES.length}
           aria-valuenow={i + 1}
-          aria-valuetext={`Tahap ${i + 1} dari ${STAGES.length}: ${stageName(p.journeyStage)}`}
+          aria-valuetext={tr('Tahap {a} dari {b}: {nama}', { a: i + 1, b: STAGES.length, nama: stageName(p.journeyStage) })}
         >
           <i style={{ width: `${maju.toFixed(1)}%` }} />
         </div>

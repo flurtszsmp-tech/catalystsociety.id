@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import type { Project, ProjectInput } from '@/lib/types';
 import { safeHref } from '@/lib/url';
+import { useTr } from '@/lib/i18n/pp';
 import {
   Card,
   EmptyState,
@@ -23,7 +24,7 @@ import {
 } from './common';
 import { dayError, hasErrors, lengthError, orNull, urlError, urlOrNull, type Errors } from './validate';
 
-/** Sama dengan trigger batas projek di database. */
+/** Sama dengan trigger batas proyek di database. */
 const MAX_PROJECTS = 50;
 
 type Editing = { mode: 'new' } | { mode: 'edit'; project: Project };
@@ -35,6 +36,7 @@ export function ProjectsSection() {
   const load = useMemo(() => (uid ? () => repo.listProjects(uid) : null), [repo, uid]);
   const list = useLoad(load);
   const focusLater = useFocusAfterRender();
+  const tr = useTr();
 
   const [editing, setEditing] = useState<Editing | null>(null);
   const [removing, setRemoving] = useState<Project | null>(null);
@@ -47,9 +49,9 @@ export function ProjectsSection() {
   const saved = (p: Project, created: boolean) => {
     list.update((l) => (created ? [p, ...l] : l.map((x) => (x.id === p.id ? p : x))));
     setEditing(null);
-    toast(created ? 'Projek ditambahkan.' : 'Projek diperbarui.');
+    toast(created ? 'Proyek ditambahkan.' : 'Proyek diperbarui.');
     focusLater(`ps2-proj-${p.id}`);
-    // Projek pertama memberi poin dan tahap Builder lewat trigger database.
+    // Proyek pertama memberi poin dan tahap Builder lewat trigger database.
     if (created) void reload();
   };
 
@@ -59,11 +61,11 @@ export function ProjectsSection() {
     try {
       await repo.deleteProject(removing.id);
       list.update((l) => l.filter((x) => x.id !== removing.id));
-      toast('Projek dihapus.');
+      toast('Proyek dihapus.');
       setRemoving(null);
       focusLater('ps2-projects-title');
     } catch (e) {
-      toast(errMsg(e, 'Gagal menghapus projek.'), 'error');
+      toast(errMsg(e, 'Gagal menghapus proyek.'), 'error');
     } finally {
       setBusyDelete(false);
     }
@@ -77,52 +79,50 @@ export function ProjectsSection() {
       disabled={!list.data || full}
     >
       <Icon name="plus" />
-      Tambah projek
+      {tr('Tambah proyek')}
     </button>
   );
 
   return (
     <div className="ps2">
       <PageHead
-        title="Projek"
-        lead="Projek yang Anda kerjakan, sendiri atau bersama tim. Projek pertama memberi +50 poin CATA dan membuka tahap Builder."
+        title="Proyek"
+        lead="Proyek yang Anda kerjakan, sendiri atau bersama tim. Proyek pertama memberi +15 poin CATA dan menjadi syarat tahap Innovator."
       >
         {!loading && !error && addButton}
       </PageHead>
       <SessionGate loading={loading} error={error} onRetry={() => void reload()}>
         <Card
           id="ps2-projects-title"
-          title="Projek saya"
+          title="Proyek saya"
           aside={
             list.data ? (
-              <span className="ps2-pill">
-                {count} dari {MAX_PROJECTS}
-              </span>
+              <span className="ps2-pill">{tr('{a} dari {b}', { a: count, b: MAX_PROJECTS })}</span>
             ) : undefined
           }
         >
           {list.error ? (
             <ErrorState message={list.error} onRetry={list.retry} />
           ) : !list.data ? (
-            <Skeleton rows={3} height={92} label="Memuat projek…" />
+            <Skeleton rows={3} height={92} label="Memuat proyek…" />
           ) : list.data.length === 0 ? (
             <EmptyState
               icon="cube"
-              title="Belum ada projek"
+              title="Belum ada proyek"
               action={
                 <button type="button" className="ui-btn ui-btn-primary" onClick={() => setEditing({ mode: 'new' })}>
                   <Icon name="plus" />
-                  Tambah projek pertama
+                  {tr('Tambah proyek pertama')}
                 </button>
               }
             >
-              Ceritakan projek yang pernah atau sedang Anda kerjakan. Projek pertama membuka tahap Builder di Journey.
+              Ceritakan proyek yang pernah atau sedang Anda kerjakan. Proyek pertama menjadi syarat tahap Innovator di Journey.
             </EmptyState>
           ) : (
             <>
               {full && (
                 <p className="ps2-note" style={{ marginBottom: 12 }}>
-                  Batas {MAX_PROJECTS} projek tercapai. Hapus projek lama untuk menambah yang baru.
+                  {tr('Batas {n} proyek tercapai. Hapus proyek lama untuk menambah yang baru.', { n: MAX_PROJECTS })}
                 </p>
               )}
               <ul className="ps2-list ps2-projects">
@@ -142,7 +142,7 @@ export function ProjectsSection() {
         <Modal
           open={!!editing}
           onClose={() => setEditing(null)}
-          title={editing?.mode === 'edit' ? 'Ubah projek' : 'Tambah projek'}
+          title={editing?.mode === 'edit' ? 'Ubah proyek' : 'Tambah proyek'}
           width={600}
           dismissible={!formBusy}
         >
@@ -159,11 +159,12 @@ export function ProjectsSection() {
 
         <ConfirmDialog
           open={!!removing}
-          title="Hapus projek?"
+          title="Hapus proyek?"
           message={
             <p>
-              “{removing?.title}” akan dihapus dari Passport Anda dan tidak bisa dikembalikan. Poin yang sudah didapat
-              tetap tersimpan.
+              {tr('“{judul}” akan dihapus dari Passport Anda dan tidak bisa dikembalikan. Poin yang sudah didapat tetap tersimpan.', {
+                judul: removing?.title ?? '',
+              })}
             </p>
           }
           confirmLabel="Hapus"
@@ -180,6 +181,7 @@ export function ProjectsSection() {
 function ProjectItem({ p, onEdit, onDelete }: { p: Project; onEdit: () => void; onDelete: () => void }) {
   const href = safeHref(p.url);
   const range = fmtRange(p.startedOn, p.endedOn);
+  const tr = useTr();
   return (
     <li>
       <div className="ps2-proj-top">
@@ -187,12 +189,12 @@ function ProjectItem({ p, onEdit, onDelete }: { p: Project; onEdit: () => void; 
           {p.title}
         </h3>
         <div className="ps2-acts">
-          <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={onEdit} aria-label={`Ubah ${p.title}`}>
+          <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={onEdit} aria-label={tr('Ubah {nama}', { nama: p.title })}>
             <Icon name="pencil" />
-            Ubah
+            {tr('Ubah')}
           </button>
-          <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={onDelete} aria-label={`Hapus ${p.title}`}>
-            Hapus
+          <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={onDelete} aria-label={tr('Hapus {nama}', { nama: p.title })}>
+            {tr('Hapus')}
           </button>
         </div>
       </div>
@@ -202,7 +204,7 @@ function ProjectItem({ p, onEdit, onDelete }: { p: Project; onEdit: () => void; 
           {range && <span>{range}</span>}
           {p.collaborators > 0 && (
             <span>
-              <Icon name="users" size={12} /> {fmtNumber(p.collaborators)} kolaborator
+              <Icon name="users" size={12} /> {tr('{n} kolaborator', { n: fmtNumber(p.collaborators) })}
             </span>
           )}
         </div>
@@ -210,9 +212,9 @@ function ProjectItem({ p, onEdit, onDelete }: { p: Project; onEdit: () => void; 
       {p.description && <p className="ps2-desc">{p.description}</p>}
       {href && (
         <a className="ps2-link" href={href} target="_blank" rel="noopener noreferrer nofollow">
-          Lihat projek
+          {tr('Lihat proyek')}
           <Icon name="arrow" />
-          <span className="sr-only"> (membuka tab baru)</span>
+          <span className="sr-only"> {tr('(membuka tab baru)')}</span>
         </a>
       )}
     </li>
@@ -234,6 +236,7 @@ function ProjectForm({
   onBusy: (busy: boolean) => void;
 }) {
   const { repo } = usePassport();
+  const tr = useTr();
   const [v, setV] = useState({
     title: initial?.title ?? '',
     role: initial?.role ?? '',
@@ -297,7 +300,7 @@ function ProjectForm({
       const p = initial ? await repo.updateProject(initial.id, input) : await repo.createProject(input);
       onSaved(p, !initial);
     } catch (err) {
-      setFormError(errMsg(err, 'Gagal menyimpan projek.'));
+      setFormError(errMsg(err, 'Gagal menyimpan proyek.'));
       setBusy(false);
     }
   };
@@ -306,7 +309,7 @@ function ProjectForm({
     <form className="ps2-form" onSubmit={submit} noValidate>
       <FormError message={formError} />
       <TextField
-        label="Judul projek"
+        label="Judul proyek"
         value={v.title}
         onChange={set('title')}
         maxLength={120}
@@ -347,7 +350,7 @@ function ProjectForm({
       </div>
       <div className="ps2-row-2">
         <TextField
-          label="Tautan projek"
+          label="Tautan proyek"
           type="url"
           inputMode="url"
           placeholder="https://"
@@ -370,9 +373,9 @@ function ProjectForm({
       </div>
       <div className="ui-actions">
         <button type="button" className="ui-btn ui-btn-ghost" onClick={onCancel} disabled={busy}>
-          Batal
+          {tr('Batal')}
         </button>
-        <SubmitButton busy={busy}>{initial ? 'Simpan perubahan' : 'Tambah projek'}</SubmitButton>
+        <SubmitButton busy={busy}>{initial ? 'Simpan perubahan' : 'Tambah proyek'}</SubmitButton>
       </div>
     </form>
   );

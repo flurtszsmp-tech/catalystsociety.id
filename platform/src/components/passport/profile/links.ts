@@ -1,6 +1,8 @@
 import { SITE_URL } from '@/lib/env';
 import type { LinkKey } from '@/lib/types';
 import { normalizeLink, safeHref } from '@/lib/url';
+import { bahasaAktif } from '@/lib/i18n/aktif';
+import { terjemah } from '@/lib/i18n/pp';
 
 interface LinkMeta {
   label: string;
@@ -40,9 +42,13 @@ export function resolveLink(kind: LinkKey, raw: string): string | null {
 
 export function linkError(kind: LinkKey): string {
   const m = LINK_META[kind];
-  return m.handle
-    ? `Tautan ${m.label} tidak valid. Isi nama pengguna (mis. @nama) atau alamat lengkap https://…`
-    : `Tautan ${m.label} tidak valid. Isi alamat situs, mis. situsanda.com.`;
+  return terjemah(
+    bahasaAktif(),
+    m.handle
+      ? 'Tautan {nama} tidak valid. Isi nama pengguna (mis. @nama) atau alamat lengkap https://…'
+      : 'Tautan {nama} tidak valid. Isi alamat situs, mis. situsanda.com.',
+    { nama: m.label },
+  );
 }
 
 /** Bentuk pembanding, supaya "@nama" dan URL lengkapnya dianggap sama. */

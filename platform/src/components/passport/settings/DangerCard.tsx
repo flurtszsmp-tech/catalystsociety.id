@@ -7,6 +7,7 @@ import { errorText, useReturnFocus } from '@/components/passport/profile/hooks';
 import { ConfirmDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
+import { useTr } from '@/lib/i18n/pp';
 import type { Profile } from '@/lib/types';
 
 export function DangerCard({ profile }: { profile: Profile }) {
@@ -15,6 +16,7 @@ export function DangerCard({ profile }: { profile: Profile }) {
   const toast = useToast();
   const fokus = useReturnFocus();
   const id = useId();
+  const tr = useTr();
   const inputRef = useRef<HTMLInputElement>(null);
   const [keluar, setKeluar] = useState(false);
   const [tanya, setTanya] = useState(false);
@@ -55,7 +57,7 @@ export function DangerCard({ profile }: { profile: Profile }) {
     // Tombol konfirmasi sudah mati sampai Catalyst ID cocok; pemeriksaan
     // diulang di sini karena Enter di kolom isian juga memanggil hapus().
     if (ketik.trim() !== cid) {
-      setErr(`Ketik ${cid} persis seperti tertulis untuk melanjutkan.`);
+      setErr(tr('Ketik {cid} persis seperti tertulis untuk melanjutkan.', { cid }));
       inputRef.current?.focus();
       return;
     }
@@ -76,29 +78,29 @@ export function DangerCard({ profile }: { profile: Profile }) {
     <section className="pf-card pf-danger" aria-labelledby="pf-bahaya-h">
       <div className="pf-card-head">
         <div>
-          <h2 id="pf-bahaya-h">Zona berbahaya</h2>
-          <p>Keluar dari sesi ini atau hapus akun Anda secara permanen.</p>
+          <h2 id="pf-bahaya-h">{tr('Zona berbahaya')}</h2>
+          <p>{tr('Keluar dari sesi ini atau hapus akun Anda secara permanen.')}</p>
         </div>
       </div>
 
       <div className="pf-row">
         <div>
-          <p className="ui-label">Keluar</p>
-          <p className="ui-hint">Mengakhiri sesi di perangkat ini. Data Anda tetap tersimpan.</p>
+          <p className="ui-label">{tr('Keluar')}</p>
+          <p className="ui-hint">{tr('Mengakhiri sesi di perangkat ini. Data Anda tetap tersimpan.')}</p>
         </div>
         <button type="button" className="ui-btn ui-btn-ghost" onClick={() => void doKeluar()} disabled={keluar}>
           <Icon name="out" />
-          {keluar ? 'Keluar…' : 'Keluar'}
+          {keluar ? tr('Keluar…') : tr('Keluar')}
         </button>
       </div>
 
       <div className="pf-row pf-sep">
         <div>
-          <p className="ui-label">Hapus akun</p>
+          <p className="ui-label">{tr('Hapus akun')}</p>
           <p className="ui-hint">
             {demo
-              ? 'Mode demo: seluruh data contoh di browser ini dikembalikan ke awal.'
-              : 'Tidak bisa dibatalkan. Profil, foto, CV, sertifikat, projek, poin, dan koneksi Anda dihapus permanen.'}
+              ? tr('Mode demo: seluruh data contoh di browser ini dikembalikan ke awal.')
+              : tr('Tidak bisa dibatalkan. Profil, foto, CV, sertifikat, proyek, poin, dan koneksi Anda dihapus permanen.')}
           </p>
         </div>
         <button
@@ -110,7 +112,7 @@ export function DangerCard({ profile }: { profile: Profile }) {
           }}
         >
           <Icon name="trash" />
-          Hapus akun
+          {tr('Hapus akun')}
         </button>
       </div>
 
@@ -126,10 +128,11 @@ export function DangerCard({ profile }: { profile: Profile }) {
           onConfirm={() => void hapus()}
           message={
             <div className="pf-confirm">
-              <p>
-                Tindakan ini <b>tidak bisa dibatalkan</b>. Profil Anda beserta foto, CV, sertifikat dan gambarnya,
-                projek, CATA points, lencana, dan koneksi akan dihapus. Tautan profil publik Anda juga berhenti bekerja.
-              </p>
+              <p
+                dangerouslySetInnerHTML={{
+                  __html: tr('Tindakan ini <b>tidak bisa dibatalkan</b>. Profil Anda beserta foto, CV, sertifikat dan gambarnya, proyek, CATA points, lencana, dan koneksi akan dihapus. Tautan profil publik Anda juga berhenti bekerja.'),
+                }}
+              />
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -137,7 +140,7 @@ export function DangerCard({ profile }: { profile: Profile }) {
                 }}
               >
                 <label htmlFor={id} className="ui-label">
-                  Ketik Catalyst ID Anda, <code>{cid}</code>, untuk mengonfirmasi
+                  {tr('Ketik Catalyst ID Anda untuk mengonfirmasi:')} <code>{cid}</code>
                 </label>
                 <input
                   ref={inputRef}
@@ -158,7 +161,7 @@ export function DangerCard({ profile }: { profile: Profile }) {
               </form>
               {err && (
                 <p id={`${id}-err`} className="ui-error" role="alert">
-                  {err}
+                  {tr(err)}
                 </p>
               )}
             </div>

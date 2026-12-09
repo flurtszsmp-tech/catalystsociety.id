@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
+import { useTr } from '@/lib/i18n/pp';
 import { copyShortcut, copyText } from './copy';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 
 export function CopyButton({ text, label, done = 'Tersalin', field, className, children }: Props) {
   const toast = useToast();
+  const tr = useTr();
   const [ok, setOk] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -34,14 +36,14 @@ export function CopyButton({ text, label, done = 'Tersalin', field, className, c
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setOk(false), 1800);
     } else if (r === 'manual') {
-      toast(`Tautan sudah disorot. Tekan ${copyShortcut()} untuk menyalin.`, 'info');
+      toast(tr('Tautan sudah disorot. Tekan {k} untuk menyalin.', { k: copyShortcut() }), 'info');
     } else {
       toast('Tidak bisa menyalin otomatis. Salin manual dari kolom tautan.', 'error');
     }
   }
 
   return (
-    <button type="button" className={className} aria-label={label} onClick={klik}>
+    <button type="button" className={className} aria-label={tr(label)} onClick={klik}>
       {ok ? <Icon name="check" /> : (children ?? <Icon name="copy" />)}
     </button>
   );

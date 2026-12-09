@@ -404,7 +404,7 @@ export class SupabaseRepo implements PassportRepo {
     if (error) fail(error, 'Gagal keluar dari komunitas.');
   }
 
-  // ---------- projek ----------
+  // ---------- proyek ----------
   private projectRow(i: ProjectInput): Row {
     return {
       title: i.title.trim(),
@@ -423,25 +423,25 @@ export class SupabaseRepo implements PassportRepo {
       .select('*')
       .eq('user_id', userId)
       .order('started_on', { ascending: false, nullsFirst: false });
-    if (error) fail(error, 'Gagal memuat projek.');
+    if (error) fail(error, 'Gagal memuat proyek.');
     return (data ?? []).map(toProject);
   }
 
   async createProject(input: ProjectInput): Promise<Project> {
     const { data, error } = await this.db.from('projects').insert(this.projectRow(input)).select('*').single();
-    if (error) fail(error, 'Gagal menambah projek.');
+    if (error) fail(error, 'Gagal menambah proyek.');
     return toProject(data);
   }
 
   async updateProject(id: string, input: ProjectInput): Promise<Project> {
     const { data, error } = await this.db.from('projects').update(this.projectRow(input)).eq('id', id).select('*').single();
-    if (error) fail(error, 'Gagal menyimpan projek.');
+    if (error) fail(error, 'Gagal menyimpan proyek.');
     return toProject(data);
   }
 
   async deleteProject(id: string): Promise<void> {
     const { error } = await this.db.from('projects').delete().eq('id', id);
-    if (error) fail(error, 'Gagal menghapus projek.');
+    if (error) fail(error, 'Gagal menghapus proyek.');
   }
 
   // ---------- sertifikat ----------

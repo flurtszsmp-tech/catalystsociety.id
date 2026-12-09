@@ -18,6 +18,9 @@ import { SITE_URL } from '@/lib/env';
 import { STAGE_RULES } from '@/lib/repo/journey-rules';
 import { STAGES, type Profile, type Stage } from '@/lib/types';
 import { avatarSrc } from '@/lib/url';
+import type { Lang } from '@/lib/i18n/dict';
+import { useTr, type Tr } from '@/lib/i18n/pp';
+import { useLang } from '@/lib/i18n/provider';
 
 interface Ctx {
   /** Membuka kartu untuk tahap yang sudah dilewati. */
@@ -77,8 +80,9 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function tanggal(d = new Date()): string {
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+function tanggal(lang: Lang, d = new Date()): string {
+  const loc = lang === 'zh' ? 'zh-CN' : lang === 'en' ? 'en-US' : 'id-ID';
+  return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 }
 
 /**
@@ -121,7 +125,7 @@ const WARNA: Record<Stage, { deep: string; a: string; b: string; lit: string; on
   founder: { deep: '#24093d', a: '#7a4aa8', b: '#26093f', lit: '#a98bcf', on: '#ffffff' },
 };
 
-function kartuSvg(p: Profile, stage: Stage, alamat: string, foto: string | null = null): string {
+function kartuSvg(p: Profile, stage: Stage, alamat: string, tr: Tr, lang: Lang, foto: string | null = null): string {
   const w = WARNA[stage];
   const r = STAGE_RULES[stage];
   const i = rank(stage);
@@ -162,11 +166,11 @@ function kartuSvg(p: Profile, stage: Stage, alamat: string, foto: string | null 
   }
   <text x="${W / 2}" y="730" text-anchor="middle" font-family="${font}" font-size="30" letter-spacing="10" fill="${w.lit}">JOURNEY UNLOCKED</text>
   <text x="${W / 2}" y="840" text-anchor="middle" font-family="${font}" font-size="118" font-weight="300" fill="#fff">${esc(r.name)}</text>
-  <text x="${W / 2}" y="910" text-anchor="middle" font-family="${font}" font-size="32" fill="#c9c9c9">Tahap ${i + 1} dari ${STAGES.length} · ${esc(r.summary)}</text>
+  <text x="${W / 2}" y="910" text-anchor="middle" font-family="${font}" font-size="32" fill="#c9c9c9">${esc(tr('Tahap {a} dari {b}', { a: i + 1, b: STAGES.length }))} · ${esc(tr(r.summary))}</text>
   ${titik}
   <line x1="86" y1="1120" x2="${W - 86}" y2="1120" stroke="#fff" stroke-opacity=".14" stroke-width="2"/>
   <text x="86" y="1190" font-family="${font}" font-size="44" fill="#fff">${nama}</text>
-  <text x="86" y="1240" font-family="${font}" font-size="26" fill="#9a9a9a">${esc(tanggal())}</text>
+  <text x="86" y="1240" font-family="${font}" font-size="26" fill="#9a9a9a">${esc(tanggal(lang))}</text>
   <text x="${W - 86}" y="1190" text-anchor="end" font-family="${font}" font-size="30" fill="#fff">${esc(alamat)}</text>
   <text x="${W - 86}" y="1240" text-anchor="end" font-family="${font}" font-size="24" fill="#9a9a9a">Accelerating Future Builders</text>
 </svg>`;
@@ -199,6 +203,8 @@ async function kartuPng(svg: string): Promise<Blob> {
 function CelebrationModal({ profile: p, stage, fresh, onClose }: { profile: Profile; stage: Stage; fresh: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const toast = useToast();
+  const tr = useTr();
+  const { lang } = useLang();
   const [sibuk, setSibuk] = useState<'unduh' | 'bagi' | null>(null);
   const r = STAGE_RULES[stage];
   const i = rank(stage);
@@ -207,8 +213,12 @@ function CelebrationModal({ profile: p, stage, fresh, onClose }: { profile: Prof
   const alamat = (SITE_URL || 'https://catalystsociety.id').replace(/^https?:\/\//, '');
   const nama = `catalyst-${stage}-${p.slug}.png`;
   const foto = avatarSrc(p);
-  const buatPng = async () => kartuPng(kartuSvg(p, stage, alamat, await fotoData(foto)));
-  const teks = `Saya baru mencapai tahap ${r.name} di Catalyst Society Journey (${i + 1}/${STAGES.length}). Lihat Catalyst Passport saya:`;
+  const buatPng = async () => kartuPng(kartuSvg(p, stage, alamat, tr, lang, await fotoData(foto)));
+  const teks = tr('Saya baru mencapai tahap {nama} di Catalyst Society Journey ({a}/{b}). Lihat Catalyst Passport saya:', {
+    nama: r.name,
+    a: i + 1,
+    b: STAGES.length,
+  });
 
   useEffect(() => {
     const d = ref.current;
@@ -277,9 +287,9 @@ function CelebrationModal({ profile: p, stage, fresh, onClose }: { profile: Prof
             ))}
           </div>
         )}
-        <p className="cel-kicker">{fresh ? 'Selamat!' : 'Tahap yang sudah Anda lewati'}</p>
+        <p className="cel-kicker">{fresh ? tr('Selamat!') : tr('Tahap yang sudah Anda lewati')}</p>
 
-        <article className={`cel-card is-${stage} stg-${stage}`} aria-label={`Kartu Journey ${r.name}`}>
+        <article className={`cel-card is-${stage} stg-${stage}`} aria-label={tr('Kartu Journey {nama}', { nama: r.name })}>
           <header className="cel-card-top">
             <span className="cel-brand">
               <svg viewBox="-108 -118 244 236" aria-hidden>
@@ -299,7 +309,7 @@ function CelebrationModal({ profile: p, stage, fresh, onClose }: { profile: Prof
             <span className="cel-ring r2" aria-hidden />
             <span className={`cel-disc${foto ? ' foto' : ''}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- foto profil dari Storage atau penyedia login */}
-              {foto ? <img src={foto} alt={`Foto ${p.fullName}`} /> : <Icon name={`j-${stage}`} />}
+              {foto ? <img src={foto} alt={tr('Foto {nama}', { nama: p.fullName })} /> : <Icon name={`j-${stage}`} />}
             </span>
             {foto && (
               <span className="cel-badge" title={r.name}>
@@ -313,10 +323,10 @@ function CelebrationModal({ profile: p, stage, fresh, onClose }: { profile: Prof
             {r.name}
           </h2>
           <p className="cel-sum">
-            Tahap {i + 1} dari {STAGES.length} · {r.summary}
+            {tr('Tahap {a} dari {b}', { a: i + 1, b: STAGES.length })} · {tr(r.summary)}
           </p>
 
-          <ol className="cel-streak" aria-label={`${i + 1} dari ${STAGES.length} tahap tercapai`}>
+          <ol className="cel-streak" aria-label={tr('{a} dari {b} tahap tercapai', { a: i + 1, b: STAGES.length })}>
             {STAGES.map((s, k) => (
               <li key={s} className={`stg-${s}${k <= i ? ' on' : ''}${k === i ? ' now' : ''}`} title={STAGE_RULES[s].name}>
                 {k < i && <Icon name="check" />}
@@ -327,7 +337,7 @@ function CelebrationModal({ profile: p, stage, fresh, onClose }: { profile: Prof
           <footer className="cel-card-foot">
             <span>
               <b>{p.fullName}</b>
-              <small>{p.headline ? `${p.headline} · ${tanggal()}` : tanggal()}</small>
+              <small>{p.headline ? `${p.headline} · ${tanggal(lang)}` : tanggal(lang)}</small>
             </span>
             <span className="end">
               <b>{alamat}</b>
@@ -338,21 +348,22 @@ function CelebrationModal({ profile: p, stage, fresh, onClose }: { profile: Prof
 
         {r.points > 0 && fresh && (
           <p className="cel-reward">
-            <Icon name="bolt" /> +{r.points} poin CATA{r.perk ? ` · ${r.perk}` : ''}
+            <Icon name="bolt" /> {tr('+{n} poin CATA', { n: r.points })}
+            {r.perk ? ` · ${tr(r.perk)}` : ''}
           </p>
         )}
 
         <div className="cel-act">
           <button type="button" className="ui-btn ui-btn-primary" onClick={() => void bagikan()} disabled={!!sibuk} data-autofocus>
             <Icon name="share" />
-            {sibuk === 'bagi' ? 'Menyiapkan…' : 'Bagikan'}
+            {sibuk === 'bagi' ? tr('Menyiapkan…') : tr('Bagikan')}
           </button>
           <button type="button" className="ui-btn ui-btn-ghost" onClick={() => void unduh()} disabled={!!sibuk}>
             <Icon name="download" />
-            {sibuk === 'unduh' ? 'Menyiapkan…' : 'Unduh gambar'}
+            {sibuk === 'unduh' ? tr('Menyiapkan…') : tr('Unduh gambar')}
           </button>
           <button type="button" className="ui-btn ui-btn-ghost" onClick={onClose}>
-            Tutup
+            {tr('Tutup')}
           </button>
         </div>
       </div>

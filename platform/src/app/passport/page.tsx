@@ -9,6 +9,7 @@ import { CvLink } from '@/components/passport/cards/CvLink';
 import { useCelebration } from '@/components/passport/journey/Celebration';
 import { usePassport } from '@/components/passport/PassportProvider';
 import { publicUrl } from '@/components/passport/profile/links';
+import { useTr } from '@/lib/i18n/pp';
 import type { Certificate, EarnedBadge, JourneyEvent, PointEvent, Project } from '@/lib/types';
 
 interface Data {
@@ -25,6 +26,7 @@ export default function PassportHome() {
   const { openStage } = useCelebration();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const tr = useTr();
 
   const muat = useCallback(async () => {
     if (!user) return;
@@ -54,10 +56,10 @@ export default function PassportHome() {
   if (error) {
     return (
       <div className="ui-empty pass-state" role="alert">
-        <b>Dasbor tidak bisa dimuat</b>
-        <p>{error}</p>
+        <b>{tr('Dasbor tidak bisa dimuat')}</b>
+        <p>{tr(error)}</p>
         <button type="button" className="ui-btn ui-btn-primary" onClick={() => void muat()}>
-          Coba lagi
+          {tr('Coba lagi')}
         </button>
       </div>
     );
@@ -67,7 +69,7 @@ export default function PassportHome() {
 
   if (!data) {
     return (
-      <div className="pass-board" aria-busy="true" aria-label="Memuat dasbor">
+      <div className="pass-board" aria-busy="true" aria-label={tr('Memuat dasbor')}>
         <div className="pass-col">
           <div className="ui-skeleton" style={{ height: 320, borderRadius: 16 }} />
           <div className="ui-skeleton" style={{ height: 150 }} />

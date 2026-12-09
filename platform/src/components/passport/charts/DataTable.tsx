@@ -1,3 +1,5 @@
+import { useTr } from '@/lib/i18n/pp';
+
 /** Data grafik sebagai tabel, untuk pembaca layar dan siapa pun yang ingin angka pastinya. */
 export function DataTable({
   caption,
@@ -8,17 +10,18 @@ export function DataTable({
   head: string[];
   rows: (string | number)[][];
 }) {
+  const tr = useTr();
   return (
     <details className="ps2-chart-table">
-      <summary>Lihat data sebagai tabel</summary>
+      <summary>{tr('Lihat data sebagai tabel')}</summary>
       <div className="ps2-chart-table-wrap">
         <table>
-          <caption className="sr-only">{caption}</caption>
+          <caption className="sr-only">{tr(caption)}</caption>
           <thead>
             <tr>
               {head.map((h) => (
                 <th key={h} scope="col">
-                  {h}
+                  {tr(h)}
                 </th>
               ))}
             </tr>

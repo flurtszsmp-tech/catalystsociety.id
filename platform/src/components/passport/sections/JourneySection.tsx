@@ -12,67 +12,68 @@ import { CLAIM_INFO, STAGE_RULES, requirementStates, type RequirementState } fro
 import { STAGES, type ClaimKind, type JourneyClaim, type JourneyEvent, type JourneyProgress, type Stage } from '@/lib/types';
 import { Card, EmptyState, ErrorState, PageHead, SessionGate, Skeleton, errMsg, fmtDate, fmtNumber, fmtPoints, useLoad } from './common';
 import { reasonLabel } from './labels';
+import { tk, useTr } from '@/lib/i18n/pp';
 import { Tabs } from './Tabs';
 
 type StageState = 'done' | 'current' | 'goal' | 'locked';
 
 const STATE_LABEL: Record<StageState, string> = {
-  done: 'Tercapai',
-  current: 'Tahap saat ini',
-  goal: 'Tujuan berikutnya',
-  locked: 'Belum terbuka',
+  done: tk('Tercapai'),
+  current: tk('Tahap saat ini'),
+  goal: tk('Tujuan berikutnya'),
+  locked: tk('Belum terbuka'),
 };
 
 const CLAIM_STATUS: Record<JourneyClaim['status'], string> = {
-  pending: 'Menunggu pemeriksaan',
-  approved: 'Diterima',
-  rejected: 'Ditolak',
+  pending: tk('Menunggu pemeriksaan'),
+  approved: tk('Diterima'),
+  rejected: tk('Ditolak'),
 };
 
 /** Cara mendapat poin CATA. Harus sama dengan private.give_points di migrasi 0002 dan 0003. */
 const CARA_POIN = [
-  { label: 'Membuat Catalyst Passport', poin: '+10' },
-  { label: 'Melengkapi profil: foto, headline, tentang, dan tiga keahlian', poin: '+20' },
-  { label: 'Projek pertama', poin: '+15' },
-  { label: 'Mencapai tahap Connector', poin: '+25' },
-  { label: 'Mencapai tahap Challenger', poin: '+50' },
-  { label: 'Mencapai tahap Innovator', poin: '+75' },
-  { label: 'Mencapai tahap Contributor', poin: '+100' },
-  { label: 'Mencapai tahap Builder', poin: '+150' },
-  { label: 'Mencapai tahap Founder', poin: '+300' },
+  { label: tk('Membuat Catalyst Passport'), poin: '+10' },
+  { label: tk('Melengkapi profil: foto, headline, tentang, dan tiga keahlian'), poin: '+20' },
+  { label: tk('Proyek pertama'), poin: '+15' },
+  { label: tk('Mencapai tahap Connector'), poin: '+25' },
+  { label: tk('Mencapai tahap Challenger'), poin: '+50' },
+  { label: tk('Mencapai tahap Innovator'), poin: '+75' },
+  { label: tk('Mencapai tahap Contributor'), poin: '+100' },
+  { label: tk('Mencapai tahap Builder'), poin: '+150' },
+  { label: tk('Mencapai tahap Founder'), poin: '+300' },
 ];
 
 const PRINSIP = [
-  { icon: 'journey', title: 'Berurutan', text: 'Setiap tahap membuka tahap berikutnya. Syarat yang terpenuhi lebih awal tetap tercatat.' },
-  { icon: 'up', title: 'Hanya naik', text: 'Tahap yang sudah dicapai tidak pernah turun, walau datanya kemudian diubah.' },
-  { icon: 'bolt', title: 'Poin terpisah', text: 'Poin CATA tidak menaikkan tahap. Poin ditukar dengan merchandise, akses event, dan program.' },
-  { icon: 'shield-check', title: 'Diverifikasi', text: 'Syarat di luar Passport diperiksa tim Catalyst, biasanya dalam 1 sampai 3 hari kerja.' },
+  { icon: 'journey', title: tk('Berurutan'), text: tk('Setiap tahap membuka tahap berikutnya. Syarat yang terpenuhi lebih awal tetap tercatat.') },
+  { icon: 'up', title: tk('Hanya naik'), text: tk('Tahap yang sudah dicapai tidak pernah turun, walau datanya kemudian diubah.') },
+  { icon: 'bolt', title: tk('Poin terpisah'), text: tk('Poin CATA tidak menaikkan tahap. Poin ditukar dengan merchandise, akses event, dan program.') },
+  { icon: 'shield-check', title: tk('Diverifikasi'), text: tk('Syarat di luar Passport diperiksa tim Catalyst, biasanya dalam 1 sampai 3 hari kerja.') },
 ];
 
 const FAQ = [
   {
-    q: 'Apa itu Journey?',
-    a: 'Journey adalah catatan perjalanan Anda di ekosistem Catalyst Society: dari bergabung, membangun jaringan, belajar, membangun, sampai menjadi Founder. Tahap Anda tampil di Catalyst Passport publik.',
+    q: tk('Apa itu Journey?'),
+    a: tk('Journey adalah catatan perjalanan Anda di ekosistem Catalyst Society: dari bergabung, membangun jaringan, belajar, membangun, sampai menjadi Founder. Tahap Anda tampil di Catalyst Passport publik.'),
   },
   {
-    q: 'Apakah poin CATA menaikkan tahap?',
-    a: 'Tidak. Tahap hanya naik karena aktivitas nyata. Poin CATA adalah hadiah terpisah yang bisa ditukar dengan merchandise, akses event, dan program Catalyst.',
+    q: tk('Apakah poin CATA menaikkan tahap?'),
+    a: tk('Tidak. Tahap hanya naik karena aktivitas nyata. Poin CATA adalah hadiah terpisah yang bisa ditukar dengan merchandise, akses event, dan program Catalyst.'),
   },
   {
-    q: 'Tahap mana yang perlu diverifikasi tim?',
-    a: 'Challenger (sesi bootcamp), Contributor (Catalyst Finder), Builder (Catalyst Labs), dan Founder (valuasi bisnis). Connector dan Innovator terbuka otomatis dari data Passport Anda.',
+    q: tk('Tahap mana yang perlu diverifikasi tim?'),
+    a: tk('Challenger (sesi bootcamp), Contributor (Catalyst Finder), Builder (Catalyst Labs), dan Founder (valuasi bisnis). Connector dan Innovator terbuka otomatis dari data Passport Anda.'),
   },
   {
-    q: 'Bolehkah saya mengajukan verifikasi sebelum mencapai tahap sebelumnya?',
-    a: 'Boleh. Pengajuan yang diterima disimpan, dan tahapnya terbuka otomatis begitu tahap-tahap sebelumnya terpenuhi.',
+    q: tk('Bolehkah saya mengajukan verifikasi sebelum mencapai tahap sebelumnya?'),
+    a: tk('Boleh. Pengajuan yang diterima disimpan, dan tahapnya terbuka otomatis begitu semua tahap sebelumnya terpenuhi.'),
   },
   {
-    q: 'Bagaimana jika pengajuan saya ditolak?',
-    a: 'Tim menuliskan alasannya di bagian Pengajuan saya. Perbaiki keterangan atau buktinya, lalu ajukan ulang kapan saja.',
+    q: tk('Bagaimana jika pengajuan saya ditolak?'),
+    a: tk('Tim menuliskan alasannya di bagian Pengajuan saya. Perbaiki keterangan atau buktinya, lalu ajukan ulang kapan saja.'),
   },
   {
-    q: 'Apa keuntungan tahap Founder?',
-    a: 'Founder adalah akses eksklusif untuk pemilik bisnis bervaluasi di atas Rp100 juta. Setelah diverifikasi, Anda mendapat +300 poin CATA, lencana Founder, dan merchandise eksklusif Catalyst.',
+    q: tk('Apa keuntungan tahap Founder?'),
+    a: tk('Founder adalah akses eksklusif untuk pemilik bisnis bervaluasi di atas Rp100 juta. Setelah diverifikasi, Anda mendapat +300 poin CATA, lencana Founder, dan merchandise eksklusif Catalyst.'),
   },
 ];
 
@@ -88,6 +89,7 @@ export function JourneySection() {
   const { openStage } = useCelebration();
   const toast = useToast();
   const uid = user?.id ?? null;
+  const tr = useTr();
 
   const loadJourney = useMemo(
     () =>
@@ -166,8 +168,8 @@ export function JourneySection() {
                             <span className="jg-prinsip-ico" aria-hidden>
                               <Icon name={p.icon} />
                             </span>
-                            <b>{p.title}</b>
-                            <small>{p.text}</small>
+                            <b>{tr(p.title)}</b>
+                            <small>{tr(p.text)}</small>
                           </li>
                         ))}
                       </ul>
@@ -206,22 +208,22 @@ export function JourneySection() {
                                 {journey.data.progress.claims.map((c) => (
                                   <li key={c.id}>
                                     <span>
-                                      <b>{CLAIM_INFO[c.kind].title}</b>
+                                      <b>{tr(CLAIM_INFO[c.kind].title)}</b>
                                       <small>{c.detail}</small>
-                                      {c.valuation ? <small>Valuasi {rp(c.valuation)}</small> : null}
-                                      <small>Diajukan {fmtDate(c.createdAt)}</small>
-                                      {c.reviewNote && <small className="jr-note">Catatan tim: {c.reviewNote}</small>}
+                                      {c.valuation ? <small>{tr('Valuasi {v}', { v: rp(c.valuation) })}</small> : null}
+                                      <small>{tr('Diajukan {t}', { t: fmtDate(c.createdAt) })}</small>
+                                      {c.reviewNote && <small className="jr-note">{tr('Catatan tim:')} {c.reviewNote}</small>}
                                     </span>
                                     <span className="jr-claim-side">
-                                      <span className={`ps2-pill jr-st is-${c.status}`}>{CLAIM_STATUS[c.status]}</span>
+                                      <span className={`ps2-pill jr-st is-${c.status}`}>{tr(CLAIM_STATUS[c.status])}</span>
                                       {c.status === 'pending' && (
                                         <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={() => setBatal(c)}>
-                                          Batalkan
+                                          {tr('Batalkan')}
                                         </button>
                                       )}
                                       {c.status === 'rejected' && (
                                         <button type="button" className="ui-btn ui-btn-ghost ps2-btn-sm" onClick={() => setAjukan(c.kind)}>
-                                          Ajukan ulang
+                                          {tr('Ajukan ulang')}
                                         </button>
                                       )}
                                     </span>
@@ -243,7 +245,7 @@ export function JourneySection() {
                         title="Riwayat poin CATA"
                         aside={
                           <p className="ps2-total">
-                            Saldo <b>{fmtNumber(profile.cataPoints)} poin</b>
+                            {tr('Saldo')} <b>{tr('{n} poin', { n: fmtNumber(profile.cataPoints) })}</b>
                           </p>
                         }
                       >
@@ -263,7 +265,7 @@ export function JourneySection() {
                                   {reasonLabel(p.reason)}
                                   <time dateTime={p.createdAt}>{fmtDate(p.createdAt)}</time>
                                 </span>
-                                <b aria-label={`${fmtPoints(p.delta)} poin`}>{fmtPoints(p.delta)}</b>
+                                <b aria-label={tr('{n} poin', { n: fmtPoints(p.delta) })}>{fmtPoints(p.delta)}</b>
                               </li>
                             ))}
                           </ol>
@@ -274,14 +276,13 @@ export function JourneySection() {
                         <ul className="ps2-list jr-earn">
                           {CARA_POIN.map((c) => (
                             <li key={c.label}>
-                              <span>{c.label}</span>
+                              <span>{tr(c.label)}</span>
                               <b>{c.poin}</b>
                             </li>
                           ))}
                         </ul>
                         <p className="ps2-sub" style={{ marginTop: 12 }}>
-                          Setiap alasan hanya dihadiahkan sekali. Bergabung ke komunitas, mengikuti orang, dan menambah sertifikat tidak memberi
-                          poin, supaya poin tetap bernilai saat ditukar.
+                          {tr('Setiap alasan hanya dihadiahkan sekali. Bergabung ke komunitas, mengikuti orang, dan menambah sertifikat tidak memberi poin, supaya poin tetap bernilai saat ditukar.')}
                         </p>
                       </Card>
                     </div>
@@ -296,10 +297,10 @@ export function JourneySection() {
                         {FAQ.map((f) => (
                           <details key={f.q}>
                             <summary>
-                              {f.q}
+                              {tr(f.q)}
                               <Icon name="chevron" />
                             </summary>
-                            <p>{f.a}</p>
+                            <p>{tr(f.a)}</p>
                           </details>
                         ))}
                       </div>
@@ -322,7 +323,7 @@ export function JourneySection() {
             <ConfirmDialog
               open={!!batal}
               title="Batalkan pengajuan?"
-              message={<p>Pengajuan {batal ? CLAIM_INFO[batal.kind].title : ''} akan dihapus dari antrean tim.</p>}
+              message={<p>{tr('Pengajuan {nama} akan dihapus dari antrean tim.', { nama: batal ? tr(CLAIM_INFO[batal.kind].title) : '' })}</p>}
               confirmLabel="Batalkan pengajuan"
               danger
               busy={sibukBatal}
@@ -356,6 +357,7 @@ function GuideStage({
     ? requirementStates(stage, progress)
     : r.requirements.map((q) => ({ ...q, have: 0, done: false }));
   const keadaan = index <= current ? 'done' : index === current + 1 ? 'goal' : 'locked';
+  const tr = useTr();
 
   return (
     <li className={`jg-stage stg-${stage} is-${keadaan}${r.exclusive ? ' is-exclusive' : ''}`}>
@@ -368,30 +370,28 @@ function GuideStage({
             <Icon name={`j-${stage}`} />
           </span>
           <div className="jg-title">
-            <small>
-              Tahap {index + 1} dari {STAGES.length}
-            </small>
+            <small>{tr('Tahap {a} dari {b}', { a: index + 1, b: STAGES.length })}</small>
             <h3 id={`jg-${stage}`}>
               {r.name}
-              {r.exclusive && <span className="jg-tag is-gold">Akses eksklusif</span>}
+              {r.exclusive && <span className="jg-tag is-gold">{tr('Akses eksklusif')}</span>}
             </h3>
-            <p>{r.summary}</p>
+            <p>{tr(r.summary)}</p>
           </div>
           <div className="jg-meta">
             <span className={`jg-tag${r.verifier === 'tim' ? ' is-team' : ''}`}>
               <Icon name={r.verifier === 'tim' ? 'shield-check' : 'bolt'} />
-              {r.verifier === 'tim' ? 'Diverifikasi tim' : 'Otomatis'}
+              {r.verifier === 'tim' ? tr('Diverifikasi tim') : tr('Otomatis')}
             </span>
-            {keadaan === 'done' && <span className="jg-tag is-done">Tercapai</span>}
-            {keadaan === 'goal' && <span className="jg-tag is-goal">Tujuan berikutnya</span>}
+            {keadaan === 'done' && <span className="jg-tag is-done">{tr('Tercapai')}</span>}
+            {keadaan === 'goal' && <span className="jg-tag is-goal">{tr('Tujuan berikutnya')}</span>}
           </div>
         </header>
 
-        <p className="jg-about">{r.about}</p>
+        <p className="jg-about">{tr(r.about)}</p>
 
         <div className="jg-grid">
           <section>
-            <h4>Syarat</h4>
+            <h4>{tr('Syarat')}</h4>
             <ul className="jg-reqs">
               {reqs.map((q) => {
                 const target = q.target ?? 1;
@@ -401,16 +401,16 @@ function GuideStage({
                       {q.done ? <Icon name="check" /> : q.claimStatus === 'pending' ? <Icon name="clock" /> : null}
                     </span>
                     <span className="jg-req-txt">
-                      {q.label}
+                      {tr(q.label)}
                       {q.claim ? (
                         <em className={`jg-st is-${q.claimStatus ?? 'none'}`}>
-                          {q.claimStatus ? CLAIM_STATUS[q.claimStatus] : 'Belum diajukan'}
+                          {q.claimStatus ? tr(CLAIM_STATUS[q.claimStatus]) : tr('Belum diajukan')}
                         </em>
                       ) : (
                         progress &&
                         q.key !== 'signup' && (
                           <em className="jg-st">
-                            {Math.min(q.have, target)} / {target} {q.unit}
+                            {Math.min(q.have, target)} / {target} {q.unit ? tr(q.unit) : ''}
                           </em>
                         )
                       )}
@@ -421,10 +421,10 @@ function GuideStage({
             </ul>
           </section>
           <section>
-            <h4>Cara memenuhi</h4>
+            <h4>{tr('Cara memenuhi')}</h4>
             <ol className="jg-steps">
               {r.steps.map((t) => (
-                <li key={t}>{t}</li>
+                <li key={t}>{tr(t)}</li>
               ))}
             </ol>
           </section>
@@ -433,22 +433,22 @@ function GuideStage({
         <footer className="jg-foot">
           <span className="jg-reward">
             <Icon name="trophy" />
-            {r.points > 0 ? `+${r.points} poin CATA` : 'Titik awal'}
-            {r.perk ? ` · ${r.perk}` : ''}
+            {r.points > 0 ? tr('+{n} poin CATA', { n: r.points }) : tr('Titik awal')}
+            {r.perk ? ` · ${tr(r.perk)}` : ''}
           </span>
           <span className="jg-act">
             {reqs
               .filter((q) => q.claim && !q.done && q.claimStatus !== 'pending')
               .map((q) => (
                 <button key={q.key} type="button" className="ui-btn ui-btn-primary ps2-btn-sm" onClick={() => onClaim(q.claim!)}>
-                  {q.claimStatus === 'rejected' ? 'Ajukan ulang' : 'Ajukan verifikasi'}
+                  {q.claimStatus === 'rejected' ? tr('Ajukan ulang') : tr('Ajukan verifikasi')}
                 </button>
               ))}
             {reqs
               .filter((q) => !q.done && q.href && q.cta)
               .map((q) => (
                 <Link key={q.key} className="ui-btn ui-btn-ghost ps2-btn-sm" href={q.href!}>
-                  {q.cta}
+                  {tr(q.cta!)}
                   <Icon name="arrow" />
                 </Link>
               ))}
@@ -476,12 +476,13 @@ function StageTrack({
   const currentIdx = Math.max(0, STAGES.indexOf(current));
   const next = STAGES[currentIdx + 1] as Stage | undefined;
 
+  const tr = useTr();
   const stateOf = (i: number): StageState =>
     i === currentIdx ? 'current' : i < currentIdx ? 'done' : i === currentIdx + 1 ? 'goal' : 'locked';
 
   return (
     <div className="ps2-goal">
-      <ol className="ps2-stages jr-stages" aria-label="Tujuh tahap Journey">
+      <ol className="ps2-stages jr-stages" aria-label={tr('Tujuh tahap Journey')}>
         {STAGES.map((s, i) => {
           const st = stateOf(i);
           const ev = reached.get(s);
@@ -489,23 +490,23 @@ function StageTrack({
           const isi = (
             <>
               <Icon name={`j-${s}`} className="ps2-stage-ico" />
-              <span className="ps2-stage-state">{STATE_LABEL[st]}</span>
+              <span className="ps2-stage-state">{tr(STATE_LABEL[st])}</span>
               <b>
                 {i + 1}. {r.name}
               </b>
-              <small>{r.summary}</small>
+              <small>{tr(r.summary)}</small>
               {ev && (
                 <small>
                   <time dateTime={ev.occurredAt}>{fmtDate(ev.occurredAt)}</time>
                 </small>
               )}
-              {i <= currentIdx && <span className="jr-open">Lihat kartu</span>}
+              {i <= currentIdx && <span className="jr-open">{tr('Lihat kartu')}</span>}
             </>
           );
           return (
             <li key={s} className={`ps2-stage stg-${s} is-${st}${r.exclusive ? ' is-exclusive' : ''}`} aria-current={st === 'current' ? 'step' : undefined}>
               {i <= currentIdx ? (
-                <button type="button" className="jr-stage-btn" onClick={() => onOpen(s)} aria-label={`Buka kartu ${r.name}`}>
+                <button type="button" className="jr-stage-btn" onClick={() => onOpen(s)} aria-label={tr('Buka kartu {nama}', { nama: r.name })}>
                   {isi}
                 </button>
               ) : (
@@ -519,7 +520,7 @@ function StageTrack({
       {next ? (
         <GoalPanel stage={next} data={data} onClaim={onClaim} />
       ) : (
-        <p className="ps2-note">Anda sudah berada di tahap tertinggi, Founder. Tim Catalyst akan menghubungi Anda untuk merchandise eksklusif.</p>
+        <p className="ps2-note">{tr('Anda sudah berada di tahap tertinggi, Founder. Tim Catalyst akan menghubungi Anda untuk merchandise eksklusif.')}</p>
       )}
     </div>
   );
@@ -529,26 +530,26 @@ function GoalPanel({ stage, data, onClaim }: { stage: Stage; data: JourneyData; 
   const r = STAGE_RULES[stage];
   const reqs = requirementStates(stage, data.progress);
   const selesai = reqs.filter((q) => q.done).length;
+  const tr = useTr();
 
   return (
     <div className="ps2-card jr-goal" style={{ margin: 0 }}>
       <div className="jr-goal-top">
         <div>
-          <p className="ps2-kicker">Tujuan berikutnya</p>
+          <p className="ps2-kicker">{tr('Tujuan berikutnya')}</p>
           <h3>{r.name}</h3>
         </div>
-        <span className="jr-goal-count">
-          {selesai} / {reqs.length} syarat
-        </span>
+        <span className="jr-goal-count">{tr('{a} / {b} syarat', { a: selesai, b: reqs.length })}</span>
       </div>
-      <p>{r.about}</p>
+      <p>{tr(r.about)}</p>
       <ul className="jr-reqs">
         {reqs.map((q) => (
           <Requirement key={q.key} q={q} onClaim={onClaim} />
         ))}
       </ul>
       <p className="ps2-sub">
-        Hadiah tahap ini: +{r.points} poin CATA{r.perk ? ` dan ${r.perk}` : ''}.
+        {tr('Hadiah tahap ini: +{n} poin CATA', { n: r.points })}
+        {r.perk ? ` ${tr('dan')} ${tr(r.perk)}` : ''}.
       </p>
     </div>
   );
@@ -557,6 +558,7 @@ function GoalPanel({ stage, data, onClaim }: { stage: Stage; data: JourneyData; 
 function Requirement({ q, onClaim }: { q: RequirementState; onClaim: (k: ClaimKind) => void }) {
   const target = q.target ?? 1;
   const pct = Math.min(100, Math.round((Math.min(q.have, target) / target) * 100));
+  const tr = useTr();
   return (
     <li className={`jr-req${q.done ? ' is-done' : ''}`}>
       <span className="jr-req-mark" aria-hidden>
@@ -564,19 +566,19 @@ function Requirement({ q, onClaim }: { q: RequirementState; onClaim: (k: ClaimKi
       </span>
       <div className="jr-req-body">
         <div className="jr-req-top">
-          <b>{q.label}</b>
+          <b>{tr(q.label)}</b>
           {q.claim ? (
             <span className={`ps2-pill jr-st is-${q.claimStatus ?? 'none'}`}>
-              {q.claimStatus ? CLAIM_STATUS[q.claimStatus] : 'Belum diajukan'}
+              {q.claimStatus ? tr(CLAIM_STATUS[q.claimStatus]) : tr('Belum diajukan')}
             </span>
           ) : (
             <span className="jr-req-count">
-              {Math.min(q.have, target)} / {target} {q.unit}
+              {Math.min(q.have, target)} / {target} {q.unit ? tr(q.unit) : ''}
             </span>
           )}
         </div>
         {!q.claim && target > 1 && (
-          <div className="ps2-bar" role="progressbar" aria-label={q.label} aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(q.have, target)}>
+          <div className="ps2-bar" role="progressbar" aria-label={tr(q.label)} aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(q.have, target)}>
             <span style={{ width: `${pct}%` }} />
           </div>
         )}
@@ -584,12 +586,12 @@ function Requirement({ q, onClaim }: { q: RequirementState; onClaim: (k: ClaimKi
           <div className="jr-req-act">
             {q.claim && q.claimStatus !== 'pending' && (
               <button type="button" className="ui-btn ui-btn-primary ps2-btn-sm" onClick={() => onClaim(q.claim!)}>
-                {q.claimStatus === 'rejected' ? 'Ajukan ulang' : 'Ajukan verifikasi'}
+                {q.claimStatus === 'rejected' ? tr('Ajukan ulang') : tr('Ajukan verifikasi')}
               </button>
             )}
             {q.href && q.cta && (
               <Link className="ui-btn ui-btn-ghost ps2-btn-sm" href={q.href}>
-                {q.cta}
+                {tr(q.cta)}
                 <Icon name="arrow" />
               </Link>
             )}
@@ -607,6 +609,7 @@ function ClaimDialog({ kind, onClose, onDone }: { kind: ClaimKind; onClose: () =
   const toast = useToast();
   const info = CLAIM_INFO[kind];
   const tahap = STAGE_RULES[info.stage];
+  const tr = useTr();
   const [detail, setDetail] = useState('');
   const [url, setUrl] = useState('');
   const [valuasi, setValuasi] = useState('');
@@ -642,34 +645,35 @@ function ClaimDialog({ kind, onClose, onDone }: { kind: ClaimKind; onClose: () =
           </span>
           <div>
             <b>
-              Syarat tahap {tahap.name}
-              {tahap.exclusive && <span className="jg-tag is-gold">Akses eksklusif</span>}
+              {tr('Syarat tahap {nama}', { nama: tahap.name })}
+              {tahap.exclusive && <span className="jg-tag is-gold">{tr('Akses eksklusif')}</span>}
             </b>
             <p>
-              {tahap.about} Setelah diterima, tahapnya terbuka otomatis begitu tahap sebelumnya terpenuhi, dengan hadiah +{tahap.points} poin
-              CATA{tahap.perk ? ` dan ${tahap.perk}` : ''}.
+              {tr(tahap.about)}{' '}
+              {tr('Setelah diterima, tahapnya terbuka otomatis begitu tahap sebelumnya terpenuhi, dengan hadiah +{n} poin CATA', { n: tahap.points })}
+              {tahap.perk ? ` ${tr('dan')} ${tr(tahap.perk)}` : ''}.
             </p>
           </div>
         </div>
 
         <div className="cl-grid">
           <section className="cl-box">
-            <h4>Yang perlu disiapkan</h4>
+            <h4>{tr('Yang perlu disiapkan')}</h4>
             <ul>
               {info.checklist.map((c) => (
                 <li key={c}>
                   <Icon name="check" />
-                  {c}
+                  {tr(c)}
                 </li>
               ))}
             </ul>
           </section>
           <section className="cl-box">
-            <h4>Proses pemeriksaan</h4>
+            <h4>{tr('Proses pemeriksaan')}</h4>
             <ol>
-              <li>Pengajuan masuk antrean tim Catalyst.</li>
-              <li>Tim memeriksa dalam 1 sampai 3 hari kerja dan bisa menghubungi Anda bila perlu.</li>
-              <li>Status tampil di Pengajuan saya. Bila ditolak, ada catatan dan Anda bisa mengajukan ulang.</li>
+              <li>{tr('Pengajuan masuk antrean tim Catalyst.')}</li>
+              <li>{tr('Tim memeriksa dalam 1 sampai 3 hari kerja dan bisa menghubungi Anda bila perlu.')}</li>
+              <li>{tr('Status tampil di Pengajuan saya. Bila ditolak, ada catatan dan Anda bisa mengajukan ulang.')}</li>
             </ol>
           </section>
         </div>
@@ -678,7 +682,7 @@ function ClaimDialog({ kind, onClose, onDone }: { kind: ClaimKind; onClose: () =
           label="Keterangan"
           hint={
             <>
-              {info.hint} Contoh: <i>{info.example}</i>
+              {tr(info.hint)} {tr('Contoh:')} <i>{tr(info.example)}</i>
             </>
           }
           value={detail}
@@ -704,12 +708,12 @@ function ClaimDialog({ kind, onClose, onDone }: { kind: ClaimKind; onClose: () =
 
         <label className="cl-agree">
           <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
-          <span>Saya menyatakan data yang saya kirim benar dan bersedia dihubungi tim Catalyst untuk verifikasi lanjutan.</span>
+          <span>{tr('Saya menyatakan data yang saya kirim benar dan bersedia dihubungi tim Catalyst untuk verifikasi lanjutan.')}</span>
         </label>
         <FormError message={galat} />
         <div className="ui-actions">
           <button type="button" className="ui-btn ui-btn-ghost" onClick={onClose} disabled={sibuk}>
-            Batal
+            {tr('Batal')}
           </button>
           <SubmitButton busy={sibuk}>Kirim pengajuan</SubmitButton>
         </div>

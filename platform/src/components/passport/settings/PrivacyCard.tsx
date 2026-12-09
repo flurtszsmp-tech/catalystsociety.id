@@ -6,6 +6,7 @@ import { CvVisibilityToggle } from '@/components/passport/profile/CvCard';
 import { errorText } from '@/components/passport/profile/hooks';
 import { Toggle } from '@/components/ui/form';
 import { useToast } from '@/components/ui/Toast';
+import { useTr } from '@/lib/i18n/pp';
 import type { Profile } from '@/lib/types';
 import { SlugField } from './SlugField';
 
@@ -13,6 +14,7 @@ export function PrivacyCard({ profile }: { profile: Profile }) {
   const { repo, setProfile } = usePassport();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const tr = useTr();
 
   async function ubah(v: boolean) {
     setBusy(true);
@@ -30,8 +32,8 @@ export function PrivacyCard({ profile }: { profile: Profile }) {
     <section className="pf-card" aria-labelledby="pf-privasi-h">
       <div className="pf-card-head">
         <div>
-          <h2 id="pf-privasi-h">Privasi</h2>
-          <p>Atur siapa yang bisa melihat Passport Anda.</p>
+          <h2 id="pf-privasi-h">{tr('Privasi')}</h2>
+          <p>{tr('Atur siapa yang bisa melihat Passport Anda.')}</p>
         </div>
       </div>
 

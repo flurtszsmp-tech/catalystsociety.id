@@ -8,6 +8,8 @@ import { ViewsChart } from '@/components/passport/charts/ViewsChart';
 import { usePassport } from '@/components/passport/PassportProvider';
 import type { DailyCount } from '@/lib/types';
 import { Card, EmptyState, ErrorState, PageHead, SessionGate, Skeleton, fmtNumber, useLoad } from './common';
+import { useTr } from '@/lib/i18n/pp';
+import { useLang } from '@/lib/i18n/provider';
 
 const DAYS = 30;
 
@@ -18,6 +20,8 @@ function sortByDate(d: DailyCount[]): DailyCount[] {
 export function AnalyticsSection() {
   const { repo, user, profile, loading, error, reload } = usePassport();
   const uid = user?.id ?? null;
+  const tr = useTr();
+  const { lang } = useLang();
   const loadViews = useMemo(
     () => (uid ? async () => sortByDate(await repo.getProfileViews(DAYS)) : null),
     [repo, uid],
@@ -39,15 +43,15 @@ export function AnalyticsSection() {
       <SessionGate loading={loading} error={error} onRetry={() => void reload()}>
         {profile && !profile.isPublic && (
           <p className="ps2-note">
-            Passport Anda sedang privat, jadi kunjungan baru tidak tercatat.{' '}
+            {tr('Passport Anda sedang privat, jadi kunjungan baru tidak tercatat.')}{' '}
             <Link className="ps2-link" href="/passport/settings">
-              Buka Pengaturan
+              {tr('Buka Pengaturan')}
             </Link>{' '}
-            untuk menjadikannya publik.
+            {tr('untuk menjadikannya publik.')}
           </p>
         )}
 
-        <Card id="ps2-views-title" title={`Kunjungan profil, ${DAYS} hari terakhir`}>
+        <Card id="ps2-views-title" title={tr('Kunjungan profil, {n} hari terakhir', { n: DAYS })}>
           {views.error ? (
             <ErrorState message={views.error} onRetry={views.retry} />
           ) : !views.data ? (
@@ -56,21 +60,21 @@ export function AnalyticsSection() {
             <>
               <div className="ps2-stats" style={{ marginBottom: 16 }}>
                 <div className="ps2-stat">
-                  <small>7 hari terakhir</small>
+                  <small>{tr('{n} hari terakhir', { n: 7 })}</small>
                   <b>{fmtNumber(total7)}</b>
                 </div>
                 <div className="ps2-stat">
-                  <small>{DAYS} hari terakhir</small>
+                  <small>{tr('{n} hari terakhir', { n: DAYS })}</small>
                   <b>{fmtNumber(total30)}</b>
                 </div>
                 <div className="ps2-stat">
-                  <small>Rata-rata per hari</small>
-                  <b>{(total30 / Math.max(1, views.data.length)).toLocaleString('id-ID', { maximumFractionDigits: 1 })}</b>
+                  <small>{tr('Rata-rata per hari')}</small>
+                  <b>{(total30 / Math.max(1, views.data.length)).toLocaleString(lang === 'zh' ? 'zh-CN' : lang === 'en' ? 'en-US' : 'id-ID', { maximumFractionDigits: 1 })}</b>
                 </div>
               </div>
               {total30 === 0 ? (
                 <EmptyState icon="chart" title="Belum ada kunjungan">
-                  Bagikan tautan Passport publik Anda. Setiap kunjungan dari orang lain akan tercatat di sini per hari.
+                  {tr('Bagikan tautan Passport publik Anda. Setiap kunjungan dari orang lain akan tercatat di sini per hari.')}
                 </EmptyState>
               ) : (
                 <ViewsChart data={views.data} />
@@ -86,7 +90,7 @@ export function AnalyticsSection() {
             aside={
               profile ? (
                 <p className="ps2-total">
-                  Saldo <b>{fmtNumber(profile.cataPoints)} poin</b>
+                  {tr('Saldo')} <b>{tr('{n} poin', { n: fmtNumber(profile.cataPoints) })}</b>
                 </p>
               ) : undefined
             }
@@ -97,7 +101,7 @@ export function AnalyticsSection() {
               <Skeleton rows={1} height={240} label="Memuat riwayat poin…" />
             ) : points.data.length === 0 ? (
               <EmptyState icon="spark" title="Belum ada poin">
-                Poin CATA bertambah saat Anda bergabung ke komunitas, menambah projek, atau melengkapi profil.
+                {tr('Poin CATA bertambah saat Anda melengkapi profil, menambah proyek pertama, atau naik tahap Journey.')}
               </EmptyState>
             ) : (
               <PointsChart events={points.data} />
@@ -111,7 +115,7 @@ export function AnalyticsSection() {
               <Skeleton rows={4} height={32} label="Memuat sumber poin…" />
             ) : points.data.every((p) => p.delta === 0) ? (
               <EmptyState icon="spark" title="Belum ada sumber poin">
-                Rincian sumber poin muncul setelah Anda mendapat poin pertama.
+                {tr('Rincian sumber poin muncul setelah Anda mendapat poin pertama.')}
               </EmptyState>
             ) : (
               <ReasonBars events={points.data} />

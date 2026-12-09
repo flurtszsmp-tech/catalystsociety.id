@@ -8,6 +8,8 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import type { Certificate, EarnedBadge, PointEvent, Profile } from '@/lib/types';
 import { certificateImageSrc } from '@/lib/url';
+import { tk, useTr } from '@/lib/i18n/pp';
+import { useLang } from '@/lib/i18n/provider';
 import { CertStatus } from './CertStatus';
 import { angka, canOptimize, monthDelta, pointsSeries } from './format';
 
@@ -25,8 +27,10 @@ export function PointsCard({
   /** Tanggal acuan; diteruskan dari server supaya render server dan browser sama. */
   now?: Date;
 }) {
+  const tr = useTr();
+  const { lang } = useLang();
   const acuan = now ?? new Date();
-  const seri = pointsSeries(events, profile.cataPoints, acuan);
+  const seri = pointsSeries(events, profile.cataPoints, acuan, 6, lang);
   const delta = owner ? monthDelta(events, acuan) : 0;
 
   const W = 300;
@@ -50,18 +54,18 @@ export function PointsCard({
 
   return (
     <section className="pass-card" aria-labelledby="pass-pts-h">
-      <h2 id="pass-pts-h">CATA Points</h2>
+      <h2 id="pass-pts-h">{tr('CATA Points')}</h2>
       <div className="pass-pts">
         <div>
           <div className="pass-pts-num">
             <Icon name="bolt" />
-            {angka(profile.cataPoints)}
+            {angka(profile.cataPoints, lang)}
           </div>
-          <div className="pass-pts-cap">Total Points</div>
+          <div className="pass-pts-cap">{tr('Total poin')}</div>
         </div>
         {delta > 0 && (
           <span className="pass-delta">
-            <Icon name="up" />+{angka(delta)} bulan ini
+            <Icon name="up" />+{angka(delta, lang)} {tr('bulan ini')}
           </span>
         )}
       </div>
@@ -69,7 +73,7 @@ export function PointsCard({
           akan datar dan menyesatkan, jadi tidak ditampilkan sama sekali. */}
       {events.length > 0 && (
       <figure className="pass-spark">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Total poin enam bulan terakhir: ${seri.map((s) => `${s.label} ${s.value}`).join(', ')}`}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={tr('Total poin enam bulan terakhir: {data}', { data: seri.map((s) => `${s.label} ${s.value}`).join(', ') })}>
           <path className="line" vectorEffect="non-scaling-stroke" d={d} />
           {titik.map(([x, y], i) => (
             <circle key={i} className="node" cx={x.toFixed(1)} cy={y.toFixed(1)} r="2.6" />
@@ -84,7 +88,7 @@ export function PointsCard({
       )}
       {owner && (
         <Link className="pass-analytics" href="/passport/analytics">
-          View Analytics
+          {tr('Lihat analitik')}
           <Icon name="arrow" />
         </Link>
       )}
@@ -115,6 +119,7 @@ export function BadgesCard({
   /** Isi di bawah lencana, misalnya tombol Lihat CV. */
   footer?: ReactNode;
 }) {
+  const tr = useTr();
   if (!owner && badges.length === 0 && !footer) return null;
   // Lencana terbaru dibuat padat, menandai capaian paling akhir.
   const terbaru = badges.reduce<EarnedBadge | null>((a, b) => (!a || b.earnedAt > a.earnedAt ? b : a), null);
@@ -122,20 +127,20 @@ export function BadgesCard({
   return (
     <section className="pass-card" aria-labelledby="pass-badges-h">
       <div className="pass-head">
-        <h2 id="pass-badges-h">Badges</h2>
-        <span className="pass-all">{badges.length} diraih</span>
+        <h2 id="pass-badges-h">{tr('Lencana')}</h2>
+        <span className="pass-all">{tr('{n} diraih', { n: badges.length })}</span>
       </div>
       {badges.length === 0 ? (
-        <p className="pass-muted">Belum ada lencana. Lengkapi profil dan ajukan komunitas Anda untuk mendapatkannya.</p>
+        <p className="pass-muted">{tr('Belum ada lencana. Lengkapi profil dan ajukan komunitas Anda untuk mendapatkannya.')}</p>
       ) : (
         <ul className="pass-badges">
           {badges.map((b) => (
-            <li key={b.code} className={`pass-badge${terbaru?.code === b.code ? ' solid' : ''}`} title={b.description ?? undefined}>
+            <li key={b.code} className={`pass-badge${terbaru?.code === b.code ? ' solid' : ''}`} title={b.description ? tr(b.description) : undefined}>
               <span className="pass-hex">
                 <Icon name="hex" className="frame" />
                 <Icon name={BADGE_ICON[b.icon] ?? 'b-spark'} className="ico" />
               </span>
-              <span>{b.name}</span>
+              <span>{tr(b.name)}</span>
             </li>
           ))}
         </ul>
@@ -148,22 +153,23 @@ export function BadgesCard({
 /* ---------- Certificates ---------- */
 
 export function CertificatesCard({ certificates, owner = false }: { certificates: Certificate[]; owner?: boolean }) {
+  const tr = useTr();
   if (!owner && certificates.length === 0) return null;
 
   return (
     <section className="pass-card" aria-labelledby="pass-certs-h">
       <div className="pass-head">
-        <h2 id="pass-certs-h">Certificates</h2>
+        <h2 id="pass-certs-h">{tr('Sertifikat')}</h2>
         {owner ? (
           <Link className="pass-all" href="/passport/certificates">
-            {certificates.length ? `View all (${certificates.length})` : 'Tambah'}
+            {certificates.length ? tr('Lihat semua ({n})', { n: certificates.length }) : tr('Tambah')}
           </Link>
         ) : (
           <span className="pass-all">{certificates.length}</span>
         )}
       </div>
       {certificates.length === 0 ? (
-        <p className="pass-muted">Belum ada sertifikat.</p>
+        <p className="pass-muted">{tr('Belum ada sertifikat.')}</p>
       ) : (
         <ul className="pass-certs">
           {certificates.slice(0, 2).map((c) => {
@@ -195,13 +201,14 @@ export function CertificatesCard({ certificates, owner = false }: { certificates
 
 /** Empat nilai Catalyst Passport: pita bawah dasbor dan penutup profil publik. */
 export const NILAI = [
-  { icon: 's-showcase', title: 'Showcase Everything', text: 'Semua capaian, keahlian, dan pengalaman Anda dalam satu tempat.' },
-  { icon: 's-journey', title: 'Track Your Journey', text: 'Setiap langkah yang Anda ambil tercatat dan menjadi dampak.' },
-  { icon: 's-network', title: 'Build Your Network', text: 'Terhubung dengan builders, mentor, investor, dan peluang.' },
-  { icon: 's-impact', title: 'Create Your Impact', text: 'Ikut projek, bangun solusi, dan ciptakan perubahan.' },
+  { icon: 's-showcase', title: tk('Tampilkan Semua Capaian'), text: tk('Semua capaian, keahlian, dan pengalaman Anda dalam satu tempat.') },
+  { icon: 's-journey', title: tk('Catat Setiap Langkah'), text: tk('Setiap langkah yang Anda ambil tercatat dan menjadi dampak.') },
+  { icon: 's-network', title: tk('Bangun Jaringan'), text: tk('Terhubung dengan builders, mentor, investor, dan peluang.') },
+  { icon: 's-impact', title: tk('Ciptakan Dampak'), text: tk('Ikut proyek, bangun solusi, dan ciptakan perubahan.') },
 ];
 
 export function ValueStrip() {
+  const tr = useTr();
   return (
     <footer className="pass-strip">
       <div className="pass-strip-in">
@@ -209,8 +216,8 @@ export function ValueStrip() {
           <div key={n.title} className="pass-value">
             <Icon name={n.icon} />
             <div>
-              <b>{n.title}</b>
-              <p>{n.text}</p>
+              <b>{tr(n.title)}</b>
+              <p>{tr(n.text)}</p>
             </div>
           </div>
         ))}

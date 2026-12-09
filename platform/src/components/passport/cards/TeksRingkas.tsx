@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import { useTr } from '@/lib/i18n/pp';
 
 /**
  * Paragraf yang dipotong beberapa baris supaya kartu Home muat satu layar.
@@ -9,6 +10,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 export function TeksRingkas({ children, baris = 3 }: { children: string; baris?: number }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [buka, setBuka] = useState(false);
+  const tr = useTr();
   const [terpotong, setTerpotong] = useState(false);
 
   useLayoutEffect(() => {
@@ -29,7 +31,7 @@ export function TeksRingkas({ children, baris = 3 }: { children: string; baris?:
       </p>
       {(terpotong || buka) && (
         <button type="button" className="ps-lebih" aria-expanded={buka} onClick={() => setBuka((b) => !b)}>
-          {buka ? 'Tutup' : 'Selengkapnya'}
+          {buka ? tr('Tutup') : tr('Selengkapnya')}
         </button>
       )}
     </>

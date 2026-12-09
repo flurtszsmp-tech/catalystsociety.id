@@ -12,6 +12,7 @@
    =========================================================== */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DICT, LANGS, type Lang } from './dict';
+import { setBahasaAktif } from './aktif';
 
 const KUNCI = 'catalyst-lang';
 
@@ -35,6 +36,7 @@ function awal(): Lang {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>('id');
+  setBahasaAktif(lang);
 
   useEffect(() => {
     const l = awal();

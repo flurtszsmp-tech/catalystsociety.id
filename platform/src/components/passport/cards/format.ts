@@ -3,13 +3,18 @@
    dipakai di server (halaman publik) maupun di browser (dasbor).
    =========================================================== */
 import { SUPABASE_URL } from '@/lib/env';
+import type { Lang } from '@/lib/i18n/dict';
 import { STAGE_RULES } from '@/lib/repo/journey-rules';
 import { STAGES, type PointEvent, type Stage } from '@/lib/types';
 
-const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const BULAN: Record<Lang, string[]> = {
+  id: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  zh: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+};
 
-export function angka(n: number): string {
-  return new Intl.NumberFormat('id-ID').format(n || 0);
+export function angka(n: number, lang: Lang = 'id'): string {
+  return new Intl.NumberFormat(lang === 'zh' ? 'zh-CN' : lang === 'en' ? 'en-US' : 'id-ID').format(n || 0);
 }
 
 /**
@@ -17,10 +22,11 @@ export function angka(n: number): string {
  * teksnya, bukan lewat Date, supaya tanggal tanpa jam tidak bergeser ke
  * bulan sebelumnya di zona waktu barat.
  */
-export function bulanTahun(d: string | null | undefined): string {
+export function bulanTahun(d: string | null | undefined, lang: Lang = 'id'): string {
   const m = d ? /^(\d{4})-(\d{2})/.exec(d) : null;
   if (!m) return '';
-  return `${BULAN[Number(m[2]) - 1] ?? ''} ${m[1]}`;
+  if (lang === 'zh') return `${m[1]}年${Number(m[2])}月`;
+  return `${BULAN[lang][Number(m[2]) - 1] ?? ''} ${m[1]}`;
 }
 
 export function stageName(s: Stage): string {
@@ -48,13 +54,13 @@ export interface SeriesPoint {
  * selalu sama dengan angka besar di kartu walaupun riwayat lama tidak
  * lengkap.
  */
-export function pointsSeries(events: PointEvent[], total: number, now = new Date(), months = 6): SeriesPoint[] {
+export function pointsSeries(events: PointEvent[], total: number, now = new Date(), months = 6, lang: Lang = 'id'): SeriesPoint[] {
   const out: SeriesPoint[] = [];
   for (let i = months - 1; i >= 0; i--) {
     const awal = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const akhir = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
     const sesudah = events.reduce((s, e) => (new Date(e.createdAt) >= akhir ? s + e.delta : s), 0);
-    out.push({ label: BULAN[awal.getMonth()], value: Math.max(0, total - sesudah) });
+    out.push({ label: BULAN[lang][awal.getMonth()], value: Math.max(0, total - sesudah) });
   }
   return out;
 }

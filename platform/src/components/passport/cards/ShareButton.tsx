@@ -2,6 +2,7 @@
 
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
+import { useTr } from '@/lib/i18n/pp';
 import { copyShortcut, copyText } from './copy';
 import { SHARE_CARD_ID, SHARE_FIELD_ID } from './ShareCard';
 
@@ -12,6 +13,7 @@ import { SHARE_CARD_ID, SHARE_FIELD_ID } from './ShareCard';
  */
 export function ShareButton({ url, title }: { url: string; title: string }) {
   const toast = useToast();
+  const tr = useTr();
 
   async function klik() {
     const sentuh = matchMedia('(pointer: coarse)').matches;
@@ -30,12 +32,12 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
     const kolom = document.getElementById(SHARE_FIELD_ID);
     const r = await copyText(url, kolom instanceof HTMLInputElement ? kolom : null);
     if (r === 'ok') toast('Tautan profil tersalin', 'ok');
-    else if (r === 'manual') toast(`Tautan sudah disorot. Tekan ${copyShortcut()} untuk menyalin.`, 'info');
+    else if (r === 'manual') toast(tr('Tautan sudah disorot. Tekan {k} untuk menyalin.', { k: copyShortcut() }), 'info');
     else toast('Tidak bisa menyalin otomatis. Salin manual dari kartu Share.', 'error');
   }
 
   return (
-    <button type="button" className="pass-share" aria-label="Bagikan profil" onClick={klik}>
+    <button type="button" className="pass-share" aria-label={tr('Bagikan profil')} onClick={klik}>
       <Icon name="share" />
     </button>
   );

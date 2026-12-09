@@ -10,6 +10,8 @@
    =========================================================== */
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { bahasaAktif } from '@/lib/i18n/aktif';
+import { terjemah } from '@/lib/i18n/pp';
 import { useToast } from '@/components/ui/Toast';
 import { getRepo, type PassportRepo } from '@/lib/repo';
 import type { Profile, SessionUser } from '@/lib/types';
@@ -56,7 +58,7 @@ export function PassportProvider({ children }: { children: ReactNode }) {
       sudahMuat.current = true;
     } catch (e) {
       const pesan = e instanceof Error ? e.message : 'Gagal memuat Passport.';
-      if (sudahMuat.current) toast(`Data belum diperbarui: ${pesan}`, 'error');
+      if (sudahMuat.current) toast(terjemah(bahasaAktif(), 'Data belum diperbarui: {pesan}', { pesan: terjemah(bahasaAktif(), pesan) }), 'error');
       else setError(pesan);
     } finally {
       setLoading(false);

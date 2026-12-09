@@ -5,6 +5,7 @@ import { fmtDate, fmtDayMonth, fmtNumber, fmtPoints } from '@/components/passpor
 import { reasonLabel } from '@/components/passport/sections/labels';
 import type { PointEvent } from '@/lib/types';
 import { DataTable } from './DataTable';
+import { useTr } from '@/lib/i18n/pp';
 import { niceTicks, useWidth } from './scale';
 
 // Tinggi grafik dikecilkan supaya halaman Analitik muat satu layar laptop.
@@ -27,6 +28,7 @@ export function PointsChart({ events }: { events: PointEvent[] }) {
   const descId = useId();
   // Waktu dibekukan saat grafik dipasang supaya render tetap murni.
   const [now] = useState(() => Date.now());
+  const tr = useTr();
 
   const sorted = [...events]
     .map((e) => ({ ...e, t: new Date(e.createdAt).getTime() }))
@@ -66,9 +68,13 @@ export function PointsChart({ events }: { events: PointEvent[] }) {
   return (
     <div className="ps2-chart" ref={ref}>
       <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="img" aria-labelledby={`${titleId} ${descId}`}>
-        <title id={titleId}>Poin CATA kumulatif</title>
+        <title id={titleId}>{tr('Poin CATA kumulatif')}</title>
         <desc id={descId}>
-          {`Dari 0 menjadi ${fmtNumber(final.total)} poin sejak ${fmtDate(new Date(first.t).toISOString())}, dalam ${events.length} kejadian.`}
+          {tr('Dari 0 menjadi {n} poin sejak {t}, dalam {k} kejadian.', {
+            n: fmtNumber(final.total),
+            t: fmtDate(new Date(first.t).toISOString()),
+            k: events.length,
+          })}
         </desc>
         {ticks.map((t) => (
           <g key={t}>
@@ -82,7 +88,7 @@ export function PointsChart({ events }: { events: PointEvent[] }) {
         <path className="ps2-line" d={d} pathLength={1} />
         {steps.map((s) => (
           <circle key={s.t} className="ps2-dot" cx={x(s.t)} cy={y(s.total)} r={3.5}>
-            <title>{`${fmtDate(new Date(s.t).toISOString())}: ${fmtNumber(s.total)} poin`}</title>
+            <title>{`${fmtDate(new Date(s.t).toISOString())}: ${tr('{n} poin', { n: fmtNumber(s.total) })}`}</title>
           </circle>
         ))}
         <text x={M.left} y={H - 8} textAnchor="start">
@@ -94,7 +100,7 @@ export function PointsChart({ events }: { events: PointEvent[] }) {
           </text>
         )}
         <text x={width - M.right} y={H - 8} textAnchor="end">
-          Hari ini
+          {tr('Hari ini')}
         </text>
       </svg>
       <DataTable

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/lib/i18n/provider';
 import type { Lang } from '@/lib/i18n/dict';
 import { Flag } from './Icon';
+import { useTr } from '@/lib/i18n/pp';
 
 const NAMA: Record<Lang, string> = { id: 'Bahasa Indonesia', en: 'English', zh: '中文' };
 const PENDEK: Record<Lang, string> = { id: 'Indonesia', en: 'English', zh: '中文' };
@@ -11,6 +12,7 @@ const PENDEK: Record<Lang, string> = { id: 'Indonesia', en: 'English', zh: '中�
 /** Pemilih bahasa berbentuk tombol pil dengan daftar kaca, seperti situs lama. */
 export function LangSwitcher() {
   const { lang, setLang } = useLang();
+  const tr = useTr();
   const [buka, setBuka] = useState(false);
   const akar = useRef<HTMLDivElement>(null);
 
@@ -35,7 +37,7 @@ export function LangSwitcher() {
       <button
         type="button"
         className="lang-btn"
-        aria-label="Ganti bahasa"
+        aria-label={tr('Ganti bahasa')}
         aria-haspopup="listbox"
         aria-expanded={buka}
         onClick={() => setBuka((b) => !b)}

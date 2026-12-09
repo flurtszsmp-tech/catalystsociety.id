@@ -1,12 +1,14 @@
 import { fmtNumber } from '@/components/passport/sections/common';
 import { reasonLabel } from '@/components/passport/sections/labels';
 import type { PointEvent } from '@/lib/types';
+import { useTr } from '@/lib/i18n/pp';
 
 /**
  * Jumlah poin per alasan sebagai bilah mendatar. Angkanya ditulis di
  * samping bilah, jadi bilah sendiri disembunyikan dari pembaca layar.
  */
 export function ReasonBars({ events }: { events: PointEvent[] }) {
+  const tr = useTr();
   const sums = new Map<string, number>();
   for (const e of events) {
     // Dikelompokkan menurut label, jadi alasan yang belum dikenal menyatu di "Aktivitas lainnya".
@@ -22,7 +24,7 @@ export function ReasonBars({ events }: { events: PointEvent[] }) {
       {rows.map(([label, v]) => (
         <li key={label}>
           <span>{label}</span>
-          <b>{fmtNumber(v)} poin</b>
+          <b>{tr('{n} poin', { n: fmtNumber(v) })}</b>
           <div className="ps2-bar" aria-hidden>
             <span style={{ width: `${Math.max(2, (Math.abs(v) / max) * 100)}%` }} />
           </div>

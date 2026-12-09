@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { useTr } from '@/lib/i18n/pp';
 import type { Profile } from '@/lib/types';
 import { Avatar } from '../cards/Avatar';
 import { StageSeal } from '../cards/StageSeal';
@@ -18,13 +19,14 @@ interface Props {
 export function Topbar({ profile, demo, menuOpen, onMenu }: Props) {
   const router = useRouter();
   const [q, setQ] = useState('');
+  const tr = useTr();
 
   return (
     <header className="pass-top">
       <button
         type="button"
         className="pass-burger"
-        aria-label="Buka menu"
+        aria-label={tr('Buka menu')}
         aria-controls="pass-side"
         aria-expanded={menuOpen}
         onClick={onMenu}
@@ -47,28 +49,28 @@ export function Topbar({ profile, demo, menuOpen, onMenu }: Props) {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search people, skills, communities, or projects…"
-          aria-label="Cari orang"
+          placeholder={tr('Cari orang, keahlian, komunitas, atau proyek…')}
+          aria-label={tr('Cari orang')}
           maxLength={60}
         />
       </form>
 
       <div className="pass-top-right">
         {demo && (
-          <span className="pass-demo" title="Supabase belum dikonfigurasi. Data disimpan di browser ini saja.">
-            Mode demo
+          <span className="pass-demo" title={tr('Supabase belum dikonfigurasi. Data disimpan di browser ini saja.')}>
+            {tr('Mode demo')}
           </span>
         )}
         {/* Belum ada sumber notifikasi dan pesan; tombolnya ada tanpa angka palsu. */}
-        <button type="button" className="pass-icobtn" aria-label="Notifikasi (belum ada)" disabled>
+        <button type="button" className="pass-icobtn" aria-label={tr('Notifikasi (belum ada)')} disabled>
           <Icon name="bell" />
         </button>
-        <button type="button" className="pass-icobtn" aria-label="Pesan (segera hadir)" disabled>
+        <button type="button" className="pass-icobtn" aria-label={tr('Pesan (segera hadir)')} disabled>
           <Icon name="chat" />
         </button>
         <span className="pass-sep" aria-hidden />
         {profile && (
-          <Link href="/passport/profile" className="pass-me" aria-label={`Profil ${profile.fullName}`}>
+          <Link href="/passport/profile" className="pass-me" aria-label={tr('Profil {nama}', { nama: profile.fullName })}>
             <span className="pass-me-ava">
               <Avatar person={profile} size={72} />
               <StageSeal stage={profile.journeyStage} className="pass-me-seal" />

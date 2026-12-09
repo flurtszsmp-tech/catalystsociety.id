@@ -1,12 +1,14 @@
 'use client';
 
 /* ===========================================================
-   Kait bersama halaman Profil, Skills & Roles, dan Settings.
+   Kait bersama halaman Profil, Keahlian & Peran, dan Settings.
    =========================================================== */
 import { useCallback, useEffect, useRef } from 'react';
 import { usePassport } from '@/components/passport/PassportProvider';
 import { useToast } from '@/components/ui/Toast';
 import type { Profile } from '@/lib/types';
+import { bahasaAktif } from '@/lib/i18n/aktif';
+import { terjemah, useTr } from '@/lib/i18n/pp';
 
 /** Pesan galat yang siap tampil. RepoError sudah berbahasa Indonesia. */
 export function errorText(e: unknown, fallback: string): string {
@@ -28,6 +30,7 @@ export function isProfileComplete(
 export function useCompletionReward() {
   const { repo, setProfile } = usePassport();
   const toast = useToast();
+  const tr = useTr();
   return useCallback(
     async (before: Profile, after: Profile): Promise<number> => {
       if (isProfileComplete(before) || !isProfileComplete(after)) return 0;
@@ -38,13 +41,13 @@ export function useCompletionReward() {
         if (!fresh) return 0;
         setProfile(fresh);
         const naik = fresh.cataPoints - before.cataPoints;
-        if (naik > 0) toast(`Profil lengkap. +${naik} CATA points`, 'ok');
+        if (naik > 0) toast(tr('Profil lengkap. +{n} poin CATA', { n: naik }), 'ok');
         return Math.max(0, naik);
       } catch {
         return 0;
       }
     },
-    [repo, setProfile, toast],
+    [repo, setProfile, toast, tr],
   );
 }
 
@@ -57,7 +60,7 @@ export function useCompletionReward() {
 export function useUnsavedGuard(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;
-    const pesan = 'Perubahan belum disimpan. Tinggalkan halaman ini?';
+    const pesan = terjemah(bahasaAktif(), 'Perubahan belum disimpan. Tinggalkan halaman ini?');
 
     function sebelumTutup(e: BeforeUnloadEvent) {
       e.preventDefault();

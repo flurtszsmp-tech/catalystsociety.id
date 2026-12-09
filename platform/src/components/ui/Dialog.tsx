@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useTr } from '@/lib/i18n/pp';
 import { Icon } from './Icon';
 
 interface ModalProps {
@@ -35,6 +36,7 @@ export function Modal({ open, onClose, title, children, width = 520, dismissible
   const tekanDiLatar = useRef(false);
   // Id unik per dialog, supaya dua modal di satu halaman tidak berbagi judul.
   const titleId = useId();
+  const tr = useTr();
 
   useEffect(() => {
     const d = ref.current;
@@ -71,8 +73,8 @@ export function Modal({ open, onClose, title, children, width = 520, dismissible
     >
       <div className="ui-modal-in">
         <header className="ui-modal-head">
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" className="ui-icon-btn" aria-label="Tutup" onClick={tutup} disabled={!dismissible}>
+          <h2 id={titleId}>{tr(title)}</h2>
+          <button type="button" className="ui-icon-btn" aria-label={tr('Tutup')} onClick={tutup} disabled={!dismissible}>
             <Icon name="close" />
           </button>
         </header>
@@ -107,14 +109,15 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmProps) {
+  const tr = useTr();
   return (
     <Modal open={open} onClose={onCancel} title={title} width={440} dismissible={!busy}>
-      <div className="ui-confirm-msg">{message}</div>
+      <div className="ui-confirm-msg">{typeof message === 'string' ? tr(message) : message}</div>
       <div className="ui-actions">
         {/* Untuk tindakan berbahaya fokus awal jatuh ke Batal, supaya
             Enter yang tidak disengaja tidak langsung menghapus. */}
         <button type="button" className="ui-btn ui-btn-ghost" onClick={onCancel} disabled={busy} data-autofocus={danger || undefined}>
-          Batal
+          {tr('Batal')}
         </button>
         <button
           type="button"
@@ -123,7 +126,7 @@ export function ConfirmDialog({
           disabled={busy || confirmDisabled}
           data-autofocus={!danger || undefined}
         >
-          {busy ? 'Memproses…' : confirmLabel}
+          {busy ? tr('Memproses…') : tr(confirmLabel)}
         </button>
       </div>
     </Modal>

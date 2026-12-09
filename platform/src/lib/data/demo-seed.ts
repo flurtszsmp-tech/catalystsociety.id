@@ -30,7 +30,7 @@ export const BADGE_CATALOG: Badge[] = [
   { code: 'first_community', name: 'First Community', description: 'Bergabung ke komunitas pertama', icon: 'users' },
   { code: 'community_explorer', name: 'Community Explorer', description: 'Bergabung ke lima komunitas', icon: 'search' },
   { code: 'ecosystem_native', name: 'Ecosystem Native', description: 'Aktif di tiga channel industri', icon: 'globe' },
-  { code: 'first_project', name: 'First Project', description: 'Menambahkan projek pertama', icon: 'rocket' },
+  { code: 'first_project', name: 'First Project', description: 'Menambahkan proyek pertama', icon: 'rocket' },
   { code: 'certified', name: 'Certified', description: 'Memiliki sertifikat terverifikasi', icon: 'badge' },
   { code: 'builder', name: 'Builder', description: 'Mencapai tahap Builder pada Journey', icon: 'cube' },
   { code: 'founder', name: 'Founder', description: 'Pemilik bisnis yang diverifikasi tim Catalyst', icon: 'crown' },

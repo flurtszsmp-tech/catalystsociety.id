@@ -81,7 +81,7 @@ const KIND_ICON: Record<string, string> = {
   daftar: 'user-plus',
   journey: 'journey',
   poin: 'bolt',
-  projek: 'cube',
+  proyek: 'cube',
   sertifikat: 'award',
   komunitas: 'users',
   koneksi: 'network',
@@ -92,7 +92,7 @@ const KIND_LABEL: Record<string, string> = {
   daftar: 'Pendaftaran',
   journey: 'Journey',
   poin: 'Poin',
-  projek: 'Projek',
+  proyek: 'Proyek',
   sertifikat: 'Sertifikat',
   komunitas: 'Komunitas',
   koneksi: 'Koneksi',
@@ -1308,7 +1308,7 @@ function UserDetail({ id, account, onClose }: { id: string; account: AdminAccoun
                   ? d.bundle.communities.map((s) => <span key={s}>{findCommunity(s)?.name ?? s}</span>)
                   : '—'}
               </p>
-              <h3>Projek ({d.bundle.projects.length})</h3>
+              <h3>Proyek ({d.bundle.projects.length})</h3>
               <ul className="adm-plain">
                 {d.bundle.projects.map((x) => (
                   <li key={x.id}>

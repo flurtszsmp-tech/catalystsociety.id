@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTr } from '@/lib/i18n/pp';
 import { Icon } from './Icon';
 
 const KUNCI = 'catalyst-theme';
@@ -19,6 +20,7 @@ const KUNCI = 'catalyst-theme';
  */
 export function ThemeToggle({ className = 'theme-toggle' }: { className?: string }) {
   const [gelap, setGelap] = useState(false);
+  const tr = useTr();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -66,7 +68,7 @@ export function ThemeToggle({ className = 'theme-toggle' }: { className?: string
   }
 
   return (
-    <button type="button" className={className} onClick={klik} aria-label="Ganti tema gelap/terang" aria-pressed={gelap}>
+    <button type="button" className={className} onClick={klik} aria-label={tr('Ganti tema gelap atau terang')} aria-pressed={gelap}>
       <Icon name="moon" className="moon" />
       <Icon name="sun" className="sun" />
     </button>

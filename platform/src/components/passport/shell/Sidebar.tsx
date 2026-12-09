@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { BrandMark, Icon } from '@/components/ui/Icon';
+import { tk, useTr } from '@/lib/i18n/pp';
 
 interface Item {
   href: string;
@@ -18,19 +19,19 @@ interface Item {
  * sidebar ini milik profil, bukan peta ekosistem.
  */
 const UTAMA: Item[] = [
-  { href: '/passport', label: 'Home', icon: 'home' },
-  { href: '/passport/profile', label: 'Profile', icon: 'user' },
-  { href: '/passport/skills', label: 'Skills & Roles', icon: 'skills' },
+  { href: '/passport', label: tk('Beranda'), icon: 'home' },
+  { href: '/passport/profile', label: tk('Profil'), icon: 'user' },
+  { href: '/passport/skills', label: tk('Keahlian & Peran'), icon: 'skills' },
 ];
 const SHOWCASE: Item[] = [
-  { href: '/passport/communities', label: 'Communities', icon: 'users' },
-  { href: '/passport/projects', label: 'Projects', icon: 'cube' },
-  { href: '/passport/certificates', label: 'Certificates', icon: 'award' },
+  { href: '/passport/communities', label: tk('Komunitas'), icon: 'users' },
+  { href: '/passport/projects', label: tk('Proyek'), icon: 'cube' },
+  { href: '/passport/certificates', label: tk('Sertifikat'), icon: 'award' },
 ];
 const GROWTH: Item[] = [
-  { href: '/passport/journey', label: 'Journey', icon: 'journey' },
-  { href: '/passport/connections', label: 'Connections', icon: 'network' },
-  { href: '/passport/analytics', label: 'Analytics', icon: 'chart' },
+  { href: '/passport/journey', label: tk('Journey'), icon: 'journey' },
+  { href: '/passport/connections', label: tk('Koneksi'), icon: 'network' },
+  { href: '/passport/analytics', label: tk('Analitik'), icon: 'chart' },
 ];
 
 function aktif(path: string, href: string): boolean {
@@ -48,6 +49,7 @@ interface Props {
 
 export const Sidebar = forwardRef<HTMLElement, Props>(function Sidebar({ open, onNavigate, onFeedback }, ref) {
   const path = usePathname() ?? '/passport';
+  const tr = useTr();
   const navRef = useRef<HTMLElement>(null);
   const pilRef = useRef<HTMLSpanElement>(null);
   const sorot = useRef<HTMLElement | null>(null);
@@ -101,7 +103,7 @@ export const Sidebar = forwardRef<HTMLElement, Props>(function Sidebar({ open, o
           <li key={it.href}>
             <Link href={it.href} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined} onClick={onNavigate}>
               <Icon name={it.icon} />
-              <span className="lbl">{it.label}</span>
+              <span className="lbl">{tr(it.label)}</span>
             </Link>
           </li>
         );
@@ -110,8 +112,8 @@ export const Sidebar = forwardRef<HTMLElement, Props>(function Sidebar({ open, o
   );
 
   return (
-    <aside className={`pass-side${open ? ' open' : ''}`} id="pass-side" ref={ref} aria-label="Menu Passport" tabIndex={-1}>
-      <Link href="/passport" className="pass-brand-pill" onClick={onNavigate} aria-label="Catalyst Passport, Home">
+    <aside className={`pass-side${open ? ' open' : ''}`} id="pass-side" ref={ref} aria-label={tr('Menu Passport')} tabIndex={-1}>
+      <Link href="/passport" className="pass-brand-pill" onClick={onNavigate} aria-label={tr('Catalyst Passport, Beranda')}>
         <BrandMark />
         <span className="word" translate="no">
           <b>CATALYST</b>
@@ -124,13 +126,13 @@ export const Sidebar = forwardRef<HTMLElement, Props>(function Sidebar({ open, o
         <div className="pass-panel">
           {daftar(UTAMA)}
           <div className="pass-grp" id="grp-showcase">
-            Showcase
+            {tr('Etalase')}
           </div>
           {daftar(SHOWCASE)}
         </div>
 
         <div className="pass-panel">
-          <div className="pass-grp">Growth</div>
+          <div className="pass-grp">{tr('Pertumbuhan')}</div>
           {daftar(GROWTH)}
         </div>
 
@@ -145,13 +147,13 @@ export const Sidebar = forwardRef<HTMLElement, Props>(function Sidebar({ open, o
                 onClick={onNavigate}
               >
                 <Icon name="settings" />
-                <span className="lbl">Settings</span>
+                <span className="lbl">{tr('Pengaturan')}</span>
               </Link>
             </li>
             <li>
               <button type="button" onClick={onFeedback}>
                 <Icon name="chat" />
-                <span className="lbl">Feedback</span>
+                <span className="lbl">{tr('Masukan')}</span>
               </button>
             </li>
             <li>
@@ -160,7 +162,7 @@ export const Sidebar = forwardRef<HTMLElement, Props>(function Sidebar({ open, o
                   biasa, bukan Link, karena beranda berada di luar aplikasi Next. */}
               <a href="/" onClick={onNavigate}>
                 <Icon name="back" />
-                <span className="lbl">Back</span>
+                <span className="lbl">{tr('Kembali')}</span>
               </a>
             </li>
           </ul>

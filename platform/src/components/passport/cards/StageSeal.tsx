@@ -1,6 +1,7 @@
 import { Icon } from '@/components/ui/Icon';
 import { STAGE_RULES } from '@/lib/repo/journey-rules';
 import type { Stage } from '@/lib/types';
+import { useTr } from '@/lib/i18n/pp';
 
 interface Props {
   stage: Stage;
@@ -18,12 +19,13 @@ interface Props {
  */
 export function StageSeal({ stage, size, className = '', label = true }: Props) {
   const nama = STAGE_RULES[stage]?.name ?? stage;
+  const tr = useTr();
   return (
     <span
       className={`stg-seal stg-${stage} ${className}`}
       style={size ? { width: size, height: size } : undefined}
       role={label ? 'img' : undefined}
-      aria-label={label ? `Tahap Journey: ${nama}` : undefined}
+      aria-label={label ? tr('Tahap Journey: {nama}', { nama }) : undefined}
       aria-hidden={label ? undefined : true}
       title={label ? nama : undefined}
     >
