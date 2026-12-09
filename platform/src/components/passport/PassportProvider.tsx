@@ -14,6 +14,7 @@ import { bahasaAktif } from '@/lib/i18n/aktif';
 import { terjemah } from '@/lib/i18n/pp';
 import { useToast } from '@/components/ui/Toast';
 import { getRepo, type PassportRepo } from '@/lib/repo';
+import { sambutSekali } from '@/lib/sambut';
 import type { Profile, SessionUser } from '@/lib/types';
 
 interface PassportCtx {
@@ -55,6 +56,7 @@ export function PassportProvider({ children }: { children: ReactNode }) {
         return;
       }
       setProfile(await repo.getMyProfile());
+      if (!sudahMuat.current && repo.mode === 'supabase') void sambutSekali(bahasaAktif());
       sudahMuat.current = true;
     } catch (e) {
       const pesan = e instanceof Error ? e.message : 'Gagal memuat Passport.';

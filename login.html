@@ -653,7 +653,7 @@ setTimeout(function(){
         var res = await CATALYST.db.auth.signUp({
           email: email,
           password: sandi,
-          options: { data: { full_name: nama } }
+          options: { data: { full_name: nama, bahasa: (function(){ try { return localStorage.getItem('catalyst-lang') || 'id'; } catch(e){ return 'id'; } })() } }
         });
         if(res.error) throw res.error;
 
