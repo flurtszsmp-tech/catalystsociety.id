@@ -67,7 +67,7 @@ export interface KomunitasCms {
   diubah?: string;
 }
 
-/** Pengajuan dari formulir publik /gabung-mitra/ (tabel cms_pengajuan, migrasi 0008). */
+/** Pengajuan dari formulir publik /gabungmitra/ (tabel cms_pengajuan, migrasi 0008). */
 export type StatusPengajuan = 'baru' | 'disetujui' | 'ditolak';
 export interface PengajuanMitra {
   id: string;

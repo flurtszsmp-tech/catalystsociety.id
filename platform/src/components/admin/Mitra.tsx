@@ -1,7 +1,7 @@
 'use client';
 
 /* ===========================================================
-   Pengajuan Community Partner dari formulir publik /gabung-mitra/.
+   Pengajuan Community Partner dari formulir publik /gabungmitra/.
    Admin membaca, mengunduh kontrak terisi (lib/kontrak.ts), lalu
    menyetujui (jadi kartu komunitas di website) atau menolak.
    Tanda tangan Catalyst disimpan privat dan hanya masuk ke kontrak
@@ -28,7 +28,7 @@ import {
 import { safeHref } from '@/lib/url';
 import { FormKomunitas, Gagal, Laci, Muat, waktuLalu } from './Cms';
 
-export const ALAMAT_FORM = 'catalystsociety.id/gabung-mitra';
+export const ALAMAT_FORM = 'catalystsociety.id/gabungmitra';
 
 const STATUS: Record<StatusPengajuan, { label: string; warna: string }> = {
   baru: { label: 'Baru', warna: ' kuning' },

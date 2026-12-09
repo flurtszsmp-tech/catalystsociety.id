@@ -15,7 +15,7 @@ UTAMA = 'https://catalystsociety.id'
 
 s = io.open(os.path.join(AKAR, 'sites', 'passport', 'index.html'), encoding='utf-8').read()
 s = re.sub(r'(href|src)="/(?!/)', r'\1="' + UTAMA + '/', s)
-s = s.replace('<meta property="og:url" content="https://catalystsociety.id/catalyst-passport/">',
+s = s.replace('<meta property="og:url" content="https://catalystsociety.id/catalystpassport/">',
               '<meta property="og:url" content="https://passport.catalystsociety.id/">')
 s = s.replace('<link rel="icon"', '<link rel="canonical" href="https://passport.catalystsociety.id/">\n<link rel="icon"', 1)
 

@@ -3,7 +3,7 @@
 /* ===========================================================
    Dashboard admin Catalyst.
 
-   Admin CMS (catalystsociety.id/admin-cms/): isi website (komunitas, teks
+   Admin CMS (catalystsociety.id/admincms/): isi website (komunitas, teks
    landing) dan data Passport dalam satu aplikasi.
    Hanya untuk akun info@catalystsociety.id. Halaman ini sekadar tampilan:
    setiap baris yang terbaca dan setiap pemeriksaan diputuskan database
@@ -179,7 +179,7 @@ export function AdminApp() {
   useEffect(() => {
     (async () => {
       // Admin hanya terbuka tepat sesudah masuk. Muat ulang, tab baru, atau browser
-      // yang dibuka lagi kembali ke /login-cms/ (kotak masuk terisi otomatis di perangkat ini).
+      // yang dibuka lagi kembali ke /logincms/ (kotak masuk terisi otomatis di perangkat ini).
       let boleh = ambilTiket();
       if (!boleh) {
         // masuk lewat Google atau halaman masuk utama: waktu masuk yang baru membuka admin sekali
@@ -188,13 +188,13 @@ export function AdminApp() {
       }
       if (!boleh) {
         setAkses('tamu');
-        location.replace('/login-cms/');
+        location.replace('/logincms/');
         return;
       }
       const user = await repo.getSessionUser().catch(() => null);
       if (!user) {
         setAkses('tamu');
-        location.replace('/login-cms/');
+        location.replace('/logincms/');
         return;
       }
       setEmail(user.email);
@@ -220,7 +220,7 @@ export function AdminApp() {
     const periksa = () => {
       if (pergi || Date.now() - terakhir < DIAM_MAKS) return;
       pergi = true; // cukup sekali; panggilan kedua membatalkan perpindahan yang pertama
-      location.replace('/login-cms/?keluar=diam');
+      location.replace('/logincms/?keluar=diam');
     };
     const saatTampil = () => {
       if (document.visibilityState === 'visible') periksa();
@@ -241,7 +241,7 @@ export function AdminApp() {
 
   async function keluar() {
     await repo.signOut().catch(() => {});
-    location.href = '/login-cms/';
+    location.href = '/logincms/';
   }
 
   if (akses !== 'ok') {
@@ -366,7 +366,7 @@ export function AdminApp() {
                 Tambah komunitas
               </button>
             )}
-            <a className="acms-tombol" href={tab === 'komunitas' ? '/#community' : tab === 'mitra' ? '/gabung-mitra/' : '/'} target="_blank" rel="noopener noreferrer">
+            <a className="acms-tombol" href={tab === 'komunitas' ? '/#community' : tab === 'mitra' ? '/gabungmitra/' : '/'} target="_blank" rel="noopener noreferrer">
               <Icon name="globe" />
               <span className="acms-hp-sembunyi">{tab === 'mitra' ? 'Buka formulir' : 'Lihat website'}</span>
             </a>

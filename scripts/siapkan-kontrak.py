@@ -42,7 +42,7 @@ if len(sys.argv) > 4:
 p3.add_redact_annot(rect + (-.5, -.5, .5, .5), fill=False)
 p3.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE, text=pymupdf.PDF_REDACT_TEXT_NONE)
 # tautan baru ke formulir Catalyst (teks dan QR digambar generator di admin: platform/src/lib/kontrak.ts)
-FORM = "https://catalystsociety.id/gabung-mitra/"
+FORM = "https://catalystsociety.id/gabungmitra/"
 for r in (pymupdf.Rect(50, 362, 220, 378), qr): p3.insert_link({"kind": pymupdf.LINK_URI, "from": r, "uri": FORM})
 d.set_metadata({"title": "Catalyst Community Partnership 2027", "author": "Catalyst Society"})
 d.save(hasil, garbage=3, deflate=True)

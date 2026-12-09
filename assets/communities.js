@@ -2,7 +2,7 @@
    Direktori Komunitas Kolaborasi Catalyst Society.
 
    DATA KOMUNITAS TIDAK ADA DI SINI. Komunitas diubah dari Admin CMS
-   (catalystsociety.id/admin-cms/); assets/cms.js memanggil
+   (catalystsociety.id/admincms/); assets/cms.js memanggil
    window.CATALYST_PASANG_KOMUNITAS saat datanya tiba. komunitas/daftar.js
    hanya cadangan kalau Supabase tidak bisa dihubungi.
    Berkas ini hanya menggambar kartu, pita logo, saringan, dan halaman detail.

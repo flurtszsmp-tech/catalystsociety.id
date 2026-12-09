@@ -1,5 +1,5 @@
 /* ===========================================================
-   Isi landing dari Admin CMS (catalystsociety.id/admin-cms/).
+   Isi landing dari Admin CMS (catalystsociety.id/admincms/).
 
    Sumber: tabel cms_komunitas dan cms_teks di Supabase.
    1. Hasil terakhir yang tersimpan di browser dipakai langsung, jadi

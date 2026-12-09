@@ -1,8 +1,8 @@
 'use client';
 
 /* ===========================================================
-   Halaman masuk Admin CMS (catalystsociety.id/login-cms/).
-   Hanya akun admin (public.is_staff) yang diteruskan ke /admin-cms/.
+   Halaman masuk Admin CMS (catalystsociety.id/logincms/).
+   Hanya akun admin (public.is_staff) yang diteruskan ke /admincms/.
    Akun lain langsung dikeluarkan lagi dengan pesan yang jelas.
    =========================================================== */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -56,7 +56,7 @@ export function LoginCms() {
     const sb = getBrowserSupabase();
     if (!sb) {
       tandaiMasuk();
-      location.href = '/admin-cms/';
+      location.href = '/admincms/';
       return;
     }
     // dibaca dari formulir, bukan state, supaya isian otomatis browser ikut terbaca
@@ -73,7 +73,7 @@ export function LoginCms() {
       if (await repo.isStaff()) {
         tandaiMasuk(em);
         await simpanSandi(em, sandi);
-        location.replace('/admin-cms/');
+        location.replace('/admincms/');
         return;
       }
       await sb.auth.signOut();
@@ -89,8 +89,8 @@ export function LoginCms() {
     if (!sb) return;
     setSibuk('google');
     setPesan(null);
-    // Halaman masuk utama menyelesaikan login Google lalu kembali ke /admin-cms/ (login yang baru saja terjadi dianggap sah).
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/login.html?mode=masuk-link&next=/admin-cms/` } });
+    // Halaman masuk utama menyelesaikan login Google lalu kembali ke /admincms/ (login yang baru saja terjadi dianggap sah).
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/login.html?mode=masuk-link&next=/admincms/` } });
     if (error) {
       setPesan(terjemah(error));
       setSibuk(null);

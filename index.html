@@ -1496,7 +1496,7 @@
     <div class="nav-dd">
       <a href="#programs" class="nav-dd-t" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.program">Program</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
       <div class="dd-panel" role="menu">
-        <a href="/catalyst-passport/" role="menuitem"><span class="dd-ic"><svg viewBox="0 0 24 24"><use href="#i-passport"/></svg></span><span class="dd-tx"><b translate="no">Catalyst Passport</b><span data-i18n="p1.d"></span></span><span class="dd-no">01</span></a>
+        <a href="/catalystpassport/" role="menuitem"><span class="dd-ic"><svg viewBox="0 0 24 24"><use href="#i-passport"/></svg></span><span class="dd-tx"><b translate="no">Catalyst Passport</b><span data-i18n="p1.d"></span></span><span class="dd-no">01</span></a>
         <a href="#prog-2" role="menuitem"><span class="dd-ic"><svg viewBox="0 0 24 24"><use href="#i-search"/></svg></span><span class="dd-tx"><b translate="no">Catalyst Finder</b><span data-i18n="p2.d"></span></span><span class="dd-no">02</span></a>
         <a href="#prog-3" role="menuitem"><span class="dd-ic"><svg viewBox="0 0 24 24"><use href="#i-cap"/></svg></span><span class="dd-tx"><b translate="no">Catalyst Academy</b><span data-i18n="p3.d"></span></span><span class="dd-no">03</span></a>
         <a href="#prog-4" role="menuitem"><span class="dd-ic"><svg viewBox="0 0 24 24"><use href="#i-flask"/></svg></span><span class="dd-tx"><b translate="no">Catalyst Labs</b><span data-i18n="p4.d"></span></span><span class="dd-no">04</span></a>
@@ -2296,7 +2296,7 @@
 
       <div class="ft-col">
         <b class="ft-h" data-i18n="foot.prog">Program</b>
-        <a href="/catalyst-passport/" translate="no">Catalyst Passport</a>
+        <a href="/catalystpassport/" translate="no">Catalyst Passport</a>
         <a href="#prog-2" translate="no">Catalyst Finder</a>
         <a href="#prog-3" translate="no">Catalyst Academy</a>
         <a href="#prog-4" translate="no">Catalyst Labs</a>
@@ -2847,7 +2847,7 @@ addEventListener('DOMContentLoaded', function(){
     var m = sesi.user.user_metadata || {};
     var email = (sesi.user.email || '').toLowerCase();
     // Akun admin tidak punya Passport; tombolnya membuka dashboard admin.
-    if(email === 'info@catalystsociety.id'){ tampil('Admin', '', '/admin-cms/'); return; }
+    if(email === 'info@catalystsociety.id'){ tampil('Admin', '', '/admincms/'); return; }
     tampil(m.full_name || m.name || email.split('@')[0] || 'Passport', m.avatar_url || m.picture || '', '/passport/');
     // Nama dan foto terbaru ada di profil Passport, termasuk foto yang diunggah sendiri.
     CATALYST.db.from('profiles').select('full_name, avatar_path, avatar_url, catalyst_id, journey_stage, slug').eq('id', sesi.user.id).maybeSingle()
@@ -2871,7 +2871,7 @@ addEventListener('DOMContentLoaded', function(){
     ['founder', 'Founder', 'Bisnis bervaluasi di atas Rp100 juta']
   ];
   function tampil(nama, foto, tujuan, prof){
-    var admin = tujuan === '/admin-cms/';
+    var admin = tujuan === '/admincms/';
     document.querySelectorAll('.akun-wrap').forEach(function(w){ w.classList.toggle('admin', admin); });
     document.querySelectorAll('.akun-utama').forEach(function(a){ a.href = tujuan; a.textContent = admin ? 'Dashboard admin' : 'Buka Passport'; });
     document.querySelectorAll('.akun-nama-full').forEach(function(e){ e.textContent = nama; });

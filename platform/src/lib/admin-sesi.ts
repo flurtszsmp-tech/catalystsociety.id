@@ -3,7 +3,7 @@
 /* ===========================================================
    Kunci Admin CMS.
 
-   Admin hanya terbuka sesaat setelah masuk di /login-cms/. Muat ulang,
+   Admin hanya terbuka sesaat setelah masuk di /logincms/. Muat ulang,
    tab baru, atau browser yang dibuka lagi selalu kembali ke halaman masuk.
    Caranya: halaman masuk menitipkan tiket sekali pakai (sessionStorage)
    yang langsung dihapus begitu admin terbuka.

@@ -15,7 +15,7 @@ import qrcode from 'qrcode-generator';
 import type { PDFFont, PDFPage } from 'pdf-lib';
 import type { PengajuanMitra } from '@/lib/cms';
 
-export const FORM_MITRA = 'https://catalystsociety.id/gabung-mitra/';
+export const FORM_MITRA = 'https://catalystsociety.id/gabungmitra/';
 
 async function ambil(url: string, galat = 'Template kontrak tidak ditemukan. Muat ulang halaman lalu coba lagi.') {
   const r = await fetch(url).catch(() => null);
@@ -85,7 +85,7 @@ export async function buatKontrak(
   }
 
   // halaman 3: tautan dan QR formulir Catalyst (tautan yang bisa diklik sudah ada di template)
-  hal3.drawText('catalystsociety.id/gabung-mitra', { x: 50, y: tinggi - 373, size: 10, font, color: warna(0x101114) });
+  hal3.drawText('catalystsociety.id/gabungmitra', { x: 50, y: tinggi - 373, size: 10, font, color: warna(0x101114) });
   const q = qrcode(0, 'M');
   q.addData(FORM_MITRA);
   q.make();

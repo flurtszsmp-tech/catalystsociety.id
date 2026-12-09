@@ -119,7 +119,7 @@ export function PassportShell({ children }: { children: ReactNode }) {
       <div className="ui-empty pass-state" role="status">
         <b>{tr('Ini akun admin Catalyst')}</b>
         <p>{tr('Akun admin tidak memiliki Catalyst Passport. Buka dashboard admin untuk memantau anggota.')}</p>
-        <a className="ui-btn ui-btn-primary" href="/admin-cms/">
+        <a className="ui-btn ui-btn-primary" href="/admincms/">
           {tr('Buka dashboard admin')}
         </a>
       </div>

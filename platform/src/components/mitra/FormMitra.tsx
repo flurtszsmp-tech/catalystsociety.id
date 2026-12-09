@@ -1,7 +1,7 @@
 'use client';
 
 /* ===========================================================
-   Formulir publik Community Partner: catalystsociety.id/gabung-mitra/
+   Formulir publik Community Partner: catalystsociety.id/gabungmitra/
 
    Siapa pun boleh mengirim. Isian masuk ke tabel cms_pengajuan
    (migrasi 0008), logo dan foto ke bucket cms folder pengajuan/.

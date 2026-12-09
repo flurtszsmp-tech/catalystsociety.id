@@ -1,7 +1,7 @@
 User-agent: *
-Disallow: /admin-cms/
+Disallow: /admincms/
 Disallow: /admin/
-Disallow: /login-cms/
+Disallow: /logincms/
 Disallow: /passport/
 
 Sitemap: https://catalystsociety.id/sitemap.xml

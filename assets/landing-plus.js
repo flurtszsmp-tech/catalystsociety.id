@@ -299,7 +299,7 @@
         dlg.querySelector('.pgd-isi').textContent = t('pd.' + p + '.isi');
         dlg.querySelector('.pgd-akses dd').textContent = t('pd.' + p + '.akses');
         dlg.querySelector('.pgd-list').innerHTML = [1, 2, 3].map(function (n) { return '<li>' + esc(t('pd.' + p + '.' + n)) + '</li>'; }).join('');
-        cta.href = p === 'passport' ? '/catalyst-passport/' : '/login?mode=daftar';
+        cta.href = p === 'passport' ? '/catalystpassport/' : '/login?mode=daftar';
         cta.querySelector('span').textContent = t(p === 'passport' ? 'pd.passport.cta' : 'pd.mulai');
       };
       kartu.forEach(function (k) {
