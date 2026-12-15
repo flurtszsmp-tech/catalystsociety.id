@@ -494,10 +494,11 @@ html.dark-theme .pass-home .pass-cert .thumb{background:linear-gradient(160deg,#
 .pass-halo .ui-switch.on,html.dark-theme .pass-halo .ui-switch.on{background:var(--h-ink)}
 .pass-halo .ui-switch.on span,html.dark-theme .pass-halo .ui-switch.on span{background:var(--h-balik)}
 .pass-halo .pf-savebar{
-  border-radius:100px;padding:12px 18px;background:var(--h-kaca);border:1px solid var(--h-tepi);box-shadow:var(--h-bayang);
+  border-radius:100px;padding:12px 18px;background:linear-gradient(135deg,#fff,#f1f3f8);border:1px solid var(--h-tepi);box-shadow:var(--h-bayang);
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
 }
 .pass-halo .pf-savebar.is-dirty{border-color:var(--h-ink)}
+html.dark-theme .pass-halo .pf-savebar{background:linear-gradient(135deg,#17181e,#0d0e12)}
 .pass-halo .ui-empty{border-radius:24px;background:var(--h-isi);border-color:var(--h-isi-tepi)}
 
 /* dialog */

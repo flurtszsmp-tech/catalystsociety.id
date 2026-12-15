@@ -1,10 +1,10 @@
 /* Kepala halaman yang sama dengan landing, untuk halaman di luar index.html.
    Salinan aturan nav di index.html; ubah keduanya bersamaan. */
 .nav,.nav-menu{--black:#000;--white:#fff;--d-gray:#333;--ink:#000;--muted:#6a6a6a;--line:rgba(0,0,0,.1);
-  --ease:cubic-bezier(.16,1,.3,1);--display:"Geist","Inter","Helvetica Neue",Arial,sans-serif;font-family:var(--display)}
+  --ease:cubic-bezier(.16,1,.3,1);--display:"DM Sans","Geist","Inter",system-ui,sans-serif;font-family:var(--display)}
 .nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);width:min(1320px,calc(100% - 32px));z-index:120;
   display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 22px;border-radius:22px;
-  background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.88);
+  background:rgba(255,255,255,.82);border:1px solid transparent;
   box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(16,20,40,.05),0 12px 40px -22px rgba(18,20,26,.35)}
 .nav a{text-decoration:none}
 .nav button,.nav-menu button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
@@ -14,10 +14,10 @@
 .nav .lockup .word b{font-weight:400;font-size:15px;letter-spacing:.02em}
 .nav .lockup .word span{font-size:8.5px;letter-spacing:.44em;color:var(--muted);margin-top:3px}
 .nav-links{display:flex;gap:32px}
-.nav-links a{font-size:12.5px;letter-spacing:.04em;color:var(--d-gray);position:relative}
-.nav-links a:hover{color:var(--black)}
+.nav-links a{font-weight:500;font-size:13.5px;letter-spacing:0;color:rgba(10,11,15,.64);position:relative}
+.nav-links a:hover{color:#0a0b0f}
 .nav-right{display:flex;align-items:center;gap:14px}
-.nav .btn,.nav-menu .btn{display:inline-flex;align-items:center;gap:.7em;font-size:13px;padding:11px 20px;border-radius:100px;background:var(--black);color:var(--white)}
+.nav .btn,.nav-menu .btn{display:inline-flex;align-items:center;gap:.7em;font-weight:600;font-size:13.5px;padding:11px 20px;border-radius:100px;background:var(--black);color:var(--white)}
 .burger{display:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line)!important;align-items:center;justify-content:center;flex-direction:column;gap:4px}
 .burger span{width:15px;height:1.5px;background:var(--ink)}
 .nav-menu{position:fixed;inset:0;z-index:110;background:rgba(255,255,255,.97);display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 8vw;
@@ -25,6 +25,7 @@
 .nav-menu.open{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
 .nav-menu a{font-size:clamp(28px,7vw,48px);letter-spacing:-.02em;color:var(--ink);text-decoration:none}
 .nav-menu .btn{align-self:flex-start;margin-top:26px;font-size:14px;color:var(--white)}
+@media (max-height:820px){.nav-menu{justify-content:flex-start;padding-top:108px;padding-bottom:32px;overflow-y:auto}}
 .akun-wrap{position:relative}
 .akun{display:inline-flex;align-items:center;gap:10px;padding:5px 12px 5px 5px;border-radius:100px;
   font-size:12.5px;color:var(--ink);background:rgba(10,10,14,.05);text-align:left;
@@ -93,7 +94,7 @@ html.dark-theme .akun{color:#fff;background:rgba(255,255,255,.08);box-shadow:ins
 html.dark-theme .akun:hover{background:rgba(255,255,255,.14)}
 html.dark-theme .akun-ava{background:#fff;color:#0a0a0e}
 
-@media (max-width:1000px){
+@media (max-width:1040px){
   .nav-links{display:none}
   .nav .nav-right .btn{display:none}
   .burger{display:flex}

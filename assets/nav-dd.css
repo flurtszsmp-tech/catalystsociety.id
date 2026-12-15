@@ -14,9 +14,9 @@ html .nav,html .nav.scrolled,html .nav.di-gelap{backdrop-filter:none!important;-
 
 .dd-panel{position:absolute;left:50%;top:100%;width:min(392px,92vw);margin-top:22px;padding:9px;border-radius:28px;
   background:
-    radial-gradient(130% 60% at 14% 0%,rgba(255,255,255,.7),transparent 58%),
-    radial-gradient(90% 45% at 90% 100%,rgba(255,255,255,.55),transparent 62%),
-    linear-gradient(160deg,rgba(255,255,255,.66),rgba(236,239,248,.52));
+    radial-gradient(130% 60% at 14% 0%,rgba(255,255,255,.8),transparent 58%),
+    radial-gradient(90% 45% at 90% 100%,rgba(255,255,255,.6),transparent 62%),
+    linear-gradient(160deg,rgba(255,255,255,.88),rgba(236,239,248,.8));
   -webkit-backdrop-filter:blur(30px) saturate(2) brightness(1.06);backdrop-filter:blur(30px) saturate(2) brightness(1.06);
   border:1px solid rgba(255,255,255,.9);
   box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(255,255,255,.75),inset 0 0 26px rgba(255,255,255,.45),
@@ -24,7 +24,7 @@ html .nav,html .nav.scrolled,html .nav.di-gelap{backdrop-filter:none!important;-
   opacity:0;visibility:hidden;transform:translate(-50%,-10px) scale(.97);transform-origin:50% 0;pointer-events:none;
   transition:opacity .25s cubic-bezier(.16,1,.3,1),transform .45s cubic-bezier(.16,1,.3,1),visibility 0s linear .45s}
 /* jembatan tak terlihat supaya kursor bisa turun dari tautan ke panel tanpa menutupnya */
-.dd-panel::before{content:"";position:absolute;left:0;right:0;top:-26px;height:26px}
+.dd-panel::before{content:"";position:absolute;left:0;right:0;top:-22px;height:22px}
 .nav-dd:hover .dd-panel,.nav-dd:focus-within .dd-panel,.nav-dd.buka .dd-panel{
   opacity:1;visibility:visible;transform:translate(-50%,0);pointer-events:auto;transition-delay:0s}
 .nav-dd.tutup .dd-panel{opacity:0;visibility:hidden;transform:translate(-50%,-10px) scale(.97);pointer-events:none}
@@ -41,8 +41,8 @@ html .nav,html .nav.scrolled,html .nav.di-gelap{backdrop-filter:none!important;-
 .dd-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .dd-tx{flex:1;min-width:0;display:block}
 .dd-tx b{display:block;font-weight:500;font-size:13.5px;letter-spacing:-.01em;margin-bottom:2px}
-.dd-tx span{display:block;font-size:11.5px;line-height:1.45;color:#4c4f5c;letter-spacing:0}
-.dd-no{flex:none;font-size:10.5px;letter-spacing:.14em;color:#777b8a;font-variant-numeric:tabular-nums}
+.dd-tx span{display:block;font-size:11.5px;line-height:1.45;color:#3d404b;letter-spacing:0}
+.dd-no{flex:none;font-size:10.5px;letter-spacing:.14em;color:#5d6170;font-variant-numeric:tabular-nums}
 .dd-panel a:hover,.dd-panel a:focus-visible{outline:0;border-color:rgba(255,255,255,.95);
   background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.55));
   box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(16,20,40,.06),0 12px 24px -14px rgba(16,20,40,.45)}
@@ -63,9 +63,8 @@ html.dark-theme .dd-panel a:hover .dd-ic,html.dark-theme .dd-panel a:focus-visib
 @media (prefers-reduced-transparency:reduce){.dd-panel{background:#fff}html.dark-theme .dd-panel{background:#14151a}}
 
 /* kartu program yang dituju dari menu */
-.prog .flip{scroll-margin-top:110px}
-.prog .flip:target .flip-front{box-shadow:0 0 0 2px var(--ink),0 24px 50px -24px rgba(0,0,0,.5)}
-html.dark-theme .prog .flip:target .flip-front{box-shadow:0 0 0 2px #fff}
+.pg-card{scroll-margin-top:110px}
+.pg-card:target{outline:2px solid var(--ink);outline-offset:3px}
 
-@media (max-width:1000px){.nav-dd{display:none}}
+@media (max-width:1040px){.nav-dd{display:none}}
 @media (prefers-reduced-motion:reduce){.dd-panel,.nav-dd-t svg{transition-duration:.01s}}

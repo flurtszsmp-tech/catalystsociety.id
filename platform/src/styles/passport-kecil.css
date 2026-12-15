@@ -94,6 +94,12 @@
 .pass-home .pass-prog-lbl{font-size:11.5px}
 .pass-home .pass-prog-bar{height:5px}
 
+/* kartu berwarna: label kecil lebih terang supaya terbaca di semua warna tahap */
+.pass-halo .pass-home .pass-hero:not(.stg-explorer) .pass-hero-cap{color:color-mix(in srgb,var(--stg-lit) 45%,#fff)}
+.pass-halo .pass-home .pass-hero:not(.stg-explorer) :is(.pass-prog-lbl,.pass-idbox .cap,.pass-stat dt){color:rgba(255,255,255,.84)}
+/* isi bilah kemajuan terang: gradasi warna tahap tenggelam di latar yang warnanya sama */
+.pass-halo .pass-hero:not(.stg-explorer) .pass-prog-bar i{background:linear-gradient(90deg,var(--stg-lit),#fff)!important}
+
 /* tentang: tiga baris, Selengkapnya membuka sisanya */
 .pass-home .pass-about p{font-size:13px;line-height:1.5;margin-top:0}
 .ps-ringkas{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
@@ -368,3 +374,8 @@ html.dark-theme .pass-halo .pass-home .pass-cert .thumb>:is(img,svg){background:
 .pass-halo .jg-about{font-size:12.5px;line-height:1.5}
 .pass-halo .jg-grid{gap:10px}
 .pass-halo .jg-grid section{padding:10px 12px}
+
+/* halaman Komunitas: nama utuh, tombol turun ke baris bawah bila tempatnya sempit */
+.pass-halo .ps2-comm{flex-wrap:wrap}
+.pass-halo .ps2-comm-txt{flex:1 1 140px}
+.pass-halo .ps2-comm-txt :is(a,b){white-space:normal}

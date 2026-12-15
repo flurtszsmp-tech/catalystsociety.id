@@ -95,3 +95,23 @@ addEventListener('DOMContentLoaded', function(){
   CATALYST.db.auth.getSession().then(function(r){ pasang(r.data.session); });
   CATALYST.db.auth.onAuthStateChange(function(_, sesi){ pasang(sesi); });
 });
+
+/* Submenu Program di kepala halaman (landing dan Catalyst Passport). */
+(function(){
+  var dd=document.querySelector('.nav-dd');if(!dd)return;
+  var t=dd.querySelector('.nav-dd-t');
+  function set(b){dd.classList.toggle('buka',b);t.setAttribute('aria-expanded',b?'true':'false');}
+  dd.addEventListener('mouseenter',function(){set(true)});
+  dd.addEventListener('mouseleave',function(){set(false);dd.classList.remove('tutup');});
+  dd.addEventListener('focusin',function(){dd.classList.remove('tutup');set(true);});
+  dd.addEventListener('focusout',function(e){if(!dd.contains(e.relatedTarget))set(false)});
+  /* Escape menutup panel walau fokus masih di dalamnya: fokus kembali ke Program, panel ditahan kelas tutup */
+  document.addEventListener('keydown',function(e){if(e.key!=='Escape'||!dd.classList.contains('buka'))return;if(dd.contains(document.activeElement))t.focus();set(false);dd.classList.add('tutup');});
+  /* sesudah memilih program panel ditutup walau kursor masih di atasnya (hover CSS ditahan kelas tutup) */
+  dd.querySelectorAll('.dd-panel a').forEach(function(a){a.addEventListener('click',function(){set(false);dd.classList.add('tutup');a.blur();});});
+  /* layar sentuh: ketuk Program membuka submenu dulu, ketukan kedua pergi ke bagian */
+  if(window.matchMedia('(hover:none)').matches){
+    t.addEventListener('click',function(e){if(!dd.classList.contains('buka')){e.preventDefault();set(true);}});
+    document.addEventListener('click',function(e){if(!dd.contains(e.target))set(false);});
+  }
+})();
