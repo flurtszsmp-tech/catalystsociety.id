@@ -4,6 +4,14 @@
   'use strict';
   var hemat = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var INDUSTRI = { business: 'Business', investments: 'Investments', ai: 'AI & Technology', builder: 'Builders', impact: 'Social Impact' };
+  /* Bahasa aktif dibaca dari <html lang>, yang diisi i18n.js. Teks statis diterjemahkan
+     lewat data-i18n (passport-page-i18n.js); yang di bawah ini teks yang diisi skrip. */
+  function bhs() { var l = document.documentElement.lang; return l === 'en' ? 'en' : l.indexOf('zh') === 0 ? 'zh' : 'id'; }
+  var KATA = {
+    nama: { id: 'Nama Anda', en: 'Your name', zh: '您的名字' },
+    slug: { id: 'nama-anda', en: 'your-name', zh: 'your-name' },
+    peran: { id: 'Anda sebagai ', en: 'You are ', zh: '您的角色：' }
+  };
 
   /* ---------- kartu Passport yang terisi saat mengetik ---------- */
   var form = document.getElementById('ppCoba');
@@ -15,8 +23,8 @@
     var nama = input.value.trim().replace(/\s+/g, ' ');
     var h = 0;
     for (var i = 0; i < nama.length; i++) h = (h * 31 + nama.charCodeAt(i)) % 9000;
-    var slug = nama.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'nama-anda';
-    document.getElementById('ppNamaKartu').firstChild.nodeValue = nama || 'Nama Anda';
+    var slug = nama.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || KATA.slug[bhs()];
+    document.getElementById('ppNamaKartu').firstChild.nodeValue = nama || KATA.nama[bhs()];
     document.getElementById('ppAva').textContent = (nama.charAt(0) || 'C').toUpperCase();
     document.getElementById('ppId').textContent = 'CP-' + String(nama ? 1000 + h : 1284).padStart(5, '0');
     document.getElementById('ppIndustri').textContent = INDUSTRI[kanal] + ' · Explorer';
@@ -106,6 +114,27 @@
     ['Pembangun', 'Anda memimpin projek sendiri bersama Catalyst Labs.', 'Bangun projek di Catalyst Labs, lalu ajukan verifikasi.', ['Pendampingan mentor yang intensif', 'Kerangka dari ide sampai peluncuran', 'Jalur menuju pendanaan'], 'Catalyst Labs', '+150 poin CATA'],
     ['Pemimpin bisnis', 'Anda memimpin bisnis bervaluasi di atas Rp100 juta.', 'Ajukan verifikasi bisnis, diperiksa langsung oleh tim Catalyst.', ['Jaringan Founder eksklusif', 'Akses investor lewat Ventures dan Summit', 'Merchandise eksklusif Catalyst'], 'Catalyst Ventures dan Summit', '+300 poin CATA']
   ];
+  var JY_BAHASA = {
+    id: JY,
+    en: [
+      ['an explorer', 'You have just joined and are mapping your interests across five industries.', 'Create your Catalyst Passport. Your Catalyst ID is issued instantly.', ['Catalyst ID and a professional profile', 'Access to the partner community directory', 'A shareable Journey card'], 'Catalyst Passport', '+20 CATA points for a complete profile'],
+      ['a connector', 'You are active in communities and starting to build your network.', 'Join five partner communities and connect with five members.', ['A cross-industry network', 'Early news on events and opportunities', 'A profile that is easier to find in Connections'], 'Community and Connections', '+25 CATA points'],
+      ['a learner', 'You challenge yourself through classes and bootcamps.', 'Upload a certificate and complete one Catalyst bootcamp session.', ['Classes from industry practitioners', 'Verified certificates on your profile', 'Direct access to mentors'], 'Catalyst Academy', '+50 CATA points'],
+      ['a maker', 'You have real work to show: a project, product, or community.', 'Add a project or community you have built.', ['A portfolio on your public profile', 'Credibility with partners and recruiters', 'A chance to be featured in the Catalyst showcase'], 'Projects in Catalyst Passport', '+75 CATA points'],
+      ['a collaborator', 'You help other people\'s projects succeed.', 'Contribute to a project through Catalyst Finder, then get verified by the team.', ['Real teamwork experience', 'Recommendations from project owners', 'Access to new projects and job opportunities'], 'Catalyst Finder', '+100 CATA points'],
+      ['a builder', 'You lead your own project with Catalyst Labs.', 'Build a project in Catalyst Labs, then apply for verification.', ['Intensive mentoring', 'A framework from idea to launch', 'A path to funding'], 'Catalyst Labs', '+150 CATA points'],
+      ['a business leader', 'You lead a business valued above Rp100 million.', 'Apply for business verification, reviewed directly by the Catalyst team.', ['An exclusive Founder network', 'Investor access through Ventures and Summit', 'Exclusive Catalyst merchandise'], 'Catalyst Ventures and Summit', '+300 CATA points']
+    ],
+    zh: [
+      ['探索者', '您刚刚加入，正在五大行业中探索自己的兴趣。', '创建 Catalyst Passport，Catalyst ID 即时发放。', ['Catalyst ID 与职业档案', '访问合作社群目录', '可分享的旅程卡片'], 'Catalyst Passport', '资料完整得 +20 CATA 积分'],
+      ['连接者', '您活跃于社群，开始建立人脉。', '加入五个合作社群，并与五位成员建立联系。', ['跨行业人脉', '抢先获知活动与机会', '在人脉中更容易被找到'], 'Community 与 Connections', '+25 CATA 积分'],
+      ['学习者', '您通过课程和训练营挑战自我。', '上传证书，并完成一期 Catalyst 训练营。', ['行业从业者授课', '个人资料中的已认证证书', '直接对接导师'], 'Catalyst Academy', '+50 CATA 积分'],
+      ['创作者', '您拥有真实的作品：项目、产品或社群。', '添加您打造过的项目或社群。', ['公开主页上的作品集', '赢得合作伙伴和招聘方的信任', '有机会登上 Catalyst 作品展示'], 'Catalyst Passport 中的 Projects', '+75 CATA 积分'],
+      ['协作者', '您帮助他人的项目取得成功。', '通过 Catalyst Finder 为项目做出贡献，并经团队认证。', ['真实的团队协作经验', '项目负责人的推荐', '获得新项目与工作机会'], 'Catalyst Finder', '+100 CATA 积分'],
+      ['建设者', '您与 Catalyst Labs 一起主导自己的项目。', '在 Catalyst Labs 打造项目，然后申请认证。', ['深度导师辅导', '从想法到发布的完整框架', '通往融资的路径'], 'Catalyst Labs', '+150 CATA 积分'],
+      ['企业领导者', '您领导一家估值超过 1 亿印尼盾的企业。', '申请企业认证，由 Catalyst 团队直接审核。', ['专属 Founder 人脉', '通过 Ventures 和 Summit 接触投资人', 'Catalyst 专属周边'], 'Catalyst Ventures 与 Summit', '+300 CATA 积分']
+    ]
+  };
   var JY_NAMA = ['Explorer', 'Connector', 'Challenger', 'Innovator', 'Contributor', 'Builder', 'Founder'];
   var jv = document.getElementById('ppJourney');
   if (jv) {
@@ -115,7 +144,7 @@
     var teks = function (sel, v) { jv.querySelector(sel).textContent = v; };
     var tampilJy = function (i, animasi) {
       jyKe = Math.max(0, Math.min(6, i));
-      var d = JY[jyKe];
+      var d = JY_BAHASA[bhs()][jyKe];
       jv.style.setProperty('--p', jyKe);
       jv.className = 'jv stg-' + JY_NAMA[jyKe].toLowerCase();
       seg.forEach(function (b, n) {
@@ -124,7 +153,7 @@
         b.classList.toggle('lewat', n < jyKe);
       });
       teks('.jv-ke', jyKe + 1);
-      teks('.jv-peran', 'Anda sebagai ' + d[0]);
+      teks('.jv-peran', KATA.peran[bhs()] + d[0]);
       teks('.jv-nama', JY_NAMA[jyKe]);
       teks('.jv-ringkas', d[1]);
       teks('.jv-syarat', d[2]);
@@ -159,13 +188,18 @@
   var masuk = false;
   try { masuk = Object.keys(localStorage).some(function (k) { return /^sb-.+-auth-token$/.test(k); }); } catch (e) {}
   if (masuk) {
-    [].forEach.call(document.querySelectorAll('.js-klaim'), function (a) {
-      a.href = '/passport/';
-      a.firstChild.nodeValue = 'Buka Passport saya ';
-    });
+    /* Label tombol ikut berganti bahasa: kuncinya diganti ke nav.keAkun (Buka Passport saya). */
+    var keAkun = function (el) {
+      var s = el && el.querySelector('[data-i18n]');
+      if (s) { s.setAttribute('data-i18n', 'nav.keAkun'); s.textContent = 'Buka Passport saya'; }
+    };
+    [].forEach.call(document.querySelectorAll('.js-klaim'), function (a) { a.href = '/passport/'; keAkun(a); });
     [].forEach.call(document.querySelectorAll('.js-tamu'), function (a) { a.hidden = true; });
-    var kirim = form.querySelector('button[type="submit"]');
-    if (kirim) kirim.firstChild.nodeValue = 'Buka Passport saya ';
+    keAkun(form.querySelector('button[type="submit"]'));
   }
   perbarui();
+  document.addEventListener('bahasa-berubah', function () {
+    perbarui();
+    if (jv) tampilJy(jyKe, false);
+  });
 })();

@@ -87,3 +87,49 @@ body{
   .pp-fakta{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pp-cara li,.pp-cara li+li{padding:24px}
 }
+
+/* Huruf Han tidak boleh dirapatkan seperti huruf Latin: judul jadi saling tabrak. */
+html[lang^="zh"] main :is(h1,h2,h3){letter-spacing:0;line-height:1.2}
+
+/* ---------- tema gelap: dipicu tombol tema di kepala halaman, sama seperti landing ----------
+   Latar hitam seperti landing, permukaan kaca sedikit lebih terang supaya batasnya terbaca.
+   Unsur yang memakai --ink sebagai isian (centang, chip terpilih, tombol) dibalik jadi
+   terang dengan tulisan gelap. */
+html.dark-theme{color-scheme:dark;
+  --ink:#f5f5f7;--muted:#9a9a9a;--d-gray:#cfcfcf;--line:rgba(255,255,255,.12);--paper:rgba(255,255,255,.06);--bg:#000;
+  --h-ink:#fff;--h-redam:rgba(255,255,255,.68);--h-samar:rgba(255,255,255,.44);--h-garis:rgba(255,255,255,.12);
+  --h-kaca:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.03));--h-tepi:rgba(255,255,255,.14);
+  --h-bayang:inset 0 1px 0 rgba(255,255,255,.12),0 34px 50px -32px rgba(0,0,0,.85);
+  --h-isi:rgba(255,255,255,.06);--h-isi-tepi:rgba(255,255,255,.14);
+  --h-hitam:radial-gradient(130% 130% at 82% -12%,rgba(255,255,255,.2),transparent 46%),linear-gradient(156deg,#2c2e37,#131419 52%,#08090c);
+  --h-bayang-hitam:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,255,255,.1),0 40px 60px -40px rgba(0,0,0,.9)}
+html.dark-theme body{background:
+    radial-gradient(760px 520px at 100% 10%,rgba(112,120,148,.16),transparent 70%),
+    radial-gradient(720px 520px at 0% 38%,rgba(112,120,148,.12),transparent 70%),
+    radial-gradient(760px 540px at 100% 68%,rgba(112,120,148,.14),transparent 70%),
+    #000;background-repeat:no-repeat}
+html.dark-theme .pp-hero{background:none}
+html.dark-theme .pp-hero h1 span{color:rgba(255,255,255,.42)}
+html.dark-theme .pp-kicker{background:var(--h-isi);border-color:var(--h-isi-tepi)}
+html.dark-theme .pp-btn-hitam{color:#0a0a0c}
+html.dark-theme :is(.pp-btn-putih,.jv-cta,.pp-siapa .gelap a){color:#0a0a0c}
+html.dark-theme .pp-chips button[aria-checked="true"]{color:#0a0a0c}
+html.dark-theme .pp-float.f3{color:#0a0a0c}
+html.dark-theme .pp-cek li::after,html.dark-theme .jv-manfaat li::after{border-color:#0a0a0c}
+html.dark-theme .jv.stg-explorer .jv-manfaat li::after{border-color:var(--stg-on)}
+html.dark-theme .pp-tur-list button[aria-selected="true"]{background:#fff;color:#0a0a0c;box-shadow:none}
+html.dark-theme .pp-tur-list button[aria-selected="true"] :is(span,em){color:rgba(10,10,12,.55)}
+html.dark-theme .pp-mock{background:rgba(255,255,255,.04)}
+html.dark-theme .mk-hero{background:#1a1b20}
+html.dark-theme :is(.mk-url em,.mk-kom i.on,.mk-saring i.on,.mk-orang i.on){color:#0a0a0c}
+html.dark-theme .mk-sert-img{background:repeating-linear-gradient(180deg,transparent 0 13px,rgba(255,255,255,.05) 13px 14px),rgba(255,255,255,.07)}
+html.dark-theme .mk-sert-img.g{background:repeating-linear-gradient(180deg,transparent 0 13px,rgba(255,255,255,.05) 13px 14px),rgba(255,255,255,.04)}
+html.dark-theme .mk-saklar i{background:rgba(255,255,255,.2)}
+html.dark-theme .mk-saklar i.on::after{background:#0a0a0c}
+html.dark-theme .jv-seg button:not([aria-selected="true"]) i{background:var(--stg-lit,var(--stg))}
+html.dark-theme .jv-bar{background:rgba(255,255,255,.1)}
+html.dark-theme .jv-cincin circle{stroke:rgba(255,255,255,.12)}
+html.dark-theme .jv .jv-cincin-isi{stroke:var(--stg-lit)}
+html.dark-theme :is(.jv-nama,.jv-peran,.jv-poin){color:var(--stg-lit)}
+html.dark-theme .jv-nav button{background:var(--h-isi)}
+html.dark-theme .jv-nav button:hover:not(:disabled){color:#0a0a0c}
