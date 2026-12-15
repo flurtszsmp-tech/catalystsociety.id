@@ -52,7 +52,7 @@ html.dark-theme{
 /* ---------- performa: tanpa backdrop-filter di isi halaman ---------- */
 html main#top *,html main#top *::before,html main#top *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html main#top .h5-kaca,html main#top .h5-aksi .h5-b{backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
-html .nav,html .nav.scrolled{backdrop-filter:blur(10px) saturate(1.3)!important;-webkit-backdrop-filter:blur(10px) saturate(1.3)!important}
+/* kaca bilah atas ada di nav-dd.css (.nav::before), supaya submenu bisa memburamkan halaman */
 .h5-halo,.h5-sorot,.h5-g1,.h5-g2{filter:none!important}
 .cta::before{filter:none!important}
 

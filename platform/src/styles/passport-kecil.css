@@ -34,7 +34,6 @@
 @media (min-width:1041px){
   .pass-halo .pass-panel a,.pass-halo .pass-panel button{height:36px}
   .pass-halo .pass-panel a svg,.pass-halo .pass-panel button svg{width:18px;height:18px}
-  .pass-halo .pass-side:hover,.pass-halo .pass-side:focus-within{width:240px}
 }
 .pass-halo .pass-panel a,.pass-halo .pass-panel button{font-size:13px}
 
@@ -47,7 +46,7 @@
    =========================================================== */
 .pass-halo .pass-board.pass-home{display:flex;flex-direction:column;gap:12px}
 .pass-halo .pass-home>.pass-col{display:flex;flex-direction:column;gap:12px;min-width:0}
-@media (min-width:1101px){
+@media (min-width:1200px){
   .pass-halo .pass-board.pass-home{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,340px);align-items:start}
 }
 
@@ -58,40 +57,42 @@
 .pass-home .pass-all{font-size:11.5px}
 .pass-home .pass-muted{font-size:12.5px}
 
-/* kartu Passport hitam */
-.pass-halo .pass-home .pass-hero{border-radius:20px;padding:14px 18px}
-.pass-home .pass-hero-cap{font-size:9px}
-.pass-home .pass-hero-mark{font-size:130px;right:-18px;bottom:-24px}
-.pass-home .pass-hero-act{right:14px;top:10px;gap:6px}
-.pass-home .pass-edit{padding:6px 12px;font-size:11.5px;gap:5px}
-.pass-home .pass-edit svg{width:12px;height:12px}
-.pass-home .pass-share{width:30px;height:30px}
-.pass-home .pass-share svg{width:13px;height:13px}
-.pass-home .pass-idbox{right:150px;top:9px;gap:8px;border-radius:10px;padding:3px 4px 3px 10px}
-.pass-home .pass-idbox .cap{font-size:7.5px}
-.pass-home .pass-idbox b{font-size:12px}
-.pass-home .pass-idbox button{width:22px;height:22px}
-.pass-home .pass-idbox svg{width:11px;height:11px}
-.pass-home .pass-hero-top{margin-top:16px;gap:14px}
-.pass-home .pass-photo{width:64px;height:64px;border-radius:16px}
-.pass-home .pass-photo.pass-ini{font-size:24px}
-.pass-home .pass-photo-seal{transform:scale(.8);transform-origin:100% 100%}
-.pass-home .pass-hero-body h1{font-size:clamp(19px,3.6cqw,24px);gap:7px;line-height:1.05}
-.pass-home .pass-verified{width:18px;height:18px}
-.pass-home .pass-role{margin-top:3px;font-size:12.5px;line-height:1.3}
-.pass-home .pass-loc{margin-top:1px;gap:5px;font-size:11px;line-height:1.3}
-.pass-home .pass-loc svg{width:12px;height:12px}
-.pass-home .pass-skills{margin-top:5px;gap:4px}
-.pass-home .pass-skill{padding:2px 8px;font-size:10px}
-.pass-home .pass-stats{gap:6px;margin-top:10px}
-.pass-home .pass-stat,.pass-home .pass-stat:last-child{padding:6px 10px;border-radius:11px}
-.pass-home .pass-stat dt{font-size:8px}
-.pass-home .pass-stat dd{margin-top:3px;font-size:clamp(14px,1.9cqw,17px);gap:5px}
-.pass-home .pass-stat dd svg{width:13px;height:13px}
-/* bilah kemajuan disembunyikan di Home: kemajuan yang sama sudah tampil di kartu Journey tepat di bawahnya */
-.pass-home .pass-prog{margin-top:10px}
-.pass-home .pass-prog-lbl{font-size:10.5px}
-.pass-home .pass-prog-bar{height:4px}
+/* kartu Passport: ukuran seperti sebelum dipadatkan (permintaan Bagas 15 Des) */
+.pass-halo .pass-home .pass-hero{border-radius:22px;padding:26px 30px 24px}
+.pass-home .pass-hero-cap{font-size:10px}
+.pass-home .pass-hero-mark{font-size:200px;right:-26px;bottom:-36px}
+.pass-home .pass-hero-act{right:24px;top:20px;gap:8px}
+.pass-home .pass-edit{padding:9px 17px;font-size:12px;gap:8px}
+.pass-home .pass-edit svg{width:13px;height:13px}
+.pass-home .pass-share{width:38px;height:38px}
+.pass-home .pass-share svg{width:15px;height:15px}
+.pass-home .pass-idbox{right:190px;top:19px;gap:12px;border-radius:12px;padding:5px 6px 5px 14px}
+.pass-home .pass-idbox .cap{font-size:8.5px}
+.pass-home .pass-idbox b{font-size:14px}
+.pass-home .pass-idbox button{width:28px;height:28px}
+.pass-home .pass-idbox svg{width:13px;height:13px}
+.pass-home .pass-hero-top{margin-top:26px;gap:22px}
+.pass-home .pass-photo{width:120px;height:120px;border-radius:20px}
+.pass-home .pass-photo.pass-ini{font-size:34px}
+.pass-home .pass-hero-body h1{font-size:clamp(28px,5cqw,40px);gap:10px;line-height:1.08}
+.pass-home .pass-verified{width:22px;height:22px}
+.pass-home .pass-role{margin-top:7px;font-size:14.5px;line-height:1.4}
+.pass-home .pass-loc{margin-top:7px;gap:6px;font-size:12.5px}
+.pass-home .pass-loc svg{width:13px;height:13px}
+.pass-home .pass-skills{margin-top:13px;gap:7px}
+.pass-home .pass-skill{padding:5px 13px;font-size:11.5px}
+.pass-home .pass-stats{gap:10px;margin-top:22px}
+/* kolom tahap dibuat lebih lebar: nama terpanjang (Contributor) harus utuh */
+@media (min-width:761px){.pass-home .pass-stats{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr)}}
+.pass-home .pass-stat dd.pass-stage-dd{font-size:clamp(14px,2.6cqw,17px)}
+.pass-home .pass-idbox{align-self:flex-start}
+.pass-home .pass-stat,.pass-home .pass-stat:last-child{padding:12px 16px;border-radius:14px}
+.pass-home .pass-stat dt{font-size:9px;letter-spacing:.08em}
+.pass-home .pass-stat dd{margin-top:6px;font-size:clamp(17px,3cqw,22px);gap:6px}
+.pass-home .pass-stat dd svg{width:16px;height:16px}
+.pass-home .pass-prog{margin-top:20px}
+.pass-home .pass-prog-lbl{font-size:11.5px}
+.pass-home .pass-prog-bar{height:5px}
 
 /* tentang: tiga baris, Selengkapnya membuka sisanya */
 .pass-home .pass-about p{font-size:13px;line-height:1.5;margin-top:0}
@@ -107,52 +108,57 @@
 .pass-home .pass-link-txt b{font-size:12px}
 .pass-home .pass-link-txt small{font-size:10.5px}
 
-/* journey: akordeon seperti Five Industries di landing. Tahap tujuan terbuka lebar, tahap lain
-   menyempit dengan nama tegak dan terbuka saat disorot atau difokus. Tidak pernah berdesakan:
-   lebar kartu berapa pun, teks tahap yang menyempit tetap utuh karena ditulis tegak. */
-.pass-halo .pass-home .pass-journey{display:flex;gap:6px;height:128px;padding:0;overflow:hidden;align-items:stretch}
-.pass-halo .pass-home .pass-join{display:none}
-.pass-halo .pass-home .pass-step-wrap,.pass-halo .pass-home .pass-step-wrap:first-child{
-  flex:1 1 0;min-width:0;display:flex;transition:flex-grow .5s var(--akselerasi);
+/* journey: satu kartu kaca di depan, tetangganya mengintip di belakang (sketsa Madani, 15 Des) */
+.pass-halo .pass-home .jk-head{justify-content:center;position:relative}
+.pass-halo .pass-home .jk-head .pass-all{position:absolute;right:0}
+.jk{position:relative;isolation:isolate}
+/* pendar warna tahap kartu depan: tanpa warna di belakangnya kaca tidak terbaca di latar putih */
+.jk::before{content:"";position:absolute;inset:0 8% 18%;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--stg) 40%,transparent),transparent)}
+.jk-panggung{position:relative;height:290px;margin:0;padding:0;list-style:none;overflow:hidden;touch-action:pan-y;user-select:none;cursor:grab}
+.jk-panggung:active{cursor:grabbing}
+.jk-kartu{position:absolute;left:50%;top:6px;width:min(236px,58%);height:254px;padding:20px 16px 16px;border-radius:28px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--stg-on);
+  background:
+    radial-gradient(120% 60% at 18% 0%,rgba(255,255,255,.46),transparent 58%),
+    radial-gradient(90% 50% at 92% 100%,rgba(255,255,255,.2),transparent 62%),
+    linear-gradient(165deg,color-mix(in srgb,var(--stg) 88%,transparent),color-mix(in srgb,var(--stg) 72%,transparent));
+  border:1px solid rgba(255,255,255,.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 5px rgba(255,255,255,.22),inset 0 0 28px rgba(255,255,255,.14),
+    0 20px 30px -20px color-mix(in srgb,var(--stg) 90%,transparent);
+  transition:transform .55s var(--akselerasi),opacity .35s,visibility .35s}
+/* launch.css mematikan backdrop-filter di seluruh Passport; tiga kartu ini pengecualiannya */
+.pass-halo .jk-kartu{-webkit-backdrop-filter:blur(16px) saturate(1.7)!important;backdrop-filter:blur(16px) saturate(1.7)!important}
+.jk-kartu[data-pos="0"]{transform:translateX(-50%);z-index:3;cursor:inherit}
+.jk-kartu[data-pos="-1"]{transform:translate(-118%,22px) scale(.86);z-index:2;align-items:flex-start;text-align:left;cursor:pointer}
+.jk-kartu[data-pos="1"]{transform:translate(18%,22px) scale(.86);z-index:2;align-items:flex-end;text-align:right;cursor:pointer}
+.jk-kartu[data-pos="jauh"]{transform:translate(-50%,34px) scale(.7);z-index:1;opacity:0;visibility:hidden}
+.jk-kartu svg.ico{width:30px;height:30px;margin-top:4px;flex:none;color:inherit}
+.jk-kartu b{margin-top:14px;font-size:21px;font-weight:700;line-height:1.15;letter-spacing:-.02em}
+.jk-kartu span{margin-top:8px;font-size:12.5px;line-height:1.45}
+.jk-kartu em{margin-top:auto;min-height:1.4em;font-size:11px;font-style:normal;opacity:.82}
+.jk-kartu em.goal{padding:4px 12px;border-radius:100px;font-weight:600;background:var(--stg-on);color:var(--stg);opacity:1}
+.jk-kartu:not([data-pos="0"]) :is(span,em){visibility:hidden}
+.jk-buka{margin-top:8px;padding:7px 14px;border-radius:100px;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.2);
+  color:inherit;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.jk-buka:hover{background:rgba(255,255,255,.34)}
+.jk-kendali{display:flex;justify-content:center;align-items:center;gap:18px;padding-bottom:2px}
+.jk-panah{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer;color:var(--h-ink);
+  background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(255,255,255,.55));border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(16,20,40,.1),0 10px 18px -10px rgba(16,20,40,.45);transition:transform .3s var(--akselerasi)}
+html.dark-theme .jk-panah{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.jk-panah:hover{transform:translateY(-2px)}
+.jk-panah svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.jk-hitung{min-width:96px;text-align:center;font-size:11.5px;color:var(--h-redam)}
+/* HP: kartu samping digeser lebih dekat supaya tepinya tidak terpotong layar */
+@media (max-width:760px){
+  .jk-kartu{width:50%;padding-inline:12px}
+  .jk-kartu[data-pos="-1"]{transform:translate(-104%,22px) scale(.86)}
+  .jk-kartu[data-pos="1"]{transform:translate(4%,22px) scale(.86)}
+  .jk-kartu:not([data-pos="0"]) b{font-size:14px}
+  .jk-kartu b{font-size:19px}
 }
-.pass-halo .pass-home .pass-step{
-  flex:1;width:100%;min-width:0;height:100%;min-height:0;padding:10px;border-radius:14px;
-  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;overflow:hidden;text-align:left;font:inherit;
-}
-.pass-home .pass-step svg.ico{width:16px;height:16px;margin:0 0 6px;flex:none}
-/* menyempit: nama tegak, keterangan disembunyikan */
-.pass-halo .pass-home .pass-step b{font-size:12.5px;line-height:1.15;white-space:nowrap;writing-mode:vertical-rl;rotate:180deg;margin-top:auto}
-.pass-halo .pass-home .pass-step>span,.pass-halo .pass-home .pass-step>em{display:none}
-/* terbuka: tahap tujuan (atau tahap sekarang bila sudah Founder) selama baris tidak disorot, atau tahap yang disorot dan difokus */
-.pass-halo .pass-home .pass-journey:not(:hover):not(:focus-within) .pass-step-wrap:has(.pass-step.next),
-.pass-halo .pass-home .pass-journey:not(:hover):not(:focus-within):not(:has(.pass-step.next)) .pass-step-wrap:has(.pass-step.now),
-.pass-halo .pass-home .pass-journey .pass-step-wrap:hover,
-.pass-halo .pass-home .pass-journey .pass-step-wrap:focus-within{flex-grow:4.5}
-@supports (selector(:has(*))){
-  .pass-halo .pass-home .pass-journey :is(.pass-step-wrap:hover,.pass-step-wrap:focus-within) .pass-step b,
-  .pass-halo .pass-home .pass-journey:not(:hover):not(:focus-within) .pass-step-wrap:has(.pass-step.next) .pass-step b,
-  .pass-halo .pass-home .pass-journey:not(:hover):not(:focus-within):not(:has(.pass-step.next)) .pass-step-wrap:has(.pass-step.now) .pass-step b{
-    writing-mode:horizontal-tb;rotate:0deg;margin-top:0;white-space:normal;font-size:13.5px;
-  }
-  .pass-halo .pass-home .pass-journey :is(.pass-step-wrap:hover,.pass-step-wrap:focus-within) .pass-step>span:not(.goal),
-  .pass-halo .pass-home .pass-journey:not(:hover):not(:focus-within) .pass-step-wrap:has(.pass-step.next) .pass-step>span:not(.goal),
-  .pass-halo .pass-home .pass-journey:not(:hover):not(:focus-within):not(:has(.pass-step.next)) .pass-step-wrap:has(.pass-step.now) .pass-step>span:not(.goal){
-    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:4px;font-size:11px;line-height:1.35;
-    animation:jrMuncul .45s var(--akselerasi) both;
-  }
-  .pass-halo .pass-home .pass-journey :is(.pass-step-wrap:hover,.pass-step-wrap:focus-within) .pass-step>:is(em,.goal),
-  .pass-halo .pass-home .pass-journey:not(:hover):not(:focus-within) .pass-step-wrap:has(.pass-step.next) .pass-step>:is(em,.goal),
-  .pass-halo .pass-home .pass-journey:not(:hover):not(:focus-within):not(:has(.pass-step.next)) .pass-step-wrap:has(.pass-step.now) .pass-step>:is(em,.goal){
-    display:block;align-self:flex-start;margin-top:auto;font-size:10.5px;animation:jrMuncul .45s var(--akselerasi) both;
-  }
-}
-.pass-home .pass-step.next .goal{padding:3px 9px;font-size:10px}
-@keyframes jrMuncul{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){
-  .pass-halo .pass-home .pass-step-wrap{transition:none}
-  .pass-halo .pass-home .pass-step>*{animation:none!important}
-}
-.pass-halo .pass-home .pass-step-wrap:has(+ .pass-step-wrap .pass-step.next)>.pass-step::after{width:13px;height:13px;top:8px;right:8px}
+@media (prefers-reduced-motion:reduce){.jk-kartu,.jk-panah{transition:none}}
 
 /* komunitas: dua lajur */
 .pass-halo .pass-home .pass-coms{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -339,7 +345,11 @@ html.dark-theme .pass-halo .pass-home .pass-cert .thumb>:is(img,svg){background:
 /* ---------- HP ---------- */
 @media (max-width:760px){
   .pass-halo .pass-home .pass-card{padding:14px;border-radius:16px}
-  .pass-halo .pass-home .pass-hero{padding:16px 14px;border-radius:18px}
+  /* foto akun di bilah atas ikut tersembunyi oleh aturan lama, menyisakan pil gepeng */
+  .pass-halo .pass-me{padding:4px}
+  .pass-halo .pass-me .pass-me-ava{display:inline-flex}
+  .pass-halo .pass-home .pass-hero{padding:22px 18px;border-radius:20px}
+  .pass-home .pass-photo{width:92px;height:92px}
   .pass-halo .pass-home .pass-coms{grid-template-columns:minmax(0,1fr)}
   .pass-halo .pass-home .pass-certs{grid-template-columns:minmax(0,1fr)}
   .pass-halo .pass-home .pass-badges{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}

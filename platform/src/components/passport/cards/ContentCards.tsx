@@ -6,6 +6,7 @@
    =========================================================== */
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { findCommunity } from '@/lib/data/communities';
 import { STAGE_RULES } from '@/lib/repo/journey-rules';
@@ -123,10 +124,21 @@ export function JourneyCard({
   const peta = new Map(journey.map((j) => [j.stage, j]));
   // Tujuan berikutnya satu tahap di depan; di tahap terakhir, tahap itu sendiri.
   const tujuan = Math.min(kini + 1, STAGES.length - 1);
+  const n = STAGES.length;
+  const [aktif, setAktif] = useState(kini);
+  // Naik tahap membawa kartu depan ke tahap yang baru.
+  const [kiniLama, setKiniLama] = useState(kini);
+  if (kiniLama !== kini) {
+    setKiniLama(kini);
+    setAktif(kini);
+  }
+  const awal = useRef<number | null>(null);
+  const diseret = useRef(false);
+  const geser = (d: number) => setAktif((a) => (a + d + n) % n);
 
   return (
     <section className="pass-card" aria-labelledby="pass-journey-h">
-      <div className="pass-head">
+      <div className="pass-head jk-head">
         <h2 id="pass-journey-h">{tr('Journey')}</h2>
         {owner && (
           <Link className="pass-all" href="/passport/journey">
@@ -134,54 +146,96 @@ export function JourneyCard({
           </Link>
         )}
       </div>
-      <ol className="pass-journey">
-        {STAGES.map((s, i) => {
-          const j = peta.get(s);
-          const lewat = i <= kini;
-          const next = i === tujuan && i > kini;
-          return (
-            <li key={s} className="pass-step-wrap">
-              {i > 0 && (
-                <span className={`pass-join${lewat ? '' : ' off'}`} aria-hidden>
-                  <Icon name="check" />
-                </span>
-              )}
-              {(() => {
-                const isi = (
-                  <>
-                    <Icon name={JOURNEY_ICON[s]} className="ico" />
-                    <b>{tr(j?.title ?? stageName(s))}</b>
-                    <span>{tr(j?.detail ?? STAGE_DETAIL[s])}</span>
-                    {next ? (
-                      <span className="goal">{tr('Target berikutnya')}</span>
-                    ) : (
-                      <em>{lewat && j ? bulanTahun(j.occurredAt, lang) : lewat ? '' : s === 'founder' ? tr('Eksklusif') : tr('Belum')}</em>
-                    )}
-                  </>
-                );
-                const kelas = `pass-step stg-${s}${next ? ' next' : ''}${lewat ? ' done' : ''}${i === kini ? ' now' : ''}${s === 'founder' ? ' founder' : ''}`;
-                // Tahap yang sudah dilewati bisa diklik pemiliknya untuk membuka
-                // kartu ucapan lagi, misalnya untuk diunggah ke media sosial.
-                return owner && lewat && onOpenStage ? (
-                  <button
-                    type="button"
-                    className={`${kelas} can-open`}
-                    aria-current={i === kini ? 'step' : undefined}
-                    onClick={() => onOpenStage(s)}
-                    title={tr('Buka kartu {nama}', { nama: stageName(s) })}
-                  >
-                    {isi}
-                  </button>
+      {/* Satu kartu di depan, tetangganya mengintip; urutannya melingkar. */}
+      <div
+        className={`jk stg-${STAGES[aktif]}`}
+        role="group"
+        aria-roledescription="carousel"
+        aria-labelledby="pass-journey-h"
+        onKeyDown={(e) => {
+          diseret.current = false;
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          geser(e.key === 'ArrowLeft' ? -1 : 1);
+        }}
+      >
+        <ol
+          className="jk-panggung"
+          onPointerDown={(e) => {
+            awal.current = e.clientX;
+            diseret.current = false;
+          }}
+          onPointerUp={(e) => {
+            const x = awal.current;
+            awal.current = null;
+            if (x === null || Math.abs(e.clientX - x) <= 40) return;
+            diseret.current = true;
+            geser(e.clientX < x ? 1 : -1);
+          }}
+          onPointerCancel={() => {
+            awal.current = null;
+          }}
+          // Melepas sesudah menyeret bukan klik.
+          onClickCapture={(e) => {
+            if (!diseret.current) return;
+            diseret.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        >
+          {STAGES.map((s, i) => {
+            const j = peta.get(s);
+            const lewat = i <= kini;
+            const next = i === tujuan && i > kini;
+            let p = (i - aktif + n) % n;
+            if (p > n / 2) p -= n;
+            return (
+              <li
+                key={s}
+                className={`jk-kartu stg-${s}`}
+                data-pos={Math.abs(p) <= 1 ? p : 'jauh'}
+                aria-current={i === kini ? 'step' : undefined}
+                onClick={p === 0 ? undefined : () => setAktif(i)}
+              >
+                <Icon name={JOURNEY_ICON[s]} className="ico" />
+                <b>{tr(j?.title ?? stageName(s))}</b>
+                <span>{tr(j?.detail ?? STAGE_DETAIL[s])}</span>
+                {next ? (
+                  <em className="goal">{tr('Target berikutnya')}</em>
                 ) : (
-                  <div className={kelas} aria-current={i === kini ? 'step' : undefined}>
-                    {isi}
-                  </div>
-                );
-              })()}
-            </li>
-          );
-        })}
-      </ol>
+                  <em>
+                    {i === kini
+                      ? tr('Tahap Anda sekarang')
+                      : lewat
+                        ? j && bulanTahun(j.occurredAt, lang)
+                        : tr(s === 'founder' ? 'Eksklusif' : 'Belum')}
+                  </em>
+                )}
+                {p === 0 && owner && lewat && onOpenStage && (
+                  <button type="button" className="jk-buka" onClick={() => onOpenStage(s)}>
+                    {tr('Buka kartu {nama}', { nama: stageName(s) })}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <div className="jk-kendali">
+          <button type="button" className="jk-panah" onClick={() => geser(-1)} aria-label={tr('Tahap sebelumnya')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" />
+            </svg>
+          </button>
+          <span className="jk-hitung" aria-live="polite">
+            {tr('Tahap {a} dari {b}', { a: aktif + 1, b: n })}
+          </span>
+          <button type="button" className="jk-panah" onClick={() => geser(1)} aria-label={tr('Tahap berikutnya')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
     </section>
   );
 }
