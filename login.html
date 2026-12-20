@@ -535,7 +535,9 @@ setTimeout(function(){
       aktif = (await r.json()).external || {};
     }catch(e){}
     document.querySelectorAll('.btn-sosial').forEach(function(b){
-      var ok = paksa || aktif[b.dataset.penyedia];
+      /* Google disembunyikan sejak 20 Des 2026: redirect_uri_mismatch. Hapus syarat !== 'google' sesudah callback
+         Supabase ditambah di Google Cloud. Uji dulu lewat ?sosial=1. */
+      var ok = paksa || (aktif[b.dataset.penyedia] && b.dataset.penyedia !== 'google');
       b.hidden = !ok; if(ok) adaSosial = true;
     });
     var tampil = document.querySelectorAll('.btn-sosial:not([hidden])').length;
