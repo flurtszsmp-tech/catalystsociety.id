@@ -130,8 +130,12 @@ export function simpanBerkas(b: Blob, nama: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-/** Tab kosong yang dibuka langsung saat tombol ditekan (sesudah await, browser memblokir jendela baru). */
+/**
+ * Tab kosong yang dibuka langsung saat tombol ditekan (sesudah await, browser memblokir jendela baru).
+ * null kalau browser tidak bisa menampilkan PDF (misalnya Chrome Android): berkas langsung diunduh dengan nama yang benar.
+ */
 export function bukaTabPratinjau(): Window | null {
+  if (navigator.pdfViewerEnabled === false) return null;
   const tab = window.open('', '_blank');
   if (tab) {
     tab.document.title = 'Preview kontrak';
