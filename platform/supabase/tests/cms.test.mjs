@@ -81,6 +81,8 @@ await db.exec(read('../migrations/0007_cms_sampul.sql'));
 await db.exec(read('../migrations/0007_cms_sampul.sql'));
 await db.exec(read('../migrations/0008_pengajuan_mitra.sql'));
 await db.exec(read('../migrations/0008_pengajuan_mitra.sql'));
+await db.exec(read('../migrations/0009_email_mitra.sql'));
+await db.exec(read('../migrations/0009_email_mitra.sql'));
 await db.exec('reset role');
 
 const admin = await signup({}, 'info@catalystsociety.id');
@@ -179,10 +181,22 @@ await test('bucket cms: hanya admin yang mengunggah', async () => {
 });
 
 const URL_CMS = 'https://abcdefgh.supabase.co/storage/v1/object/public/cms/pengajuan/';
-const AJU = `insert into public.cms_pengajuan (nama, kanal, logo, pic_nama, pic_jabatan, pic_email, pic_wa, setuju, wa, status, ttd)
-  values ($1, 'business', $2, 'Andi Wijaya', 'Ketua', 'andi@contoh.id', '+62 812-3456-7890', true, $3, coalesce($4, 'baru'), $5)`;
+const AJU = `insert into public.cms_pengajuan (nama, kanal, logo, pic_nama, pic_jabatan, pic_email, pic_wa, setuju, wa, status, ttd, id, email_masuk)
+  values ($1, 'business', $2, 'Andi Wijaya', 'Ketua', $6, '+62 812-3456-7890', true, $3, coalesce($4, 'baru'), $5, coalesce($7, gen_random_uuid()), $8)`;
+// email PIC berbeda per nama komunitas, kecuali diatur (batas 3 pengajuan per email per hari)
 const aju = (uid, nama, extra = {}) =>
-  as(uid, () => db.query(AJU, [nama, extra.logo ?? `${URL_CMS}logo-1.webp`, extra.wa ?? null, extra.status ?? null, 'ttd' in extra ? extra.ttd : `${URL_CMS}ttd-1.png`]));
+  as(uid, () =>
+    db.query(AJU, [
+      nama,
+      extra.logo ?? `${URL_CMS}logo-1.webp`,
+      extra.wa ?? null,
+      extra.status ?? null,
+      'ttd' in extra ? extra.ttd : `${URL_CMS}ttd-1.png`,
+      extra.email ?? `${nama.replace(/[^A-Za-z0-9]/g, '').toLowerCase()}@contoh.id`,
+      extra.id ?? null,
+      extra.email_masuk ?? null,
+    ]),
+  );
 
 await test('pengajuan: tamu bisa mengirim tetapi tidak bisa membaca', async () => {
   await aju(null, 'Komunitas Tamu');
@@ -221,6 +235,54 @@ await test('pengajuan: banjir kiriman dibatasi 40 per jam', async () => {
   for (let i = 0; i < 39; i++) await aju(null, `Banjir ${i}`);
   await rejects(aju(null, 'Banjir 40'), /Terlalu banyak/, 'kiriman ke-41');
   await db.query(`update public.cms_pengajuan set dibuat = now() - interval '2 hours'`);
+});
+
+await test('pengajuan: satu email PIC paling banyak 3 pengajuan per hari', async () => {
+  for (const n of ['Satu', 'Dua', 'Tiga']) await aju(null, `Sama ${n}`, { email: 'sama@contoh.id' });
+  await rejects(aju(null, 'Sama Empat', { email: 'SAMA@contoh.id' }), /3 pengajuan hari ini/, 'pengajuan ke-4 email sama');
+  await db.query(`update public.cms_pengajuan set dibuat = now() - interval '2 days' where pic_email = 'sama@contoh.id'`);
+  await aju(null, 'Sama Besok', { email: 'sama@contoh.id' });
+});
+
+await test('pengajuan: konfirmasi email hanya sekali, untuk pengajuan baru yang sah', async () => {
+  const id = randomUUID();
+  // tamu tidak bisa mengisi sendiri kolom email
+  await aju(null, 'Konfirmasi Tamu', { id, email_masuk: new Date().toISOString() });
+  eq(await val('select email_masuk from public.cms_pengajuan where id = $1', [id]), null, 'email_masuk dikosongkan');
+  const ambil = (uid, x) => as(uid, () => q('select * from public.pengajuan_konfirmasi($1)', [x]));
+  eq(await ambil(null, id), [{ nama: 'Konfirmasi Tamu', pic_nama: 'Andi Wijaya', pic_email: 'konfirmasitamu@contoh.id' }], 'data untuk Worker');
+  eq((await ambil(null, randomUUID())).length, 0, 'id asal tidak dapat apa pun');
+  await as(null, () => db.query('select public.pengajuan_konfirmasi_terkirim($1)', [id]));
+  eq((await one('select email_masuk is not null as ada from public.cms_pengajuan where id = $1', [id])).ada, true, 'tercatat terkirim');
+  eq((await ambil(null, id)).length, 0, 'konfirmasi kedua ditolak');
+  // pengajuan lama atau yang sudah diproses admin tidak dilayani
+  const lama = randomUUID();
+  await aju(null, 'Konfirmasi Lama', { id: lama });
+  await db.query(`update public.cms_pengajuan set dibuat = now() - interval '31 minutes' where id = $1`, [lama]);
+  eq((await ambil(null, lama)).length, 0, 'lebih dari 30 menit');
+  const diproses = randomUUID();
+  await aju(null, 'Konfirmasi Diproses', { id: diproses });
+  await db.query(`update public.cms_pengajuan set status = 'ditolak' where id = $1`, [diproses]);
+  eq((await ambil(null, diproses)).length, 0, 'sudah diproses admin');
+  // tamu tetap tidak bisa membaca atau mengubah tabel secara langsung
+  eq(await as(null, () => q('select email_hasil from public.cms_pengajuan')).then((r) => r.length, () => 0), 0, 'tamu tidak membaca');
+  await as(null, () => db.query(`update public.cms_pengajuan set email_hasil = now()`));
+  eq(await val('select count(*)::int from public.cms_pengajuan where email_hasil is not null'), 0, 'tamu tidak mengubah email_hasil');
+  await db.query(`update public.cms_pengajuan set dibuat = now() - interval '2 hours'`);
+});
+
+await test('pengajuan: admin mencatat email hasil, anggota biasa tidak bisa', async () => {
+  const id = randomUUID();
+  await aju(null, 'Hasil Admin', { id });
+  await as(anggota, () => db.query(`update public.cms_pengajuan set email_hasil = now() where id = $1`, [id]));
+  eq(await val('select email_hasil from public.cms_pengajuan where id = $1', [id]), null, 'anggota tidak bisa');
+  const r = await as(admin, () => q(`update public.cms_pengajuan set status = 'ditolak', email_hasil = now() where id = $1 and email_hasil is null returning id`, [id]));
+  eq(r.length, 1, 'klaim pertama berhasil');
+  const r2 = await as(admin, () => q(`update public.cms_pengajuan set email_hasil = now() where id = $1 and email_hasil is null returning id`, [id]));
+  eq(r2.length, 0, 'klaim kedua kosong, email tidak terkirim dua kali');
+  // ditolak lalu disetujui: email penerimaan harus bisa terkirim
+  await as(admin, () => db.query(`update public.cms_pengajuan set status = 'disetujui' where id = $1`, [id]));
+  eq(await val('select email_hasil from public.cms_pengajuan where id = $1', [id]), null, 'status berubah, email hasil dikosongkan');
 });
 
 await test('storage: tamu hanya mengunggah ke cms/pengajuan/', async () => {

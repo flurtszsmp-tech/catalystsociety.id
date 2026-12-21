@@ -94,8 +94,11 @@ export interface PengajuanMitra {
   pic_wa: string;
   /** slug kartu di cms_komunitas setelah disetujui */
   slug: string | null;
+  /** waktu email konfirmasi dan email hasil (disetujui/ditolak) terkirim ke PIC (migrasi 0009) */
+  email_masuk?: string | null;
+  email_hasil?: string | null;
 }
-export type PengajuanBaru = Omit<PengajuanMitra, 'id' | 'dibuat' | 'status' | 'slug' | 'logo' | 'sampul' | 'ttd'>;
+export type PengajuanBaru = Omit<PengajuanMitra, 'id' | 'dibuat' | 'status' | 'slug' | 'logo' | 'sampul' | 'ttd' | 'email_masuk' | 'email_hasil'>;
 export type GambarPengajuan = { logo: Blob; sampul: Blob | null; ttd: Blob };
 
 export interface RiwayatCms {
@@ -126,9 +129,19 @@ export const logoSrc = (logo: string) => (/^(https:\/\/|data:image\/)/.test(logo
 export const sampulSrc = (s: string) => (/^(https:\/\/|data:image\/)/.test(s) ? s : `/komunitas/sampul/${s}`);
 
 /** Tautan tanpa https:// dilengkapi otomatis; http:// dinaikkan ke https://. */
-export function rapikanTautan(v: string | null): string | null {
+/** Kolom akun di formulir mitra: cukup nama akun, seperti isian sosial di Passport. [awalan tautan, host yang berarti isian sudah tautan] */
+const AKUN: Partial<Record<TautanKey, [string, RegExp]>> = {
+  ig: ['https://www.instagram.com/', /instagram\.com/i],
+  tiktok: ['https://www.tiktok.com/@', /tiktok\.com/i],
+  discord: ['https://discord.gg/', /discord(app)?\.(gg|com)/i],
+};
+
+/** Tambah https:// ke alamat tanpa skema. Dengan key: nama akun saja ("@nama" atau "nama.id") jadi tautan profil; tautan lengkap tidak diubah. */
+export function rapikanTautan(v: string | null, key?: TautanKey): string | null {
   const t = (v ?? '').trim();
   if (!t) return null;
+  const akun = key && AKUN[key];
+  if (akun && !t.includes('/') && !akun[1].test(t) && /^@?[A-Za-z0-9._-]{1,60}$/.test(t)) return akun[0] + t.replace(/^@/, '');
   if (/^https:\/\//i.test(t)) return t;
   if (/^http:\/\//i.test(t)) return `https://${t.slice(7)}`;
   if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(t)) return `https://${t}`;
@@ -259,7 +272,8 @@ export interface CmsRepo {
   /** folder logo (asli) atau sampul (foto backdrop yang sudah dikecilkan). */
   unggahLogo(berkas: Blob, slug: string, folder?: 'logo' | 'sampul'): Promise<string>;
   /** Formulir publik: siapa pun boleh mengirim, hanya admin yang bisa membaca. */
-  kirimPengajuan(p: PengajuanBaru, g: GambarPengajuan): Promise<void>;
+  /** Mengembalikan id pengajuan (dibuat di browser, karena tamu tidak bisa membaca balik) untuk email konfirmasi. */
+  kirimPengajuan(p: PengajuanBaru, g: GambarPengajuan): Promise<string>;
   pengajuan(): Promise<PengajuanMitra[]>;
   ubahPengajuan(id: string, patch: { status: StatusPengajuan; slug?: string | null }): Promise<void>;
   hapusPengajuan(id: string): Promise<void>;
@@ -384,10 +398,12 @@ class SupabaseCms implements CmsRepo {
       if (error) throw galatTamu(pesan(error as PgError, 'Gambar gagal diunggah.'));
       return this.db.storage.from('cms').getPublicUrl(jalur).data.publicUrl;
     };
-    const baris = { ...p, logo: await unggah(g.logo), sampul: g.sampul ? await unggah(g.sampul) : null, ttd: await unggah(g.ttd), setuju: true };
+    const id = crypto.randomUUID();
+    const baris = { ...p, id, logo: await unggah(g.logo), sampul: g.sampul ? await unggah(g.sampul) : null, ttd: await unggah(g.ttd), setuju: true };
     // tanpa .select(): tamu memang tidak boleh membaca kembali isi tabel ini
     const { error } = await this.db.from('cms_pengajuan').insert(baris);
     if (error) throw galatTamu(pesan(error, 'Pengajuan gagal terkirim.'));
+    return id;
   }
 
   async pengajuan() {
@@ -561,6 +577,7 @@ class DemoCms implements CmsRepo {
     } catch {
       throw new Error('Penyimpanan browser penuh (mode demo). Pakai foto yang lebih kecil.');
     }
+    return id;
   }
   async pengajuan() {
     return [...((await this.isi()).pengajuan ?? [])].sort((a, b) => b.dibuat.localeCompare(a.dibuat));

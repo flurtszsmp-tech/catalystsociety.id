@@ -7,15 +7,30 @@
    (migrasi 0008), logo dan foto ke bucket cms folder pengajuan/.
    Tamu tidak bisa membaca balik; admin melihatnya di Admin CMS,
    menu Pengajuan Mitra, lalu mengunduh kontrak yang sudah terisi.
+   Calon mitra bisa melihat preview kontrak (tanpa tanda tangan Catalyst)
+   sebelum mengirim. Sesudah kirim, PIC menerima email konfirmasi; hasil
+   peninjauan dikirim admin lewat email juga (lib/emailMitra.ts).
    =========================================================== */
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { FileButton, FormError, TagInput } from '@/components/ui/form';
 import { BrandMark, Icon } from '@/components/ui/Icon';
 import { KotakTtd, ambilTtd } from '@/components/ui/KotakTtd';
 import { ANGGOTA_CMS, KANAL_CMS, LOGO_TIPE, TAUTAN_CMS, TAUTAN_SAH, getCms, kecilkanFoto, rapikanTautan, type KanalCms, type TautanKey } from '@/lib/cms';
+import { kabariPengajuanMasuk } from '@/lib/emailMitra';
 
 type Isian = Record<'nama' | 'kategori' | 'deskripsi' | 'pic_nama' | 'pic_jabatan' | 'pic_email' | 'pic_wa' | TautanKey, string>;
 const AWAL: Isian = { nama: '', kategori: '', deskripsi: '', pic_nama: '', pic_jabatan: '', pic_email: '', pic_wa: '', wa: '', discord: '', web: '', ig: '', tiktok: '' };
+
+// Instagram, TikTok, dan Discord cukup nama akun atau kode undangan; WhatsApp wajib tautan yang disalin dari WhatsApp
+const TAUTAN_FORM: Record<TautanKey, { ph: string; galat: string }> = {
+  wa: { ph: 'Tempel tautan grup, https://chat.whatsapp.com/...', galat: 'Salin tautan undangan grup atau saluran dari WhatsApp, lalu tempel utuh di sini.' },
+  discord: { ph: 'Kode undangan atau tautan discord.gg/...', galat: 'Isi kode undangan server atau salin tautan undangannya.' },
+  web: { ph: 'komunitasanda.id', galat: 'Isi alamat situs, contoh komunitasanda.id.' },
+  ig: { ph: '@namakomunitas', galat: 'Isi nama akun, contoh @namakomunitas, atau salin tautan profilnya.' },
+  tiktok: { ph: '@namakomunitas', galat: 'Isi nama akun, contoh @namakomunitas, atau salin tautan profilnya.' },
+};
+const TAUTAN_WA = /^https:\/\/(chat\.whatsapp\.com\/|(www\.)?whatsapp\.com\/channel\/|wa\.me\/)[^\s]+$/i;
+const tautanSah = (key: TautanKey, v: string) => TAUTAN_SAH.test(v) && (key !== 'wa' || TAUTAN_WA.test(v)) && (key !== 'web' || new URL(v).hostname.includes('.'));
 
 // ringkasan dokumen Community Partnership 2027 (halaman 3)
 const SYARAT = [
@@ -60,7 +75,8 @@ export function FormMitra() {
   const kanvas = useRef<HTMLCanvasElement>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
-  const [terkirim, setTerkirim] = useState<string | null>(null);
+  const [terkirim, setTerkirim] = useState<{ nama: string; email: string; konfirmasi: boolean } | null>(null);
+  const [pratinjau, setPratinjau] = useState(false);
   const galatRef = useRef<HTMLDivElement>(null);
   const set = (k: keyof Isian) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
 
@@ -84,10 +100,11 @@ export function FormMitra() {
     if (!anggota.length) return 'Pilih minimal satu jenis anggota.';
     if (f.deskripsi.trim().length < 20) return 'Deskripsi komunitas minimal 20 huruf.';
     if (!tautan.some(Boolean)) return 'Isi minimal satu tautan publik komunitas.';
-    const salah = TAUTAN_CMS.find((t, i) => tautan[i] && !TAUTAN_SAH.test(tautan[i]!));
-    if (salah) return `Tautan ${salah.label} tidak sah. Salin alamat lengkapnya, diawali https://`;
+    const salah = TAUTAN_CMS.find((t, i) => tautan[i] && !tautanSah(t.key, tautan[i]!));
+    if (salah) return `Tautan ${salah.label} tidak sah. ${TAUTAN_FORM[salah.key].galat}`;
     if (f.pic_nama.trim().length < 2) return 'Nama PIC wajib diisi.';
     if (f.pic_jabatan.trim().length < 2) return 'Jabatan PIC wajib diisi.';
+    if (!f.pic_email.trim()) return 'Email PIC wajib diisi. Konfirmasi, hasil peninjauan, dan kontrak dikirim ke email ini.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.pic_email.trim())) return 'Email PIC tidak sah.';
     if (!/^\+?[0-9][0-9 ()-]{7,19}$/.test(f.pic_wa.trim())) return 'Nomor WhatsApp PIC tidak sah. Contoh: 0812 3456 7890';
     if (!adaTtd) return 'Tanda tangan PIC dulu di kotak tanda tangan.';
@@ -99,8 +116,8 @@ export function FormMitra() {
     e.preventDefault();
     if (sibuk) return;
     // isian jebakan robot: manusia tidak melihatnya
-    if (new FormData(e.currentTarget).get('perusahaan')) return setTerkirim(f.nama.trim());
-    const tautan = TAUTAN_CMS.map((t) => rapikanTautan(f[t.key]));
+    if (new FormData(e.currentTarget).get('perusahaan')) return setTerkirim({ nama: f.nama.trim(), email: f.pic_email.trim(), konfirmasi: false });
+    const tautan = TAUTAN_CMS.map((t) => rapikanTautan(f[t.key], t.key));
     setF((x) => ({ ...x, ...Object.fromEntries(TAUTAN_CMS.map((t, i) => [t.key, tautan[i] ?? ''])) }));
     const salah = periksa(tautan);
     if (salah) return tampilGalat(salah);
@@ -113,7 +130,8 @@ export function FormMitra() {
         ambilTtd(kanvas.current!),
       ]);
       const link = Object.fromEntries(TAUTAN_CMS.map((t, i) => [t.key, tautan[i]])) as Record<TautanKey, string | null>;
-      await getCms().kirimPengajuan(
+      const email = f.pic_email.trim().toLowerCase();
+      const id = await getCms().kirimPengajuan(
         {
           nama: f.nama.trim(),
           kanal: kanal as KanalCms,
@@ -124,17 +142,40 @@ export function FormMitra() {
           ...link,
           pic_nama: f.pic_nama.trim(),
           pic_jabatan: f.pic_jabatan.trim(),
-          pic_email: f.pic_email.trim().toLowerCase(),
+          pic_email: email,
           pic_wa: f.pic_wa.trim(),
         },
         { logo: logoKecil, sampul: sampulKecil, ttd },
       );
-      setTerkirim(f.nama.trim());
+      const konfirmasi = await kabariPengajuanMasuk(id);
+      setTerkirim({ nama: f.nama.trim(), email, konfirmasi });
       window.scrollTo(0, 0);
     } catch (err) {
       tampilGalat(err instanceof Error ? err.message : 'Pengajuan gagal terkirim. Coba lagi.');
     } finally {
       setSibuk(false);
+    }
+  }
+
+  /** Draf kontrak dari isian saat ini, tanpa tanda tangan Catalyst (baru dipasang setelah disetujui). */
+  async function lihatKontrak() {
+    if (pratinjau) return;
+    if (f.nama.trim().length < 2) return tampilGalat('Isi nama komunitas dulu untuk melihat preview kontrak.');
+    setGalat(null);
+    const { bukaTabPratinjau, buatKontrak, namaBerkasKontrak, tampilkanBerkas } = await import('@/lib/kontrak');
+    const tab = bukaTabPratinjau();
+    setPratinjau(true);
+    let ttd = '';
+    try {
+      if (adaTtd) ttd = URL.createObjectURL(await ambilTtd(kanvas.current!));
+      const pdf = await buatKontrak({ nama: f.nama, pic_nama: f.pic_nama, pic_jabatan: f.pic_jabatan, dibuat: new Date().toISOString(), ttd, status: 'baru' });
+      tampilkanBerkas(pdf, namaBerkasKontrak(f.nama, true), tab);
+    } catch (err) {
+      tab?.close();
+      tampilGalat(err instanceof Error ? err.message : 'Preview kontrak gagal dibuat. Coba lagi.');
+    } finally {
+      if (ttd) URL.revokeObjectURL(ttd);
+      setPratinjau(false);
     }
   }
 
@@ -155,9 +196,15 @@ export function FormMitra() {
       <main className="gm">
         {kepala}
         <div className="gm-isi gm-selesai" role="status">
-          <h1>Pengajuan terkirim</h1>
+          <h1>Menunggu persetujuan</h1>
           <p>
-            Terima kasih. Tim Catalyst meninjau profil {terkirim} dan menghubungi PIC lewat email atau WhatsApp untuk langkah berikutnya.
+            Terima kasih telah mengajukan {terkirim.nama} sebagai Community Partner Catalyst Society. Pengajuan Anda sudah kami terima dan sedang ditinjau
+            oleh tim Catalyst.
+          </p>
+          <p>
+            Hasilnya, disetujui maupun tidak, kami kirim ke <b>{terkirim.email}</b>. Jika disetujui, kontrak Community Partnership 2027 yang sudah
+            ditandatangani Catalyst Society ikut terlampir dalam format PDF.
+            {terkirim.konfirmasi ? ' Email konfirmasi pengajuan sudah kami kirim ke alamat tersebut.' : ''}
           </p>
           <a className="acms-tombol utama" href="/">
             Kembali ke website
@@ -241,20 +288,40 @@ export function FormMitra() {
           </Bagian>
 
           <Bagian judul="Tautan publik" ket="Isi minimal satu. Tombol Gabung di website memakai tautan pertama yang terisi, dari atas ke bawah.">
-            {TAUTAN_CMS.map((t) => (
-              <Bidang key={t.key} label={t.label} htmlFor={`gm-${t.key}`}>
-                <input
-                  id={`gm-${t.key}`}
-                  type="url"
-                  inputMode="url"
-                  value={f[t.key]}
-                  placeholder={t.ph}
-                  maxLength={300}
-                  onChange={set(t.key)}
-                  onBlur={(e) => setF((x) => ({ ...x, [t.key]: rapikanTautan(e.target.value) ?? '' }))}
-                />
-              </Bidang>
-            ))}
+            {TAUTAN_CMS.map((t) => {
+              const ketik = f[t.key].trim();
+              const jadi = rapikanTautan(ketik, t.key);
+              return (
+                <Bidang
+                  key={t.key}
+                  label={t.label}
+                  htmlFor={`gm-${t.key}`}
+                  catatan={
+                    jadi && jadi !== ketik && tautanSah(t.key, jadi) ? (
+                      <>
+                        Tersimpan sebagai <span className="gm-tautan-jadi">{jadi}</span>
+                      </>
+                    ) : t.key === 'wa' ? (
+                      'Salin tautan undangan dari WhatsApp, lalu tempel di sini.'
+                    ) : undefined
+                  }
+                >
+                  <input
+                    id={`gm-${t.key}`}
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={f[t.key]}
+                    placeholder={TAUTAN_FORM[t.key].ph}
+                    maxLength={300}
+                    onChange={set(t.key)}
+                    onBlur={(e) => setF((x) => ({ ...x, [t.key]: rapikanTautan(e.target.value, t.key) ?? '' }))}
+                  />
+                </Bidang>
+              );
+            })}
           </Bagian>
 
           <Bagian judul="Perwakilan komunitas (PIC)" ket="Dipakai untuk administrasi dan komunikasi. Dijaga kerahasiaannya dan tidak dipublikasikan.">
@@ -267,8 +334,8 @@ export function FormMitra() {
               </Bidang>
             </div>
             <div className="acms-berdua">
-              <Bidang label="Email" htmlFor="gm-email">
-                <input id="gm-email" type="email" inputMode="email" value={f.pic_email} onChange={set('pic_email')} maxLength={120} autoComplete="email" />
+              <Bidang label="Email (wajib)" htmlFor="gm-email" catatan="Konfirmasi, hasil peninjauan, dan kontrak PDF dikirim ke email ini.">
+                <input id="gm-email" type="email" inputMode="email" value={f.pic_email} onChange={set('pic_email')} maxLength={120} autoComplete="email" required aria-required />
               </Bidang>
               <Bidang label="WhatsApp" htmlFor="gm-picwa">
                 <input id="gm-picwa" type="tel" inputMode="tel" value={f.pic_wa} onChange={set('pic_wa')} maxLength={20} placeholder="0812 3456 7890" autoComplete="tel" />
@@ -288,6 +355,13 @@ export function FormMitra() {
             <Bidang label="Tanda tangan PIC">
               <KotakTtd kanvas={kanvas} onUbah={setAdaTtd} disabled={sibuk} />
             </Bidang>
+            <div className="gm-pratinjau">
+              <button type="button" className="acms-tombol" onClick={() => void lihatKontrak()} disabled={sibuk || pratinjau}>
+                <Icon name="doc" />
+                {pratinjau ? 'Menyiapkan preview…' : 'Lihat preview kontrak'}
+              </button>
+              <small>Draf PDF berisi data yang Anda isi. Tanda tangan Catalyst Society ditambahkan setelah pengajuan disetujui.</small>
+            </div>
             <label className="gm-setuju">
               <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
               <span>

@@ -243,6 +243,154 @@ async function sambut(req, env, cors) {
   return json({ kirim: true }, 200, cors);
 }
 
+/* ---------- email pengajuan Community Partner ----------
+   POST /mitra {jenis:'masuk', id}: konfirmasi ke PIC sesudah formulir /gabungmitra/ dikirim. Tanpa login:
+     data diambil lewat RPC pengajuan_konfirmasi (migrasi 0009), yang hanya melayani pengajuan baru berumur
+     30 menit dan belum diberi konfirmasi, jadi Worker tidak bisa dipakai mengirim email ke alamat sembarang.
+   POST /mitra {jenis:'hasil', id, pdf?}: email disetujui (kontrak PDF bertanda tangan terlampir) atau ditolak.
+     Hanya admin: baris dibaca dengan token pemanggil lewat RLS (bukan admin = kosong), status dan alamat PIC
+     diambil dari database. email_hasil diklaim dulu supaya email tidak terkirim dua kali. */
+const ID_SAH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TTD_SURAT = 'Hormat kami,\nTim Catalyst Society';
+
+function suratResmi({ subjek, nama, paragraf, tombol, kaki }) {
+  subjek = subjek.replace(/\s+/g, ' ').trim();
+  nama = String(nama).replace(/\s+/g, ' ').trim();
+  const isi = paragraf.map((p) => `<p style="margin:0 0 16px 0;font:400 15px/23px Arial,sans-serif;color:#3f4147">${esc(p)}</p>`).join('');
+  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subjek)}</title></head>
+<body style="margin:0;padding:0;background:#f4f4f5">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 12px"><tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;border:1px solid #e4e4e7">
+      <tr><td style="padding:32px 36px 8px 36px">
+        <img src="${SITUS}/apple-icon.png" width="40" height="40" alt="Catalyst Society" style="display:block;border-radius:10px">
+        <div style="margin-top:14px;font:700 12px/16px Arial,sans-serif;letter-spacing:3px;color:#0b0b0c">CATALYST SOCIETY</div>
+      </td></tr>
+      <tr><td style="padding:16px 36px 0 36px">
+        <p style="margin:0 0 16px 0;font:600 17px/26px Arial,sans-serif;color:#0b0b0c">Yth. ${esc(nama)},</p>
+        ${isi}
+      </td></tr>
+      <tr><td style="padding:0 36px 32px 36px">
+        ${tombol ? `<a href="${esc(tombol[1])}" style="display:inline-block;margin:0 0 24px 0;background:#0b0b0c;color:#ffffff;text-decoration:none;font:600 15px/20px Arial,sans-serif;padding:14px 24px;border-radius:999px">${esc(tombol[0])}</a>` : ''}
+        <p style="margin:0;font:400 15px/23px Arial,sans-serif;color:#3f4147">Hormat kami,<br><b style="color:#0b0b0c">Tim Catalyst Society</b></p>
+      </td></tr>
+    </table>
+    <p style="max-width:560px;margin:16px auto 0 auto;font:400 12px/18px Arial,sans-serif;color:#8a8d94">${esc(kaki)}</p>
+  </td></tr></table>
+</body></html>`;
+  const teks = [`Yth. ${nama},`, '', ...paragraf.flatMap((p) => [p, '']), ...(tombol ? [`${tombol[0]}: ${tombol[1]}`, ''] : []), TTD_SURAT, '', kaki].join('\n');
+  return { subjek, html, teks };
+}
+
+const KAKI_MITRA = 'Anda menerima email ini karena mengajukan komunitas sebagai Community Partner melalui catalystsociety.id/gabungmitra.';
+
+function suratMasuk(r) {
+  return suratResmi({
+    subjek: `Pengajuan Community Partner ${r.nama} sudah kami terima`,
+    nama: r.pic_nama,
+    paragraf: [
+      `Terima kasih telah mengajukan ${r.nama} sebagai Community Partner Catalyst Society. Pengajuan Anda sudah kami terima dan saat ini sedang ditinjau oleh tim Catalyst.`,
+      'Hasil peninjauan, baik disetujui maupun tidak, akan kami sampaikan melalui email ini. Apabila disetujui, kontrak Community Partnership 2027 yang telah ditandatangani Catalyst Society akan kami lampirkan dalam format PDF.',
+      'Apabila ada data pengajuan yang perlu diperbaiki, silakan balas email ini.',
+    ],
+    kaki: KAKI_MITRA,
+  });
+}
+
+function suratDisetujui(r) {
+  return suratResmi({
+    subjek: `Selamat, ${r.nama} resmi menjadi Community Partner Catalyst Society`,
+    nama: r.pic_nama,
+    paragraf: [
+      `Dengan senang hati kami sampaikan bahwa pengajuan ${r.nama} sebagai Community Partner Catalyst Society telah disetujui.`,
+      'Bersama email ini kami lampirkan kontrak Community Partnership 2027 yang telah ditandatangani oleh kedua belah pihak. Mohon simpan dokumen tersebut sebagai arsip resmi kemitraan.',
+      `Profil ${r.nama} kini tampil di daftar komunitas catalystsociety.id. Tim kami akan menghubungi Anda untuk langkah kolaborasi berikutnya.`,
+      `Terima kasih atas kepercayaan Anda. Kami menantikan perjalanan bersama ${r.nama}.`,
+    ],
+    tombol: r.slug ? ['Lihat profil komunitas', `${SITUS}/?k=${encodeURIComponent(r.slug)}`] : null,
+    kaki: KAKI_MITRA,
+  });
+}
+
+function suratDitolak(r) {
+  return suratResmi({
+    subjek: `Hasil pengajuan Community Partner ${r.nama}`,
+    nama: r.pic_nama,
+    paragraf: [
+      `Terima kasih atas minat dan waktu yang telah Anda luangkan untuk mengajukan ${r.nama} sebagai Community Partner Catalyst Society.`,
+      'Setelah kami tinjau dengan saksama, dengan berat hati kami sampaikan bahwa pengajuan ini belum dapat kami terima untuk saat ini. Keputusan ini tidak mengurangi apresiasi kami terhadap kiprah komunitas Anda.',
+      'Anda tetap dapat mengajukan kembali di kemudian hari melalui catalystsociety.id/gabungmitra. Apabila ada pertanyaan, silakan balas email ini.',
+      `Semoga ${r.nama} terus bertumbuh dan memberi dampak bagi anggotanya.`,
+    ],
+    kaki: KAKI_MITRA,
+  });
+}
+
+async function kirimResend(kunci, ke, s, ekstra = {}, kunciUlang) {
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${kunci}`, 'Content-Type': 'application/json', ...(kunciUlang ? { 'Idempotency-Key': kunciUlang } : {}) },
+    body: JSON.stringify({ from: PENGIRIM, to: [ke], reply_to: 'info@catalystsociety.id', subject: s.subjek, html: s.html, text: s.teks, ...ekstra }),
+  });
+  if (!r.ok) console.log('Resend menolak', r.status, (await r.text()).slice(0, 300));
+  return r.ok;
+}
+
+async function mitra(req, env, cors) {
+  const kunci = (env.RESEND_API_KEY || '').trim();
+  if (!kunci) return json({ error: 'Email belum dikonfigurasi.' }, 503, cors);
+  const anon = (req.headers.get('apikey') || '').trim();
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!anon) return json({ error: 'Tidak diizinkan.' }, 401, cors);
+  let isi;
+  try { isi = await req.json(); } catch (e) { return json({ error: 'Format salah.' }, 400, cors); }
+  const id = String(isi.id || '');
+  if (!ID_SAH.test(id)) return json({ error: 'Pengajuan tidak dikenal.' }, 400, cors);
+  const rpc = (nama) => fetch(`${SUPABASE}/rest/v1/rpc/${nama}`, {
+    method: 'POST',
+    headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_id: id }),
+  });
+
+  if (isi.jenis === 'masuk') {
+    const r = await rpc('pengajuan_konfirmasi');
+    if (!r.ok) { console.log('RPC konfirmasi', r.status, (await r.text()).slice(0, 200)); return json({ error: 'Gagal memeriksa pengajuan.' }, 502, cors); }
+    const [baris] = await r.json();
+    if (!baris) return json({ kirim: false }, 200, cors);
+    if (!(await kirimResend(kunci, baris.pic_email, suratMasuk(baris), {}, `mitra-masuk-${id}`))) return json({ error: 'Email konfirmasi gagal dikirim.' }, 502, cors);
+    const t = await rpc('pengajuan_konfirmasi_terkirim');
+    if (!t.ok) console.log('RPC tandai konfirmasi', t.status);
+    return json({ kirim: true }, 200, cors);
+  }
+
+  if (isi.jenis !== 'hasil' || !token) return json({ error: 'Tidak diizinkan.' }, 401, cors);
+  const rest = (query, opsi = {}) => fetch(`${SUPABASE}/rest/v1/cms_pengajuan?id=eq.${id}${query}`, {
+    ...opsi,
+    headers: { apikey: anon, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=representation', ...(opsi.headers || {}) },
+  });
+  const baca = await rest('&select=status,nama,pic_nama,pic_email,slug,email_hasil');
+  const [baris] = baca.ok ? await baca.json() : [];
+  if (!baris) return json({ error: 'Tidak diizinkan.' }, 403, cors);
+  if (baris.status === 'baru') return json({ error: 'Pengajuan belum diputuskan.' }, 400, cors);
+  if (baris.email_hasil) return json({ kirim: false }, 200, cors);
+  let lampiran = {};
+  if (baris.status === 'disetujui') {
+    const pdf = typeof isi.pdf === 'string' ? isi.pdf : '';
+    if (!pdf.startsWith('JVBER') || pdf.length > 14000000) return json({ error: 'Kontrak PDF tidak sah.' }, 400, cors);
+    const berkas = `Kontrak Community Partner ${baris.nama}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    lampiran = { attachments: [{ filename: `${berkas}.pdf`, content: pdf }] };
+  }
+  // klaim dulu: dua klik admin bersamaan tidak mengirim dua email
+  const waktu = new Date().toISOString();
+  const klaim = await rest('&email_hasil=is.null&select=id', { method: 'PATCH', body: JSON.stringify({ email_hasil: waktu }) });
+  if (!klaim.ok || !(await klaim.json()).length) return json({ kirim: false }, 200, cors);
+  const s = baris.status === 'disetujui' ? suratDisetujui(baris) : suratDitolak(baris);
+  if (!(await kirimResend(kunci, baris.pic_email, s, lampiran))) {
+    await rest('', { method: 'PATCH', body: JSON.stringify({ email_hasil: null }), headers: { Prefer: 'return=minimal' } });
+    return json({ error: `Email ${baris.status === 'disetujui' ? 'penerimaan' : 'penolakan'} gagal dikirim.` }, 502, cors);
+  }
+  return json({ kirim: true, waktu }, 200, cors);
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
@@ -258,6 +406,10 @@ export default {
     if (new URL(req.url).pathname === '/sambut') {
       if (kebanyakan('sambut:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak permintaan.' }, 429, cors);
       return sambut(req, env, cors);
+    }
+    if (new URL(req.url).pathname === '/mitra') {
+      if (kebanyakan('mitra:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak permintaan.' }, 429, cors);
+      return mitra(req, env, cors);
     }
     if (!kunciGemini(env)) return json({ error: 'Asisten belum dikonfigurasi.' }, 503, cors);
     if (kebanyakan(req.headers.get('CF-Connecting-IP') || 'x')) return json({ error: 'Terlalu banyak pesan. Coba lagi sebentar lagi.' }, 429, cors);

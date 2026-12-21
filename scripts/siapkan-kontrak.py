@@ -15,6 +15,13 @@ def garis(p, teks_awal, ukuran=None):
     raise SystemExit("tidak ketemu: " + teks_awal)
 p1, p3 = d[0], d[2]
 for t, u in (("Nama komunitas:", 10), ("Perwakilan & jabatan:", 10), ("Nama komunitas:", 9)): p1.add_redact_annot(garis(p1, t, u), fill=False)
+# halaman 1, kotak kiri The Mutual Growth Model: judul "Community Partner" dan label "Nama komunitas:" dihapus.
+# Generator menulis nama komunitas besar dengan label Community Partner kecil di bawahnya, seperti kotak Catalyst Society.
+kotak = pymupdf.Rect(51, 238, 225, 287)
+for t in ("Community Partner", "Nama komunitas:"):
+    rs = p1.search_for(t, clip=kotak)
+    assert len(rs) == 1, (t, rs)
+    p1.add_redact_annot(rs[0], fill=False)
 for t in ("Tanggal:", "Nama & jabatan:"): p3.add_redact_annot(garis(p3, t), fill=False)
 link = p3.search_for("forms.gle/48R7t6zhEfJZWVEs5")[0]
 p3.add_redact_annot(link + (-1, -1, 1, 1), fill=False)

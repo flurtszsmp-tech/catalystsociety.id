@@ -33,15 +33,18 @@ export async function buatKontrak(
 ): Promise<Blob> {
   const sah = p.status === 'disetujui';
   if (sah && !ttdCatalyst) throw new Error('Tanda tangan Catalyst belum diatur. Atur dulu lewat Tanda tangan Catalyst di tab Pengajuan Mitra.');
-  const [{ PDFDocument, rgb }, { default: fontkit }, template, tebal] = await Promise.all([
+  // Lato yang sama dengan PDF desainer: Bold untuk isian, Heavy dan Regular untuk kotak Community Partner halaman 1
+  const [{ PDFDocument, rgb }, { default: fontkit }, template, tebal, sangatTebal, biasa] = await Promise.all([
     import('pdf-lib'),
     import('@pdf-lib/fontkit'),
     ambil('/assets/kontrak/partnership-2027.pdf'),
     ambil('/assets/kontrak/lato-bold.ttf'),
+    ambil('/assets/kontrak/lato-heavy.ttf'),
+    ambil('/assets/kontrak/lato-regular.ttf'),
   ]);
   const doc = await PDFDocument.load(template);
   doc.registerFontkit(fontkit);
-  const font: PDFFont = await doc.embedFont(tebal, { subset: true });
+  const [font, heavy, regular]: PDFFont[] = await Promise.all([tebal, sangatTebal, biasa].map((b) => doc.embedFont(b, { subset: true })));
   const huruf = new Set(font.getCharacterSet());
   // huruf yang tidak ada di Lato (emoji, aksara lain) dibuang supaya tidak jadi kotak kosong
   const bersih = (s: string) => [...s.replace(/\s+/g, ' ').trim()].filter((c) => huruf.has(c.codePointAt(0)!)).join('');
@@ -49,21 +52,25 @@ export async function buatKontrak(
   const tinggi = hal1.getHeight();
   const warna = (hex: number) => rgb(((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255);
 
-  /** Teks panjang dikecilkan sampai 75%, lalu dipotong dengan elipsis kalau masih kepanjangan. */
-  function tulis(hal: PDFPage, teks: string, x: number, garisDasar: number, ukuran: number, hex: number, lebarMaks: number) {
+  /** Teks panjang dikecilkan sampai 75%, lalu dipotong dengan elipsis kalau masih kepanjangan. tengah: x adalah titik tengah teks. */
+  function tulis(hal: PDFPage, teks: string, x: number, garisDasar: number, ukuran: number, hex: number, lebarMaks: number, f: PDFFont = font, tengah = false) {
     let t = bersih(teks);
     let u = ukuran;
-    while (u > ukuran * 0.75 && font.widthOfTextAtSize(t, u) > lebarMaks) u -= 0.25;
-    if (font.widthOfTextAtSize(t, u) > lebarMaks) {
-      while (t.length > 1 && font.widthOfTextAtSize(`${t}…`, u) > lebarMaks) t = t.slice(0, -1);
+    while (u > ukuran * 0.75 && f.widthOfTextAtSize(t, u) > lebarMaks) u -= 0.25;
+    if (f.widthOfTextAtSize(t, u) > lebarMaks) {
+      while (t.length > 1 && f.widthOfTextAtSize(`${t}…`, u) > lebarMaks) t = t.slice(0, -1);
       t = `${t.trimEnd()}…`;
     }
-    hal.drawText(t, { x, y: tinggi - garisDasar, size: u, font, color: warna(hex) });
+    const kiri = tengah ? x - f.widthOfTextAtSize(t, u) / 2 : x;
+    hal.drawText(t, { x: kiri, y: tinggi - garisDasar, size: u, font: f, color: warna(hex) });
   }
 
   const wakil = `${p.pic_nama.trim()} / ${p.pic_jabatan.trim()}`;
-  // halaman 1: kotak Community Partner (kecil) dan kartu Your Community. Our Partner.
-  tulis(hal1, p.nama, 144.6, 272, 9, 0x555963, 76);
+  // halaman 1, kotak kiri The Mutual Growth Model: nama komunitas besar, label Community Partner kecil di bawahnya,
+  // ukuran dan warna sama dengan kotak Catalyst Society / Platform & ekosistem di kanan (template: judul lama dihapus)
+  tulis(hal1, p.nama, 138, 258, 13, 0x17191d, 160, heavy, true);
+  tulis(hal1, 'Community Partner', 138, 272, 9, 0x555963, 160, regular, true);
+  // kartu Your Community. Our Partner.
   tulis(hal1, p.nama, 133.8, 472, 10.5, 0x111214, 218);
   tulis(hal1, wakil, 153.4, 497, 10.5, 0x111214, 198);
   // halaman 3: tanggal (tanggal formulir dikirim) dan nama & jabatan di kolom tanda tangan
@@ -121,6 +128,25 @@ export function simpanBerkas(b: Blob, nama: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+/** Tab kosong yang dibuka langsung saat tombol ditekan (sesudah await, browser memblokir jendela baru). */
+export function bukaTabPratinjau(): Window | null {
+  const tab = window.open('', '_blank');
+  if (tab) {
+    tab.document.title = 'Preview kontrak';
+    tab.document.body.style.font = '15px system-ui, sans-serif';
+    tab.document.body.textContent = 'Menyiapkan preview kontrak…';
+  }
+  return tab;
+}
+
+/** Tampilkan PDF di tab pratinjau; kalau tab diblokir, berkas diunduh. */
+export function tampilkanBerkas(b: Blob, nama: string, tab: Window | null) {
+  if (!tab || tab.closed) return simpanBerkas(b, nama);
+  const url = URL.createObjectURL(b);
+  tab.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 10 * 60000);
 }
 
 export const namaBerkasKontrak = (nama: string, draf = false) => `${draf ? 'Draf ' : ''}Kontrak Community Partner ${nama.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()}.pdf`;

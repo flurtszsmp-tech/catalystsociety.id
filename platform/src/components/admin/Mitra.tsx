@@ -5,7 +5,8 @@
    Admin membaca, mengunduh kontrak terisi (lib/kontrak.ts), lalu
    menyetujui (jadi kartu komunitas di website) atau menolak.
    Tanda tangan Catalyst disimpan privat dan hanya masuk ke kontrak
-   pengajuan yang sudah disetujui.
+   pengajuan yang sudah disetujui. Setujui dan Tolak langsung mengirim
+   email resmi ke PIC (disetujui: kontrak PDF terlampir), lib/emailMitra.ts.
    =========================================================== */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/ui/Dialog';
@@ -25,6 +26,7 @@ import {
   type PengajuanMitra,
   type StatusPengajuan,
 } from '@/lib/cms';
+import { kirimHasilPengajuan } from '@/lib/emailMitra';
 import { safeHref } from '@/lib/url';
 import { FormKomunitas, Gagal, Laci, Muat, waktuLalu } from './Cms';
 
@@ -81,7 +83,25 @@ export function MitraView({
   const buka = data.find((p) => p.id === bukaId) ?? null;
   const ganti = (p: PengajuanMitra) => setData((d) => d.map((x) => (x.id === p.id ? p : x)));
 
+  /** Email hasil ke PIC sesuai status di database. Galat tidak membatalkan keputusan; admin bisa kirim ulang dari detail. */
+  async function kabarkan(p: PengajuanMitra) {
+    const jenis = p.status === 'disetujui' ? 'penerimaan' : 'penolakan';
+    try {
+      const waktu = await kirimHasilPengajuan(p, p.status === 'disetujui' ? await cms.ttdCatalyst() : null);
+      if (waktu === undefined) return; // mode demo: tidak ada email
+      ganti({ ...p, email_hasil: waktu ?? p.email_hasil ?? new Date().toISOString() });
+      toast(waktu ? `Email ${jenis} terkirim ke ${p.pic_email}` : `Email ${jenis} sudah pernah terkirim`);
+    } catch (e) {
+      toast(`Email ${jenis} ke PIC gagal. ${e instanceof Error ? e.message : ''} Kirim ulang dari detail pengajuan.`, 'error');
+    }
+  }
+
   function setujui(p: PengajuanMitra) {
+    // kontrak bertanda tangan Catalyst langsung dikirim ke PIC begitu disetujui
+    if (!ttd) {
+      toast(ttd === null ? 'Atur Tanda tangan Catalyst dulu. Kontrak bertanda tangan dikirim ke PIC begitu pengajuan disetujui.' : 'Tanda tangan Catalyst belum termuat. Muat ulang halaman lalu coba lagi.', 'error');
+      return;
+    }
     const dasar = jadiSlug(p.nama) || 'komunitas';
     let slug = dasar;
     for (let i = 2; kom?.some((k) => k.slug === slug); i++) slug = `${dasar}-${i}`;
@@ -189,6 +209,7 @@ export function MitraView({
           p={buka}
           onClose={() => setBukaId(null)}
           onUbah={ganti}
+          onKabar={kabarkan}
           onSetujui={() => setujui(buka)}
           onHapus={() => {
             setData((d) => d.filter((x) => x.id !== buka.id));
@@ -211,7 +232,11 @@ export function MitraView({
             setKartu(null);
             onKartu(k);
             cms.ubahPengajuan(p.id, { status: 'disetujui', slug: k.slug }).then(
-              () => ganti({ ...p, status: 'disetujui', slug: k.slug }),
+              () => {
+                const baru = { ...p, status: 'disetujui' as const, slug: k.slug };
+                ganti(baru);
+                void kabarkan(baru);
+              },
               (e) => toast(`Kartu sudah dibuat, tapi status pengajuan gagal diperbarui. ${e instanceof Error ? e.message : ''}`, 'error'),
             );
           }}
@@ -225,18 +250,20 @@ function DetailPengajuan({
   p,
   onClose,
   onUbah,
+  onKabar,
   onSetujui,
   onHapus,
 }: {
   p: PengajuanMitra;
   onClose: () => void;
   onUbah: (p: PengajuanMitra) => void;
+  onKabar: (p: PengajuanMitra) => Promise<void>;
   onSetujui: () => void;
   onHapus: () => void;
 }) {
   const toast = useToast();
   const cms = useMemo(() => getCms(), []);
-  const [sibuk, setSibuk] = useState<'kontrak' | 'tolak' | 'hapus' | null>(null);
+  const [sibuk, setSibuk] = useState<'kontrak' | 'tolak' | 'hapus' | 'email' | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [hapus, setHapus] = useState(false);
   const s = STATUS[p.status];
@@ -262,8 +289,18 @@ function DetailPengajuan({
       await cms.ubahPengajuan(p.id, { status: 'ditolak' });
       onUbah({ ...p, status: 'ditolak' });
       toast(`Pengajuan ${p.nama} ditolak`);
+      await onKabar({ ...p, status: 'ditolak' });
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal menyimpan.');
+    } finally {
+      setSibuk(null);
+    }
+  }
+
+  async function kirimUlang() {
+    setSibuk('email');
+    try {
+      await onKabar(p);
     } finally {
       setSibuk(null);
     }
@@ -353,6 +390,17 @@ function DetailPengajuan({
           : 'Draf terisi nama komunitas, PIC, tanggal, dan tanda tangan PIC. Tanda tangan Catalyst baru masuk setelah pengajuan disetujui.'}
       </p>
 
+      {p.status !== 'baru' &&
+        (p.email_hasil ? (
+          <p className="acms-aju-catatan">
+            Email {p.status === 'disetujui' ? 'penerimaan dan kontrak bertanda tangan' : 'penolakan'} terkirim ke PIC {tanggal(p.email_hasil)}.
+          </p>
+        ) : (
+          <button type="button" className="acms-tombol acms-penuh" onClick={() => void kirimUlang()} disabled={!!sibuk}>
+            {sibuk === 'email' ? 'Mengirim email…' : `Kirim email ${p.status === 'disetujui' ? 'penerimaan dan kontrak' : 'penolakan'} ke PIC`}
+          </button>
+        ))}
+
       {p.sampul && <img className="acms-aju-sampul" src={sampulSrc(p.sampul)} alt="Foto backdrop dari komunitas" />}
       <dl className="acms-aju-data">
         {baris('Deskripsi', p.deskripsi || 'Tidak diisi')}
@@ -378,6 +426,7 @@ function DetailPengajuan({
             {p.pic_wa}
           </a>,
         )}
+        {baris('Email konfirmasi', p.email_masuk ? `Terkirim ${tanggal(p.email_masuk)}` : 'Belum terkirim')}
         {baris('Tanda tangan', p.ttd ? <img className="acms-aju-ttd" src={p.ttd} alt={`Tanda tangan ${p.pic_nama}`} /> : 'Tidak ada')}
       </dl>
       <ConfirmDialog

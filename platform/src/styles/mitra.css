@@ -29,7 +29,12 @@
 .gm-kirim .acms-tombol{min-width:220px;min-height:50px;font-size:16px}
 .gm-hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .gm-selesai{padding:64px 0}
-.gm-selesai p{max-width:560px;margin-bottom:28px}
+.gm-selesai p{max-width:560px;margin-bottom:14px}
+.gm-selesai p:last-of-type{margin-bottom:28px}
+.gm-selesai b{color:var(--a-teks);font-weight:600;word-break:break-all}
+.gm-pratinjau{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0 0 20px}
+.gm-pratinjau small{font-size:13px;color:var(--a-redup);line-height:1.5}
+.gm-tautan-jadi{color:var(--a-teks);word-break:break-all}
 @media (max-width:760px){
   .gm-buka{padding-top:32px}
   .gm-bagian{grid-template-columns:1fr;gap:18px;padding-top:26px;margin-top:30px}
