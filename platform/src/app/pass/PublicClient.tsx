@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CvPreviewButton } from '@/components/passport/cv/CvViewer';
+import { CvViewer } from '@/components/passport/cv/CvViewer';
+import { Icon } from '@/components/ui/Icon';
+import { useTr } from '@/lib/i18n/pp';
 import { getRepo } from '@/lib/repo';
 import type { Profile } from '@/lib/types';
 
@@ -21,37 +23,43 @@ export function ViewRecorder({ slug }: { slug: string }) {
 }
 
 /**
- * CV di profil publik, kartu sendiri di kolom kanan. Tautan CV (misalnya Google
- * Drive) atau PDF yang diunggah dibuka sebagai pratinjau, tidak diunduh.
- * RLS yang memutuskan apakah pengunjung boleh membacanya; bila tidak,
- * tombolnya tidak tampil sama sekali.
+ * CV di profil publik, di kotak yang dulu berisi poin CATA (poin hanya terlihat
+ * oleh pemiliknya). Tautan CV (misalnya Google Drive) atau PDF yang diunggah
+ * dibuka sebagai pratinjau, tidak diunduh. RLS yang memutuskan apakah pengunjung
+ * boleh membacanya; halaman hanya memasang kotak ini bila CV memang tersedia.
  */
-export function PublicCv({ profile }: { profile: Pick<Profile, 'id' | 'fullName' | 'cvFileName' | 'cvVisibility'> }) {
+export function CvStat({ profile }: { profile: Pick<Profile, 'id' | 'fullName' | 'cvFileName' | 'cvVisibility'> }) {
+  const tr = useTr();
+  const [buka, setBuka] = useState(false);
+  const load = useCallback(() => getRepo().getCvUrl(profile), [profile]);
+  return (
+    <div className="pass-stat pass-stat-cv">
+      <dt>CV</dt>
+      <dd>
+        <button type="button" className="pass-cv-btn" onClick={() => setBuka(true)}>
+          <Icon name="doc" />
+          {tr('Lihat CV')}
+        </button>
+        {buka && <CvViewer name={profile.fullName} load={load} onClose={() => setBuka(false)} />}
+      </dd>
+    </div>
+  );
+}
+
+/** true bila profil punya CV yang boleh dilihat pengunjung (tautan CV, atau PDF publik). */
+export function useAdaCv(profile: Pick<Profile, 'id' | 'cvFileName' | 'cvVisibility'> | undefined): boolean {
   const [link, setLink] = useState<string | null | undefined>(undefined);
+  const id = profile?.id;
   useEffect(() => {
+    if (!id) return;
     let hidup = true;
     getRepo()
-      .getCvLink(profile.id)
+      .getCvLink(id)
       .then((u) => hidup && setLink(u), () => hidup && setLink(null));
     return () => {
       hidup = false;
     };
-  }, [profile.id]);
-  const load = useCallback(() => getRepo().getCvUrl(profile), [profile]);
-
-  if (link === undefined) return null;
-  const adaBerkas = !!profile.cvFileName && profile.cvVisibility === 'public';
-  if (!link && !adaBerkas) return null;
-  return (
-    <section className="pass-card" aria-labelledby="pass-cv-h">
-      <div className="pass-head">
-        <h2 id="pass-cv-h">CV</h2>
-      </div>
-      <CvPreviewButton
-        name={profile.fullName}
-        sub={link && /drive\.google\.com|docs\.google\.com/.test(link) ? 'Google Drive · pratinjau' : 'Pratinjau tanpa mengunduh'}
-        load={load}
-      />
-    </section>
-  );
+  }, [id]);
+  if (!profile || link === undefined) return false;
+  return !!link || (!!profile.cvFileName && profile.cvVisibility === 'public');
 }

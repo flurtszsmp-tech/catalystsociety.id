@@ -107,9 +107,9 @@ await test('tamu tidak bisa membuka leaderboard', async () => {
 await test('leaderboard sepanjang masa: anonim, peringkat seri, tanpa yang nol', async () => {
   const r = await papan(B);
   eq(r.map((x) => [x.peringkat, x.nama, x.poin, x.saya, x.peserta]), [
-    [1, 'Mxxx Axxx', 300, false, 3],
+    [1, 'Mxxx Axxx', null, false, 3],
     [2, 'Bxxx Dxxx', 100, true, 3],
-    [2, 'Cxxx', 100, false, 3],
+    [2, 'Cxxx', null, false, 3],
   ], 'urutan');
   eq(Object.keys(r[0]).sort(), ['nama', 'peringkat', 'peserta', 'poin', 'saya'], 'tanpa foto, slug, atau id');
 });
@@ -124,7 +124,8 @@ await test('leaderboard mingguan hanya poin sejak Senin', async () => {
   await db.query(`update public.point_events set created_at = now() - interval '30 days' where user_id = $1 and reason = 'stage:builder'`, [A]);
   const r = await papan(B, 'minggu');
   eq(r.map((x) => x.peringkat), [1, 1, 1], 'tiga orang seri di 100');
-  eq(r.find((x) => x.nama === 'Mxxx Axxx').poin, 100, 'poin lama tidak dihitung minggu ini');
+  eq((await papan(A, 'minggu')).find((x) => x.saya).poin, 100, 'poin lama tidak dihitung minggu ini');
+  eq(r.filter((x) => !x.saya).map((x) => x.poin), [null, null], 'EXP orang lain tidak terkirim');
   eq(r.find((x) => x.saya).nama, 'Bxxx Dxxx', 'baris saya');
 });
 
@@ -167,6 +168,37 @@ await test('gelar di profil publik hanya kalau dipilih tampil', async () => {
   await as(A, () => q('select public.set_gelar_publik(false)'));
   eq(await as(null, () => val('select public.gelar_profil($1)', [slugA])), null, 'disembunyikan lagi');
   await rejects(as(null, () => q('select public.set_gelar_publik(true)')), /permission denied/, 'tamu');
+});
+
+await test('poin CATA hanya untuk pemilik dan admin', async () => {
+  await rejects(as(null, () => q('select cata_points from public.profiles')), /permission denied/, 'tamu');
+  await rejects(as(B, () => q('select cata_points from public.profiles')), /permission denied/, 'anggota');
+  eq((await as(B, () => q('select full_name from public.profiles where id = $1', [B]))).length, 1, 'kolom lain tetap terbaca');
+  eq(await as(A, () => val('select public.poin_saya()')), 300, 'poin sendiri');
+  await rejects(as(B, () => q('select * from public.admin_poin()')), /Hanya tim/, 'anggota bukan admin');
+  await rejects(as(B, () => q('select * from public.admin_leaderboard()')), /Hanya tim/, 'anggota bukan admin (leaderboard)');
+  const admin = await signup('Admin', 'info@catalystsociety.id');
+  eq((await as(admin, () => q('select * from public.admin_poin() where id = $1', [A])))[0].cata_points, 300, 'admin lihat poin');
+  const L = await as(admin, () => q('select * from public.admin_leaderboard()'));
+  eq(L.map((x) => [x.peringkat, x.nama, x.poin, !!x.email, !!x.sejak]), [
+    [1, 'Madani Alfairuz', 300, true, true],
+    [2, 'bagas dwi putra', 100, true, true],
+    [2, 'Citra', 100, true, true],
+  ], 'admin lihat nama asli, email, poin, sejak');
+});
+
+await test('sejak kapan di peringkat ikut berubah saat disalip', async () => {
+  const sejak = async (u) => val('select peringkat_sejak from private.leaderboard_saya where user_id = $1', [u]);
+  await db.query(`update private.leaderboard_saya set peringkat_sejak = '2026-01-01' where user_id in ($1, $2)`, [A, B]);
+  await poin(C, 'cert:baru', 500); // C naik ke #1: A turun ke #2, B turun ke #3
+  const rank = async (u) => val('select peringkat_total from private.leaderboard_saya where user_id = $1', [u]);
+  eq([await rank(C), await rank(A), await rank(B)], [1, 2, 3], 'peringkat baru');
+  eq(new Date(await sejak(A)).getFullYear() > 2026 || new Date(await sejak(A)) > new Date('2026-06-01'), true, 'A dicatat ulang');
+  await poin(D, 'cert:kecil', 10); // D masuk di #4: peringkat A, B, C tidak berubah
+  eq((await sejak(B)) > new Date('2026-06-01'), true, 'B dicatat saat turun');
+  const sebelum = await sejak(A);
+  await poin(D, 'cert:kecil2', 5);
+  eq(String(await sejak(A)), String(sebelum), 'tidak berubah kalau peringkat tetap');
 });
 
 await test('hapus akun ikut menghapus status dan notifikasi', async () => {

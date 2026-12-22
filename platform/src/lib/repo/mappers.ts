@@ -12,9 +12,9 @@ import type { Certificate, JourneyClaim, JourneyEvent, Membership, Profile, Prof
 export type Row = Record<string, unknown>;
 
 export const PROFILE_COLS =
-  'id, catalyst_id, slug, full_name, headline, location, about, avatar_path, avatar_url, channel, journey_stage, journey_seen_stage, cata_points, is_verified, is_public, links, skills, roles, cv_file_name, cv_visibility, created_at, updated_at';
+  'id, catalyst_id, slug, full_name, headline, location, about, avatar_path, avatar_url, channel, journey_stage, journey_seen_stage, is_verified, is_public, links, skills, roles, cv_file_name, cv_visibility, created_at, updated_at';
 export const SUMMARY_COLS =
-  'id, slug, full_name, headline, avatar_path, avatar_url, is_verified, journey_stage, channel, cata_points, skills, roles';
+  'id, slug, full_name, headline, avatar_path, avatar_url, is_verified, journey_stage, channel, skills, roles';
 
 export function toProfile(r: Row): Profile {
   return {

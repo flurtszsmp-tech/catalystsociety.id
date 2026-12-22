@@ -10,7 +10,7 @@ import { getRepo } from '@/lib/repo';
 import type { PassportBundle } from '@/lib/types';
 import { Fx } from '@/components/passport/shell/Fx';
 import { PublicBadge, PublicCta, PublicHeader } from './PublicChrome';
-import { PublicCv, ViewRecorder } from './PublicClient';
+import { CvStat, ViewRecorder, useAdaCv } from './PublicClient';
 import '@/styles/ui.css';
 import '@/styles/passport.css';
 import '@/styles/passport-halo.css';
@@ -45,6 +45,7 @@ export default function PublicProfile() {
   }, [b]);
 
   const p = b?.profile;
+  const adaCv = useAdaCv(p);
 
   return (
     <div className={`pass pass-halo ${dmSans.variable}`}>
@@ -80,14 +81,13 @@ export default function PublicProfile() {
           {b && p && (
             <main className="pass-board pass-home">
               <div className="pass-col">
-                <HeroCard profile={p} communities={b.communities.length} badges={b.badges.length} publik gelar={gelar} />
+                <HeroCard profile={p} communities={b.communities.length} badges={b.badges.length} publik gelar={gelar} pengganti={adaCv ? <CvStat profile={p} /> : null} />
                 <ProjectsCard projects={b.projects} />
                 <CommunitiesCard slugs={b.communities} />
                 <JourneyPositionCard profile={p} journey={b.journey} />
               </div>
               <div className="pass-col">
                 <AboutCard profile={p} />
-                <PublicCv profile={p} />
                 <CertificatesCard certificates={b.certificates} />
               </div>
             </main>

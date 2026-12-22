@@ -6,6 +6,7 @@ import '@/styles/passport.css';
 import '@/styles/passport-sections.css';
 import '@/styles/admin.css';
 import '@/styles/admin-cms.css';
+import '@/styles/leaderboard.css';
 
 export const metadata: Metadata = {
   title: { absolute: 'Admin CMS Catalyst' },

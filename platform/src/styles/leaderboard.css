@@ -68,3 +68,15 @@ html.dark-theme .lb-lonceng-panel .lb-lonceng-kosong,html.dark-theme .lb-lonceng
 .lb-ucapan-alasan li{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:5px 0}
 .lb-ucapan-gelar{text-align:left;margin-bottom:14px}
 .lb-ucapan .ui-actions{justify-content:center}
+
+/* ---------- Admin CMS: leaderboard lengkap ---------- */
+.acms-lb{margin-top:20px}
+.acms-lb .adm-table td{vertical-align:middle}
+.acms-lb-lama{display:block;color:var(--muted,#6b6b70);font-size:12px}
+
+/* ---------- profil share: kotak CV menggantikan poin CATA ---------- */
+.pass-stat-cv dd{display:flex}
+.pass-cv-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:14px;font-weight:600;letter-spacing:0}
+.pass-cv-btn:hover,.pass-cv-btn:focus-visible{background:rgba(255,255,255,.22)}
+.pass-cv-btn svg{width:18px;height:18px;flex:none}

@@ -204,7 +204,8 @@ export interface PeopleFilter {
   sameRoles: boolean;
   /** Sembunyikan orang yang sudah saya ikuti. */
   hideFollowing: boolean;
-  sort: 'points_desc' | 'points_asc' | 'newest';
+  /** Urut poin sengaja tidak ada: poin CATA hanya terlihat oleh pemiliknya. */
+  sort: 'newest' | 'nama';
 }
 
 export const DEFAULT_PEOPLE_FILTER: PeopleFilter = {
@@ -215,7 +216,7 @@ export const DEFAULT_PEOPLE_FILTER: PeopleFilter = {
   sameSkills: false,
   sameRoles: false,
   hideFollowing: true,
-  sort: 'points_desc',
+  sort: 'newest',
 };
 
 /* ---------- verifikasi ---------- */
@@ -354,7 +355,8 @@ export type PeriodeLeaderboard = 'minggu' | 'total';
 export interface BarisLeaderboard {
   peringkat: number;
   nama: string;
-  poin: number;
+  /** Hanya terisi di baris sendiri; EXP orang lain tidak dikirim database. */
+  poin: number | null;
   saya: boolean;
   peserta: number;
 }
@@ -366,6 +368,25 @@ export interface LeaderboardSaya {
   /** true bila sedang di 50 besar, berhak memasang gelar #peringkat. */
   masuk: boolean;
   gelarPublik: boolean;
+}
+/** Leaderboard lengkap untuk Admin CMS (public.admin_leaderboard). */
+export interface AdminBarisLeaderboard {
+  userId: string;
+  peringkat: number;
+  peserta: number;
+  nama: string;
+  email: string | null;
+  catalystId: string;
+  slug: string;
+  poin: number;
+  poinMinggu: number;
+  peringkatMinggu: number | null;
+  /** Sejak kapan peringkat ini ditempati. */
+  sejak: string | null;
+  gelarPublik: boolean;
+  tahap: Stage;
+  profilPublik: boolean;
+  terdaftar: string;
 }
 export interface Notifikasi {
   id: number;

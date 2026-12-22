@@ -45,6 +45,7 @@ import type {
   LeaderboardSaya,
   Notifikasi,
   PeriodeLeaderboard,
+  AdminBarisLeaderboard,
 } from '@/lib/types';
 import {
   CLAIM_COLS,
@@ -131,7 +132,13 @@ export class SupabaseRepo implements PassportRepo {
     const id = await this.me();
     const { data, error } = await this.db.from('profiles').select(PROFILE_COLS).eq('id', id).maybeSingle();
     if (error) fail(error, 'Gagal memuat profil.');
-    return data ? toProfile(data) : null;
+    return data ? this.denganPoin(toProfile(data)) : null;
+  }
+
+  /** Poin CATA tidak terbaca lewat tabel profiles (0010_leaderboard.sql); pemilik membacanya lewat poin_saya(). */
+  private async denganPoin(p: Profile): Promise<Profile> {
+    const { data, error } = await this.db.rpc('poin_saya');
+    return error ? p : { ...p, cataPoints: Number(data ?? 0) };
   }
 
   async updateMyProfile(patch: ProfilePatch): Promise<Profile> {
@@ -160,7 +167,7 @@ export class SupabaseRepo implements PassportRepo {
       if (error.code === '23505') throw new RepoError('Alamat profil itu sudah dipakai orang lain.', error);
       fail(error, 'Gagal menyimpan profil.');
     }
-    return toProfile(data);
+    return this.denganPoin(toProfile(data));
   }
 
   async isSlugAvailable(slug: string): Promise<boolean> {
@@ -255,7 +262,7 @@ export class SupabaseRepo implements PassportRepo {
       .select(PROFILE_COLS)
       .single();
     if (error) fail(error, 'Gagal menyimpan profil.');
-    return toProfile(data);
+    return this.denganPoin(toProfile(data));
   }
 
   // ---------- capaian ----------
@@ -561,7 +568,7 @@ export class SupabaseRepo implements PassportRepo {
     const q = query.trim().slice(0, 60).replace(/[%_\\]/g, (m) => `\\${m}`).replace(/[,()]/g, ' ');
     let req = this.db.from('profiles').select(SUMMARY_COLS).eq('is_public', true).neq('id', id).limit(24);
     if (q) req = req.or(`full_name.ilike.%${q}%,headline.ilike.%${q}%`);
-    const { data, error } = await req.order('cata_points', { ascending: false });
+    const { data, error } = await req.order('created_at', { ascending: false });
     if (error) fail(error, 'Gagal mencari profil.');
     return (data ?? []).map(toSummary);
   }
@@ -605,10 +612,7 @@ export class SupabaseRepo implements PassportRepo {
       const ids = (ikut ?? []).map((r: Row) => r.following_id as string);
       if (ids.length) req = req.not('id', 'in', `(${ids.join(',')})`);
     }
-    req =
-      f.sort === 'newest'
-        ? req.order('created_at', { ascending: false })
-        : req.order('cata_points', { ascending: f.sort === 'points_asc' });
+    req = f.sort === 'nama' ? req.order('full_name', { ascending: true }) : req.order('created_at', { ascending: false });
     const { data, error } = await req;
     if (error) fail(error, 'Gagal mencari profil.');
     return (data ?? []).map(toSummary);
@@ -719,9 +723,41 @@ export class SupabaseRepo implements PassportRepo {
   }
 
   async adminProfiles(): Promise<Profile[]> {
-    const { data, error } = await this.db.from('profiles').select(PROFILE_COLS).order('created_at', { ascending: false }).limit(5000);
+    const [{ data, error }, poin] = await Promise.all([
+      this.db.from('profiles').select(PROFILE_COLS).order('created_at', { ascending: false }).limit(5000),
+      this.adminPoin(),
+    ]);
     if (error) fail(error, 'Gagal memuat profil.');
-    return (data ?? []).map(toProfile);
+    return (data ?? []).map((r) => ({ ...toProfile(r), cataPoints: poin.get(r.id as string) ?? 0 }));
+  }
+
+  /** Poin semua anggota untuk admin (public.admin_poin); tabel profiles tidak membuka kolom poin. */
+  private async adminPoin(): Promise<Map<string, number>> {
+    const { data, error } = await this.db.rpc('admin_poin');
+    if (error) fail(error, 'Gagal memuat poin anggota.');
+    return new Map(((data ?? []) as Row[]).map((r) => [r.id as string, Number(r.cata_points)]));
+  }
+
+  async adminLeaderboard(): Promise<AdminBarisLeaderboard[]> {
+    const { data, error } = await this.db.rpc('admin_leaderboard');
+    if (error) fail(error, 'Gagal memuat leaderboard.');
+    return ((data ?? []) as Row[]).map((r) => ({
+      userId: r.user_id as string,
+      peringkat: Number(r.peringkat),
+      peserta: Number(r.peserta),
+      nama: String(r.nama),
+      email: (r.email as string) ?? null,
+      catalystId: String(r.catalyst_id),
+      slug: String(r.slug),
+      poin: Number(r.poin),
+      poinMinggu: Number(r.poin_minggu ?? 0),
+      peringkatMinggu: r.peringkat_minggu == null ? null : Number(r.peringkat_minggu),
+      sejak: (r.sejak as string) ?? null,
+      gelarPublik: !!r.gelar_publik,
+      tahap: r.tahap as Stage,
+      profilPublik: !!r.profil_publik,
+      terdaftar: r.terdaftar as string,
+    }));
   }
 
   async adminActivity(limit = 300): Promise<AdminActivity[]> {
@@ -793,7 +829,7 @@ export class SupabaseRepo implements PassportRepo {
   async adminUserDetail(userId: string): Promise<AdminUserDetail> {
     const { data: row, error } = await this.db.from('profiles').select(PROFILE_COLS).eq('id', userId).maybeSingle();
     if (error || !row) fail(error, 'Profil tidak ditemukan.');
-    const profile = toProfile(row as Row);
+    const profile = { ...toProfile(row as Row), cataPoints: (await this.adminPoin()).get(userId) ?? 0 };
     const dari = new Date();
     dari.setDate(dari.getDate() - 29);
     const [journey, badges, communities, projects, certificates, c, poin, klaim, masukan, lihat, cvLink] = await Promise.all([

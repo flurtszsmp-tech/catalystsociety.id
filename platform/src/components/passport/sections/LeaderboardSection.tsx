@@ -27,7 +27,7 @@ export function LeaderboardSection() {
     <div className="ps2">
       <PageHead
         title="Leaderboard"
-        lead="Peringkat anggota Catalyst menurut EXP, yaitu poin CATA dari aktivitas: naik tahap Journey, sertifikat, dan bergabung dengan komunitas. Semua nama disamarkan."
+        lead="Peringkat anggota Catalyst menurut EXP, yaitu poin CATA dari aktivitas: naik tahap Journey, sertifikat, dan bergabung dengan komunitas. Semua nama disamarkan, dan EXP hanya terlihat oleh pemiliknya."
       />
       <SessionGate loading={loading} error={error} onRetry={() => void reload()}>
         <Card id="lb-saya-title" title="Peringkat Anda">
@@ -96,9 +96,11 @@ export function LeaderboardSection() {
                         {r.nama}
                         {r.saya && <em>{tr('Anda')}</em>}
                       </span>
-                      <span className="lb-poin">
-                        <b>{fmtNumber(r.poin)}</b> EXP
-                      </span>
+                      {r.poin != null && (
+                        <span className="lb-poin">
+                          <b>{fmtNumber(r.poin)}</b> EXP
+                        </span>
+                      )}
                     </li>
                   );
                 })}

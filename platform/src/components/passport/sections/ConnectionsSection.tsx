@@ -19,9 +19,8 @@ type Tab = 'discover' | 'following' | 'followers';
 const DEBOUNCE_MS = 300;
 
 const SORT: { key: PeopleFilter['sort']; label: string }[] = [
-  { key: 'points_desc', label: tk('Poin tertinggi') },
-  { key: 'points_asc', label: tk('Poin terendah') },
   { key: 'newest', label: tk('Terbaru') },
+  { key: 'nama', label: tk('Nama A sampai Z') },
 ];
 
 const CHANNEL_LABEL = new Map(CHANNELS.map((c) => [c.key as string, c.label]));

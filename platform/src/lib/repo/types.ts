@@ -1,6 +1,7 @@
 import type {
   AdminAccount,
   AdminActivity,
+  AdminBarisLeaderboard,
   AdminUserDetail,
   Badge,
   BarisLeaderboard,
@@ -170,6 +171,8 @@ export interface PassportRepo {
   adminCollaborations(): Promise<Collaboration[]>;
   adminUpdateCollaboration(id: string, patch: { status?: CollaborationStatus; adminNote?: string | null }): Promise<void>;
   adminUserDetail(userId: string): Promise<AdminUserDetail>;
+  /** Leaderboard lengkap: nama asli, email, poin, sejak kapan. Hanya admin. */
+  adminLeaderboard(): Promise<AdminBarisLeaderboard[]>;
 
   // ---------- akun ----------
   /** Kata sandi baru untuk akun email, minimal 8 karakter. Akun Google tidak memakainya. */

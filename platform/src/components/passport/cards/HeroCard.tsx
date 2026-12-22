@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { BrandMark, Icon } from '@/components/ui/Icon';
 import { useTr } from '@/lib/i18n/pp';
 import { useLang } from '@/lib/i18n/provider';
@@ -21,10 +22,12 @@ interface Props {
   publik?: boolean;
   /** Gelar #peringkat leaderboard, bila ada dan boleh tampil. */
   gelar?: number | null;
+  /** Di profil publik: kotak pengganti poin CATA (CV). */
+  pengganti?: ReactNode;
 }
 
 /** Kartu hitam Catalyst Passport di puncak dasbor dan profil publik. */
-export function HeroCard({ profile: p, communities, badges, owner = false, shareUrl, publik = false, gelar = null }: Props) {
+export function HeroCard({ profile: p, communities, badges, owner = false, shareUrl, publik = false, gelar = null, pengganti = null }: Props) {
   const tr = useTr();
   const { lang } = useLang();
   const i = stageIndex(p.journeyStage);
@@ -90,7 +93,8 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
         </div>
       </div>
 
-      <dl className={`pass-stats${publik ? ' tanpa-poin' : ''}`}>
+      <dl className={`pass-stats${publik && !pengganti ? ' tanpa-poin' : ''}`}>
+        {publik && pengganti}
         {!publik && (
           <div className="pass-stat">
             <dt>{tr('CATA Points')}</dt>

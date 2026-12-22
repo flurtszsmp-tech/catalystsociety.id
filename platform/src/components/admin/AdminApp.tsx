@@ -38,9 +38,10 @@ import { DIAM_MAKS, ambilTiket, pakaiMasukBaru } from '@/lib/admin-sesi';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import { Gagal, KomunitasCmsView, KontenView, Muat, RiwayatList, type Kamus } from './Cms';
 import { MitraView } from './Mitra';
+import { AdminLeaderboard } from './Leaderboard';
 
-type Tab = 'beranda' | 'komunitas' | 'mitra' | 'konten' | 'pengguna' | 'statistik' | 'aktivitas' | 'verifikasi' | 'kolaborasi' | 'masukan' | 'lainnya';
-const SEMUA_TAB: Tab[] = ['beranda', 'komunitas', 'mitra', 'konten', 'pengguna', 'statistik', 'aktivitas', 'verifikasi', 'kolaborasi', 'masukan', 'lainnya'];
+type Tab = 'beranda' | 'komunitas' | 'mitra' | 'konten' | 'pengguna' | 'statistik' | 'leaderboard' | 'aktivitas' | 'verifikasi' | 'kolaborasi' | 'masukan' | 'lainnya';
+const SEMUA_TAB: Tab[] = ['beranda', 'komunitas', 'mitra', 'konten', 'pengguna', 'statistik', 'leaderboard', 'aktivitas', 'verifikasi', 'kolaborasi', 'masukan', 'lainnya'];
 const JUDUL: Record<Tab, string> = {
   beranda: 'Beranda',
   komunitas: 'Komunitas',
@@ -48,6 +49,7 @@ const JUDUL: Record<Tab, string> = {
   konten: 'Konten Landing',
   pengguna: 'Pengguna',
   statistik: 'Statistik',
+  leaderboard: 'Leaderboard',
   aktivitas: 'Aktivitas',
   verifikasi: 'Verifikasi Journey',
   kolaborasi: 'Kolaborasi',
@@ -297,6 +299,7 @@ export function AdminApp() {
   const PLATFORM: Item[] = [
     { key: 'pengguna', label: 'Pengguna', icon: 'user', n: data?.profiles.length },
     { key: 'statistik', label: 'Statistik', icon: 'chart' },
+    { key: 'leaderboard', label: 'Leaderboard', icon: 'bolt' },
     { key: 'aktivitas', label: 'Aktivitas', icon: 'journey' },
     { key: 'verifikasi', label: 'Verifikasi Journey', icon: 'shield', n: menunggu || undefined },
     { key: 'kolaborasi', label: 'Kolaborasi', icon: 'briefcase', n: kolaborasiBaru || undefined },
@@ -439,6 +442,8 @@ export function AdminApp() {
               </span>
             </button>
           </div>
+        ) : tab === 'leaderboard' ? (
+          <AdminLeaderboard onOpen={setDetail} />
         ) : butuhPlatform && galat ? (
           <Gagal pesan={galat} onMuat={() => void muat()} />
         ) : !data ? (

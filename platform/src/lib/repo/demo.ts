@@ -32,6 +32,7 @@ import {
   type LeaderboardSaya,
   type Notifikasi,
   type PeriodeLeaderboard,
+  type AdminBarisLeaderboard,
 } from '@/lib/types';
 import { safeHref } from '@/lib/url';
 import { LIMITS, RepoError, SLUG_PATTERN, assertFile, cvDisplayName, type PassportRepo } from './types';
@@ -476,7 +477,7 @@ export class DemoRepo implements PassportRepo {
       return true;
     });
     out = [...out].sort((a, b) =>
-      f.sort === 'newest' ? b.slug.localeCompare(a.slug) : ((f.sort === 'points_asc' ? 1 : -1) * ((a.cataPoints ?? 0) - (b.cataPoints ?? 0))),
+      f.sort === 'nama' ? a.fullName.localeCompare(b.fullName, 'id') : b.slug.localeCompare(a.slug),
     );
     return structuredClone(out);
   }
@@ -567,6 +568,14 @@ export class DemoRepo implements PassportRepo {
   }
   async adminUpdateCollaboration(): Promise<void> {
     this.tanpaAdmin();
+  }
+  async adminLeaderboard(): Promise<AdminBarisLeaderboard[]> {
+    // Mode demo: hanya pengguna ini, supaya tampilan Admin CMS bisa dicoba.
+    const p = this.s.profile;
+    if (!p.cataPoints) return [];
+    return [{ userId: p.id, peringkat: 1, peserta: 1, nama: p.fullName, email: 'demo@catalystsociety.id', catalystId: p.catalystId, slug: p.slug,
+      poin: p.cataPoints, poinMinggu: 0, peringkatMinggu: null, sejak: p.createdAt, gelarPublik: this.lb.gelarPublik, tahap: p.journeyStage,
+      profilPublik: p.isPublic, terdaftar: p.createdAt }];
   }
   async adminUserDetail(): Promise<AdminUserDetail> {
     this.tanpaAdmin();
