@@ -36,7 +36,7 @@
   color:var(--a-teks);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gm-baca-lagi svg{width:18px;height:18px;flex:none}
 /* langkah pertama: dokumen kontrak polos */
-.gm-dokumen{display:flex;flex-direction:column;gap:16px;margin:0 0 14px}
+.gm-dokumen{display:flex;flex-direction:column;gap:16px;margin:36px 0 14px}
 .gm-dokumen img{display:block;width:100%;height:auto;border-radius:12px;background:#fff;border:1px solid var(--a-garis);box-shadow:0 18px 40px -28px rgba(0,0,0,.35)}
 .gm-dokumen-ket{font-size:14px;color:var(--a-redup);margin:0 0 20px}
 .gm-dokumen-ket a{color:var(--a-teks);font-weight:600}
@@ -44,6 +44,7 @@
 .gm-tautan-jadi{color:var(--a-teks);word-break:break-all}
 @media (max-width:760px){
   .gm-buka{padding-top:32px}
+  .gm-dokumen{margin-top:28px;gap:12px}
   .gm-bagian{grid-template-columns:1fr;gap:18px;padding-top:26px;margin-top:30px}
   .gm-syarat div{grid-template-columns:1fr;gap:2px}
   .gm-kirim .acms-tombol{width:100%}
