@@ -3,11 +3,12 @@
 --
 --   Setelan disimpan di cms_teks lewat Admin CMS (Konten Landing,
 --   Kalimat dan angka pencapaian):
---     rd.n5_tampil  isi {"id":"ya"} = tampil di landing; tidak ada = sembunyi
+--     rd.n5_tampil  isi {"id":"ya"} = seluruh deretan angka tampil di landing;
+--                   tidak ada = semua angka sembunyi
 --     rd.n5         angka custom; tidak ada = jumlah akun dari database
 --     rd.pengguna   label angka 5
 --   public.jumlah_pengguna() hanya memberi jumlah akun (agregat, tanpa data
---   pribadi) bila angka 5 sedang tampil, atau bila yang bertanya admin.
+--   pribadi) bila deretan angka sedang tampil, atau bila yang bertanya admin.
 --   Aman dijalankan ulang.
 -- ============================================================
 create or replace function public.jumlah_pengguna()

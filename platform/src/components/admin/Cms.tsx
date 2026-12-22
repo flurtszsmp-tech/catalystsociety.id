@@ -587,6 +587,7 @@ export const BAGIAN: { id: string; judul: string; ringkas: string; ikon: string;
     ikon: 'chart',
     isian: [
       { kunci: 'rd.teks', label: 'Kalimat', jenis: 'teks', baris: 4, catatan: 'Kata yang diberi tanda bintang, misalnya *perusahaan*, jadi sorotan.' },
+      { kunci: 'rd.n5_tampil', label: 'Angka tampil di landing', jenis: 'sakelar', catatan: 'Mati = semua angka di bawah kalimat disembunyikan. Nyalakan saat sudah siap ditampilkan.' },
       { kunci: 'rd.n1', label: 'Angka 1', jenis: 'angka' },
       { kunci: 'rd.akses', label: 'Label angka 1', jenis: 'teks', baris: 1 },
       { kunci: 'rd.n2', label: 'Angka 2', jenis: 'angka' },
@@ -595,8 +596,7 @@ export const BAGIAN: { id: string; judul: string; ringkas: string; ikon: string;
       { kunci: 'rd.ekosistem', label: 'Label angka 3', jenis: 'teks', baris: 1 },
       { kunci: 'rd.n4', label: 'Angka 4', jenis: 'angka' },
       { kunci: 'rd.proyek', label: 'Label angka 4', jenis: 'teks', baris: 1 },
-      { kunci: 'rd.n5_tampil', label: 'Angka 5 (jumlah pengguna) tampil di landing', jenis: 'sakelar', catatan: 'Mati = disembunyikan. Nyalakan saat sudah siap ditampilkan.' },
-      { kunci: 'rd.n5', label: 'Angka 5', jenis: 'angka', catatan: 'Kosongkan supaya otomatis memakai jumlah akun Passport di database (angka abu abu di kotak).' },
+      { kunci: 'rd.n5', label: 'Angka 5 (jumlah pengguna)', jenis: 'angka', catatan: 'Kosongkan supaya otomatis memakai jumlah akun Passport di database (angka abu abu di kotak).' },
       { kunci: 'rd.pengguna', label: 'Label angka 5', jenis: 'teks', baris: 1 },
     ],
   },

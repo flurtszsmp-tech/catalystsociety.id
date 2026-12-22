@@ -70,16 +70,18 @@
       });
     });
   }
-  /* Angka 5 di bagian angka pencapaian: sembunyi sampai rd.n5_tampil dinyalakan
-     di Admin CMS. Angka custom (rd.n5) didahulukan, selain itu jumlah akun. */
+  /* Deretan angka pencapaian: seluruhnya sembunyi sampai rd.n5_tampil dinyalakan
+     di Admin CMS. Angka 5 memakai angka custom (rd.n5), selain itu jumlah akun. */
   function pasangPengguna(data) {
+    var deret = document.querySelector('.rd-stats');
     var el = document.querySelector('.rd-pengguna');
-    if (!el || !data) return;
+    if (!deret || !el || !data) return;
     var t = data.teks || {};
     var custom = t['rd.n5'] && typeof t['rd.n5'].id === 'string' ? t['rd.n5'].id.trim() : '';
     var angka = custom || (typeof data.jumlah === 'number' ? data.jumlah.toLocaleString('id-ID') : '');
     el.querySelector('b').textContent = angka;
-    el.hidden = !(angka && t['rd.n5_tampil'] && t['rd.n5_tampil'].id === 'ya');
+    el.hidden = !angka;
+    deret.hidden = !(t['rd.n5_tampil'] && t['rd.n5_tampil'].id === 'ya');
   }
   function bahasaKini() {
     var l = (document.documentElement.lang || 'id').slice(0, 2);
