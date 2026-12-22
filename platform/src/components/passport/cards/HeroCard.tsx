@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { BrandMark, Icon } from '@/components/ui/Icon';
 import { useTr } from '@/lib/i18n/pp';
 import { useLang } from '@/lib/i18n/provider';
@@ -8,6 +7,7 @@ import { Avatar } from './Avatar';
 import { CopyButton } from './CopyButton';
 import { ShareButton } from './ShareButton';
 import { StageSeal } from './StageSeal';
+import { TeksRingkas } from './TeksRingkas';
 import { Gelar } from '../leaderboard/Leaderboard';
 import { angka, stageIndex, stageName } from './format';
 
@@ -22,12 +22,12 @@ interface Props {
   publik?: boolean;
   /** Gelar #peringkat leaderboard, bila ada dan boleh tampil. */
   gelar?: number | null;
-  /** Di profil publik: kotak pengganti poin CATA (CV). */
-  pengganti?: ReactNode;
+  /** Di profil publik: teks about pemilik, di bawah lokasi. */
+  tentang?: string | null;
 }
 
 /** Kartu hitam Catalyst Passport di puncak dasbor dan profil publik. */
-export function HeroCard({ profile: p, communities, badges, owner = false, shareUrl, publik = false, gelar = null, pengganti = null }: Props) {
+export function HeroCard({ profile: p, communities, badges, owner = false, shareUrl, publik = false, gelar = null, tentang }: Props) {
   const tr = useTr();
   const { lang } = useLang();
   const i = stageIndex(p.journeyStage);
@@ -81,6 +81,11 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
               {p.location}
             </div>
           )}
+          {tentang?.trim() && (
+            <div className="pass-hero-about">
+              <TeksRingkas>{tentang}</TeksRingkas>
+            </div>
+          )}
           {p.skills.length > 0 && (
             <ul className="pass-skills" aria-label={tr('Keahlian')}>
               {p.skills.map((s) => (
@@ -93,8 +98,7 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
         </div>
       </div>
 
-      <dl className={`pass-stats${publik && !pengganti ? ' tanpa-poin' : ''}`}>
-        {publik && pengganti}
+      <dl className={`pass-stats${publik ? ' tanpa-poin' : ''}`}>
         {!publik && (
           <div className="pass-stat">
             <dt>{tr('CATA Points')}</dt>

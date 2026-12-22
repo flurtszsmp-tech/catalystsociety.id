@@ -4,7 +4,7 @@
    Bagian Website di Admin CMS: Komunitas dan Konten Landing.
    Data lewat lib/cms.ts; setiap tulis diputuskan database (is_staff).
    =========================================================== */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ConfirmDialog, Modal } from '@/components/ui/Dialog';
 import { FileButton, FormError, TagInput } from '@/components/ui/form';
 import { Icon } from '@/components/ui/Icon';
@@ -566,7 +566,7 @@ export function FormKomunitas({
 
 /* ===================== Konten Landing ===================== */
 
-type Isian = { kunci: string; label: string; jenis: 'teks' | 'angka'; baris?: number; catatan?: string };
+type Isian = { kunci: string; label: string; jenis: 'teks' | 'angka' | 'sakelar'; baris?: number; catatan?: string };
 export const BAGIAN: { id: string; judul: string; ringkas: string; ikon: string; isian: Isian[] }[] = [
   {
     id: 'hero',
@@ -583,7 +583,7 @@ export const BAGIAN: { id: string; judul: string; ringkas: string; ikon: string;
   {
     id: 'angka',
     judul: 'Kalimat dan angka pencapaian',
-    ringkas: 'Kalimat besar dan empat angka di bawahnya',
+    ringkas: 'Kalimat besar dan angka di bawahnya',
     ikon: 'chart',
     isian: [
       { kunci: 'rd.teks', label: 'Kalimat', jenis: 'teks', baris: 4, catatan: 'Kata yang diberi tanda bintang, misalnya *perusahaan*, jadi sorotan.' },
@@ -595,6 +595,9 @@ export const BAGIAN: { id: string; judul: string; ringkas: string; ikon: string;
       { kunci: 'rd.ekosistem', label: 'Label angka 3', jenis: 'teks', baris: 1 },
       { kunci: 'rd.n4', label: 'Angka 4', jenis: 'angka' },
       { kunci: 'rd.proyek', label: 'Label angka 4', jenis: 'teks', baris: 1 },
+      { kunci: 'rd.n5_tampil', label: 'Angka 5 (jumlah pengguna) tampil di landing', jenis: 'sakelar', catatan: 'Mati = disembunyikan. Nyalakan saat sudah siap ditampilkan.' },
+      { kunci: 'rd.n5', label: 'Angka 5', jenis: 'angka', catatan: 'Kosongkan supaya otomatis memakai jumlah akun Passport di database (angka abu abu di kotak).' },
+      { kunci: 'rd.pengguna', label: 'Label angka 5', jenis: 'teks', baris: 1 },
     ],
   },
 ];
@@ -693,6 +696,11 @@ function FormKonten({
   const [galat, setGalat] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
   const [kembali, setKembali] = useState(false);
+  // Jumlah akun sekarang, untuk angka 5 yang dikosongkan (otomatis).
+  const [jumlah, setJumlah] = useState<number | null>(null);
+  useEffect(() => {
+    if (bagian.isian.some((i) => i.kunci === 'rd.n5')) void cms.jumlahPengguna().then(setJumlah);
+  }, [bagian, cms]);
 
   async function tulis(ubah: Record<string, Teks3 | null>, pesanOk: string) {
     setSibuk(true);
@@ -767,13 +775,25 @@ function FormKonten({
         </div>
       )}
       {bagian.isian.map((i) =>
-        i.jenis === 'angka' ? (
+        i.jenis === 'sakelar' ? (
+          <Bidang key={i.kunci} label={i.label} catatan={i.catatan}>
+            <div className="acms-sakelar-baris">
+              <Sakelar
+                on={f[i.kunci].id === 'ya'}
+                label={i.label}
+                disabled={sibuk}
+                onChange={() => setF((x) => ({ ...x, [i.kunci]: { id: x[i.kunci].id === 'ya' ? '' : 'ya' } }))}
+              />
+              <span>{f[i.kunci].id === 'ya' ? 'Tampil' : 'Disembunyikan'}</span>
+            </div>
+          </Bidang>
+        ) : i.jenis === 'angka' ? (
           <Bidang key={i.kunci} label={i.label} htmlFor={`kt-${i.kunci}`} catatan={i.catatan}>
             <input
               id={`kt-${i.kunci}`}
               value={f[i.kunci].id ?? ''}
               maxLength={20}
-              placeholder={bawaan[i.kunci].id}
+              placeholder={i.kunci === 'rd.n5' ? (jumlah != null ? jumlah.toLocaleString('id-ID') : 'Otomatis') : bawaan[i.kunci].id}
               onChange={(e) => {
                 const v = e.target.value;
                 setF((x) => ({ ...x, [i.kunci]: { id: v, en: v, zh: v } }));

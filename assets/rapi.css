@@ -39,6 +39,10 @@ html main#top .rd-st{border:1px solid var(--r-garis)!important;border-radius:20p
 html main#top .rd-st:first-child{padding-left:clamp(18px,1.8vw,24px)!important}
 html main#top .rd-st b{font-size:clamp(30px,3.1vw,46px)!important}
 @media (max-width:980px){html main#top .rd-st:nth-child(n){border:1px solid var(--r-garis)!important;padding-left:18px!important}}
+/* angka 5 (jumlah pengguna) tampil hanya bila dinyalakan di Admin CMS */
+.rd-st[hidden]{display:none!important}
+@media (min-width:981px){html main#top .rd-stats:has(.rd-pengguna:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:980px){html main#top .rd-pengguna{grid-column:1/-1}}
 
 /* baris logo mitra berhenti saat disorot atau difokus, supaya gerak terus menerus bisa dijeda */
 html main#top .pm-row:hover ul,html main#top .pm-row:focus-within ul{animation-play-state:paused!important}

@@ -23,26 +23,24 @@ export function ViewRecorder({ slug }: { slug: string }) {
 }
 
 /**
- * CV di profil publik, di kotak yang dulu berisi poin CATA (poin hanya terlihat
- * oleh pemiliknya). Tautan CV (misalnya Google Drive) atau PDF yang diunggah
- * dibuka sebagai pratinjau, tidak diunduh. RLS yang memutuskan apakah pengunjung
- * boleh membacanya; halaman hanya memasang kotak ini bila CV memang tersedia.
+ * Kotak CV di kolom kanan profil publik. Tautan CV (misalnya Google Drive) atau
+ * PDF yang diunggah dibuka sebagai pratinjau, tidak diunduh. RLS yang memutuskan
+ * apakah pengunjung boleh membacanya; halaman hanya memasang kotak ini bila CV
+ * memang tersedia.
  */
-export function CvStat({ profile }: { profile: Pick<Profile, 'id' | 'fullName' | 'cvFileName' | 'cvVisibility'> }) {
+export function CvCard({ profile }: { profile: Pick<Profile, 'id' | 'fullName' | 'cvFileName' | 'cvVisibility'> }) {
   const tr = useTr();
   const [buka, setBuka] = useState(false);
   const load = useCallback(() => getRepo().getCvUrl(profile), [profile]);
   return (
-    <div className="pass-stat pass-stat-cv">
-      <dt>CV</dt>
-      <dd>
-        <button type="button" className="pass-cv-btn" onClick={() => setBuka(true)}>
-          <Icon name="doc" />
-          {tr('Lihat CV')}
-        </button>
-        {buka && <CvViewer name={profile.fullName} load={load} onClose={() => setBuka(false)} />}
-      </dd>
-    </div>
+    <section className="pass-card pass-cv-card" aria-labelledby="pass-cv-h">
+      <h2 id="pass-cv-h">{tr('CV')}</h2>
+      <button type="button" className="ui-btn ui-btn-primary pass-cv-btn" onClick={() => setBuka(true)}>
+        <Icon name="doc" />
+        {tr('Lihat CV')}
+      </button>
+      {buka && <CvViewer name={profile.fullName} load={load} onClose={() => setBuka(false)} />}
+    </section>
   );
 }
 

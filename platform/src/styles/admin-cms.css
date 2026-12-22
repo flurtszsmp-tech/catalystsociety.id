@@ -88,6 +88,7 @@ button.acms-baris:hover,.acms-baris:has(.acms-buka:hover){background:#fafaf8}
 .acms-bawah{transform:rotate(180deg)}
 .acms-sakelar{width:48px;height:28px;cursor:pointer}
 .acms-sakelar span{width:22px;height:22px}
+.acms-sakelar-baris{display:flex;align-items:center;gap:10px;font-size:14px}
 .acms .ui-switch.on{background:var(--a-hijau)}
 .acms .ui-switch.on span{transform:translateX(20px)}
 

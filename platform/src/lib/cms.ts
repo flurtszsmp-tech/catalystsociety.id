@@ -268,6 +268,8 @@ export interface CmsRepo {
   teks(): Promise<Record<string, Teks3>>;
   /** isi null = kembali ke teks bawaan web. */
   simpanTeks(kunci: string, isi: Teks3 | null): Promise<void>;
+  /** Jumlah akun Passport untuk angka 5 di landing (migrasi 0011). null = belum bisa dihitung. */
+  jumlahPengguna(): Promise<number | null>;
   riwayat(batas: number): Promise<RiwayatCms[]>;
   /** folder logo (asli) atau sampul (foto backdrop yang sudah dikecilkan). */
   unggahLogo(berkas: Blob, slug: string, folder?: 'logo' | 'sampul'): Promise<string>;
@@ -376,6 +378,11 @@ class SupabaseCms implements CmsRepo {
     }
     const { error } = await this.db.from('cms_teks').upsert({ kunci, isi }, { onConflict: 'kunci' });
     if (error) throw pesan(error, 'Gagal menyimpan teks.');
+  }
+
+  async jumlahPengguna() {
+    const { data, error } = await this.db.rpc('jumlah_pengguna');
+    return !error && typeof data === 'number' ? data : null;
   }
 
   async riwayat(batas: number) {
@@ -549,6 +556,9 @@ class DemoCms implements CmsRepo {
     else delete s.teks[kunci];
     this.catat(s, 'cms_teks', kunci, isi ? (lama ? 'ubah' : 'tambah') : 'hapus', lama && { kunci, isi: lama }, isi && { kunci, isi });
     this.tulis(s);
+  }
+  async jumlahPengguna() {
+    return null;
   }
   async riwayat(batas: number) {
     return (await this.isi()).riwayat.slice(0, batas);

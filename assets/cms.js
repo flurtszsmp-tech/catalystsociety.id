@@ -70,6 +70,17 @@
       });
     });
   }
+  /* Angka 5 di bagian angka pencapaian: sembunyi sampai rd.n5_tampil dinyalakan
+     di Admin CMS. Angka custom (rd.n5) didahulukan, selain itu jumlah akun. */
+  function pasangPengguna(data) {
+    var el = document.querySelector('.rd-pengguna');
+    if (!el || !data) return;
+    var t = data.teks || {};
+    var custom = t['rd.n5'] && typeof t['rd.n5'].id === 'string' ? t['rd.n5'].id.trim() : '';
+    var angka = custom || (typeof data.jumlah === 'number' ? data.jumlah.toLocaleString('id-ID') : '');
+    el.querySelector('b').textContent = angka;
+    el.hidden = !(angka && t['rd.n5_tampil'] && t['rd.n5_tampil'].id === 'ya');
+  }
   function bahasaKini() {
     var l = (document.documentElement.lang || 'id').slice(0, 2);
     return l === 'zh' || l === 'en' ? l : 'id';
@@ -95,14 +106,17 @@
     }
     Promise.all([
       minta('cms_komunitas?select=*&tampil=eq.true&order=urutan.asc,nama.asc'),
-      minta('cms_teks?select=kunci,isi')
+      minta('cms_teks?select=kunci,isi'),
+      /* fungsi belum dipasang atau gagal: angka 5 tetap tersembunyi, isi lain jalan terus */
+      minta('rpc/jumlah_pengguna').catch(function () { return null; })
     ]).then(function (h) {
-      var data = { komunitas: bersihKomunitas(h[0]), teks: bersihTeks(h[1]) };
+      var data = { komunitas: bersihKomunitas(h[0]), teks: bersihTeks(h[1]), jumlah: typeof h[2] === 'number' ? h[2] : null };
       var baru = JSON.stringify(data);
       if (simpanan && JSON.stringify(simpanan) === baru) return;
       try { localStorage.setItem(SIMPAN, baru); } catch (e) {}
       simpanan = data;
       pasangTeks(data.teks);
+      pasangPengguna(data);
       /* daftar kosong berarti tabel belum terisi: komunitas bawaan tetap dipakai */
       if (data.komunitas.length && window.CATALYST_PASANG_KOMUNITAS) window.CATALYST_PASANG_KOMUNITAS(data.komunitas);
       if (window.terapkanBahasa) window.terapkanBahasa(bahasaKini());
@@ -112,7 +126,7 @@
   /* Pendengar ini terdaftar lebih dulu dari i18n.js, jadi teks tersimpan
      sudah masuk kamus sebelum bahasa pertama kali diterapkan. */
   document.addEventListener('DOMContentLoaded', function () {
-    if (simpanan) pasangTeks(simpanan.teks);
+    if (simpanan) { pasangTeks(simpanan.teks); pasangPengguna(simpanan); }
     ambil();
   });
 })();

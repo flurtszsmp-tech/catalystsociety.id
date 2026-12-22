@@ -58,19 +58,31 @@ function alamatSingkat(href: string, key: LinkKey): string {
  * Tentang dan tautan sosial. Kanal yang belum diisi tidak ditampilkan sama
  * sekali, juga di dasbor pemilik; kartunya hilang bila keduanya kosong.
  */
-export function AboutCard({ profile: p, ringkas = false }: { profile: Profile; owner?: boolean; /** Dipotong tiga baris dengan Selengkapnya (Home). */ ringkas?: boolean }) {
+export function AboutCard({
+  profile: p,
+  ringkas = false,
+  hanyaSosial = false,
+}: {
+  profile: Profile;
+  owner?: boolean;
+  /** Dipotong tiga baris dengan Selengkapnya (Home). */
+  ringkas?: boolean;
+  /** Profil publik: about sudah tampil di kartu Passport, kotak ini hanya berisi tautan sosial. */
+  hanyaSosial?: boolean;
+}) {
   const tr = useTr();
   const tautan = SOSIAL.flatMap((s) => {
     const href = safeHref(p.links[s.key]);
     return href ? [{ ...s, href, sub: alamatSingkat(href, s.key) }] : [];
   });
 
-  if (!p.about?.trim() && tautan.length === 0) return null;
+  const about = hanyaSosial ? '' : p.about?.trim();
+  if (!about && tautan.length === 0) return null;
 
   return (
     <section className="pass-card pass-about" aria-labelledby="pass-about-h">
-      <h2 id="pass-about-h">{tr('Tentang Saya')}</h2>
-      {p.about?.trim() && (ringkas ? <TeksRingkas>{p.about}</TeksRingkas> : <p>{p.about}</p>)}
+      <h2 id="pass-about-h">{tr(hanyaSosial ? 'Sosial Media' : 'Tentang Saya')}</h2>
+      {about && (ringkas ? <TeksRingkas>{about}</TeksRingkas> : <p>{about}</p>)}
       {tautan.length > 0 && (
         <ul className="pass-links">
           {tautan.map((t) => (

@@ -74,9 +74,16 @@ html.dark-theme .lb-lonceng-panel .lb-lonceng-kosong,html.dark-theme .lb-lonceng
 .acms-lb .adm-table td{vertical-align:middle}
 .acms-lb-lama{display:block;color:var(--muted,#6b6b70);font-size:12px}
 
-/* ---------- profil share: kotak CV menggantikan poin CATA ---------- */
-.pass-stat-cv dd{display:flex}
-.pass-cv-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:14px;font-weight:600;letter-spacing:0}
-.pass-cv-btn:hover,.pass-cv-btn:focus-visible{background:rgba(255,255,255,.22)}
-.pass-cv-btn svg{width:18px;height:18px;flex:none}
+/* ---------- profil share (22 Des): about di kartu Passport, kotak CV, Journey selebar ajakan ---------- */
+.pass-hero-about{margin-top:10px;max-width:62ch}
+.pass-hero-about p{font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.8);white-space:pre-line}
+.pass-hero-about .ps-lebih,.pass-hero-about .ps-lebih:hover{color:#fff;text-decoration-color:rgba(255,255,255,.6)}
+.pass-hero-about .ps-lebih:focus-visible{outline-color:#fff}
+.pass-cv-card .pass-cv-btn{margin-top:12px;width:100%}
+.pub-journey{margin-top:12px}
+
+/* Sosmed di profil share kebalikan dasbor: berwarna sejak awal, monokrom saat disentuh. */
+.pass-public .pass-about .pass-link .pass-link-ico{color:#fff;background:var(--brand,var(--black))}
+html.dark-theme .pass-public .pass-about .pass-link .pass-link-ico{color:var(--brand-ink,#000);background:var(--brand,#fff)}
+.pass-public .pass-about .pass-link:is(:hover,:focus-visible) .pass-link-ico,
+html.dark-theme .pass-public .pass-about .pass-link:is(:hover,:focus-visible) .pass-link-ico{color:var(--h-ink);background:var(--h-garis)}

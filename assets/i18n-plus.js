@@ -124,6 +124,7 @@
     'rd.n2': ['300+', '300+', '300+'],
     'rd.n3': ['100+', '100+', '100+'],
     'rd.n4': ['100+', '100+', '100+'],
+    'rd.pengguna': ['Pengguna Passport', 'Passport Users', 'Passport 用户'],
     'hero.buat': ['Buat Passport kamu', 'Create your Passport', '创建你的 Passport'],
     'hero.jelajah': ['Lihat {jml} komunitas', 'Browse {jml} communities', '浏览 {jml} 个社群'],
     'hero.sert': ['Sertifikat masuk ke Passport kamu', 'Certificate added to your Passport', '证书已存入你的 Passport'],

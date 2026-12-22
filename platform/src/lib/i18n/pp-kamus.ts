@@ -646,6 +646,7 @@ export const PP: Record<string, readonly [string, string]> = {
   "Simpan alamat": ["Save address", "保存地址"],
   "Simpan perubahan": ["Save changes", "保存更改"],
   "Simpan tautan": ["Save link", "保存链接"],
+  "Sosial Media": ["Social Media", "社交媒体"],
   "Status tampil di Pengajuan saya. Bila ditolak, ada catatan dan Anda bisa mengajukan ulang.": ["The status appears under My requests. If rejected, there is a note and you can resubmit.", "状态会显示在“我的申请”中。如未通过，会附上备注，您可以重新提交。"],
   "Strategi Bisnis": ["Business Strategy", "商业策略"],
   "Sudah dipakai orang lain. Coba variasi lain.": ["Already taken. Try another variation.", "已被占用，请换一个。"],

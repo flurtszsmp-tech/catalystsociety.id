@@ -10,7 +10,7 @@ import { getRepo } from '@/lib/repo';
 import type { PassportBundle } from '@/lib/types';
 import { Fx } from '@/components/passport/shell/Fx';
 import { PublicBadge, PublicCta, PublicHeader } from './PublicChrome';
-import { CvStat, ViewRecorder, useAdaCv } from './PublicClient';
+import { CvCard, ViewRecorder, useAdaCv } from './PublicClient';
 import '@/styles/ui.css';
 import '@/styles/passport.css';
 import '@/styles/passport-halo.css';
@@ -81,16 +81,22 @@ export default function PublicProfile() {
           {b && p && (
             <main className="pass-board pass-home">
               <div className="pass-col">
-                <HeroCard profile={p} communities={b.communities.length} badges={b.badges.length} publik gelar={gelar} pengganti={adaCv ? <CvStat profile={p} /> : null} />
+                <HeroCard profile={p} communities={b.communities.length} badges={b.badges.length} publik gelar={gelar} tentang={p.about} />
                 <ProjectsCard projects={b.projects} />
                 <CommunitiesCard slugs={b.communities} />
-                <JourneyPositionCard profile={p} journey={b.journey} />
               </div>
               <div className="pass-col">
-                <AboutCard profile={p} />
+                {adaCv && <CvCard profile={p} />}
+                <AboutCard profile={p} hanyaSosial />
                 <CertificatesCard certificates={b.certificates} />
               </div>
             </main>
+          )}
+          {/* Journey selebar kotak ajakan hitam di bawahnya (permintaan 22 Des). */}
+          {b && p && (
+            <div className="pass-home pub-journey">
+              <JourneyPositionCard profile={p} journey={b.journey} />
+            </div>
           )}
         </div>
         {b && <PublicCta />}
