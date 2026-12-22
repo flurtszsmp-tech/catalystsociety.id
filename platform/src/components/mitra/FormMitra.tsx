@@ -7,9 +7,11 @@
    (migrasi 0008), logo dan foto ke bucket cms folder pengajuan/.
    Tamu tidak bisa membaca balik; admin melihatnya di Admin CMS,
    menu Pengajuan Mitra, lalu mengunduh kontrak yang sudah terisi.
-   Calon mitra bisa melihat preview kontrak (tanpa tanda tangan Catalyst)
-   sebelum mengirim. Sesudah kirim, PIC menerima email konfirmasi; hasil
-   peninjauan dikirim admin lewat email juga (lib/emailMitra.ts).
+   Langkah pertama: calon mitra membaca dokumen Community Partnership 2027
+   versi polos (tanpa data dan tanpa tanda tangan Catalyst; gambar halaman
+   dari scripts/gambar-kontrak.py), baru bisa mengisi formulir. Sesudah kirim,
+   PIC menerima email konfirmasi; kalau disetujui, admin mengirim kontrak
+   bertanda tangan Catalyst lewat email (lib/emailMitra.ts).
    =========================================================== */
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { FileButton, FormError, TagInput } from '@/components/ui/form';
@@ -76,7 +78,9 @@ export function FormMitra() {
   const [galat, setGalat] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
   const [terkirim, setTerkirim] = useState<{ nama: string; email: string; konfirmasi: boolean } | null>(null);
-  const [pratinjau, setPratinjau] = useState(false);
+  // langkah pertama: baca ketentuan dulu, baru formulir terbuka
+  const [sudahBaca, setSudahBaca] = useState(false);
+  const [centangBaca, setCentangBaca] = useState(false);
   const galatRef = useRef<HTMLDivElement>(null);
   const set = (k: keyof Isian) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
 
@@ -157,28 +161,6 @@ export function FormMitra() {
     }
   }
 
-  /** Draf kontrak dari isian saat ini, tanpa tanda tangan Catalyst (baru dipasang setelah disetujui). */
-  async function lihatKontrak() {
-    if (pratinjau) return;
-    if (f.nama.trim().length < 2) return tampilGalat('Isi nama komunitas dulu untuk melihat preview kontrak.');
-    setGalat(null);
-    const { bukaTabPratinjau, buatKontrak, namaBerkasKontrak, tampilkanBerkas } = await import('@/lib/kontrak');
-    const tab = bukaTabPratinjau();
-    setPratinjau(true);
-    let ttd = '';
-    try {
-      if (adaTtd) ttd = URL.createObjectURL(await ambilTtd(kanvas.current!));
-      const pdf = await buatKontrak({ nama: f.nama, pic_nama: f.pic_nama, pic_jabatan: f.pic_jabatan, dibuat: new Date().toISOString(), ttd, status: 'baru' });
-      tampilkanBerkas(pdf, namaBerkasKontrak(f.nama, true), tab);
-    } catch (err) {
-      tab?.close();
-      tampilGalat(err instanceof Error ? err.message : 'Preview kontrak gagal dibuat. Coba lagi.');
-    } finally {
-      if (ttd) URL.revokeObjectURL(ttd);
-      setPratinjau(false);
-    }
-  }
-
   const kepala = (
     <div className="gm-kepala">
       <a className="gm-merek" href="/">
@@ -209,6 +191,58 @@ export function FormMitra() {
           <a className="acms-tombol utama" href="/">
             Kembali ke website
           </a>
+        </div>
+      </main>
+    );
+
+  if (!sudahBaca)
+    return (
+      <main className="gm">
+        {kepala}
+        <div className="gm-isi">
+          <div className="gm-buka">
+            <h1>Ketentuan Community Partner</h1>
+            <p>
+              Baca dulu dokumen Community Partnership 2027 di bawah. Setelah itu Anda bisa mengisi formulir pengajuan. Tanda tangan Catalyst Society
+              ditambahkan setelah pengajuan disetujui, lalu kontrak lengkap dikirim ke email PIC.
+            </p>
+          </div>
+          <div className="gm-dokumen">
+            {[1, 2, 3].map((n) => (
+              <img
+                key={n}
+                src={`/assets/kontrak/hal-${n}.webp`}
+                alt={`Halaman ${n} dari 3, dokumen Community Partnership 2027`}
+                width={1241}
+                height={1754}
+                loading={n === 1 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            ))}
+          </div>
+          <p className="gm-dokumen-ket">
+            Lebih nyaman membaca dalam PDF?{' '}
+            <a href="/assets/kontrak/partnership-2027.pdf" target="_blank" rel="noopener noreferrer">
+              Buka dokumen PDF
+            </a>
+          </p>
+          <div className="gm-lanjut">
+            <label className="gm-setuju">
+              <input type="checkbox" checked={centangBaca} onChange={(e) => setCentangBaca(e.target.checked)} />
+              <span>Saya sudah membaca ketentuan Community Partnership 2027.</span>
+            </label>
+            <button
+              type="button"
+              className="acms-tombol utama"
+              disabled={!centangBaca}
+              onClick={() => {
+                setSudahBaca(true);
+                window.scrollTo(0, 0);
+              }}
+            >
+              Lanjut isi formulir
+            </button>
+          </div>
         </div>
       </main>
     );
@@ -343,7 +377,7 @@ export function FormMitra() {
             </div>
           </Bagian>
 
-          <Bagian judul="Kesepakatan" ket="Ringkasan dokumen Community Partnership 2027. Tanda tangan PIC dipasang di kolom Community Partner pada dokumen kemitraan.">
+          <Bagian judul="Kesepakatan" ket="Ringkasan dokumen Community Partnership 2027 yang sudah Anda baca. Tanda tangan PIC dipasang di kolom Community Partner pada dokumen kemitraan.">
             <dl className="gm-syarat">
               {SYARAT.map(([j, isi]) => (
                 <div key={j}>
@@ -355,13 +389,17 @@ export function FormMitra() {
             <Bidang label="Tanda tangan PIC">
               <KotakTtd kanvas={kanvas} onUbah={setAdaTtd} disabled={sibuk} />
             </Bidang>
-            <div className="gm-pratinjau">
-              <button type="button" className="acms-tombol" onClick={() => void lihatKontrak()} disabled={sibuk || pratinjau}>
-                <Icon name="doc" />
-                {pratinjau ? 'Menyiapkan preview…' : 'Lihat preview kontrak'}
-              </button>
-              <small>Draf PDF berisi data yang Anda isi. Tanda tangan Catalyst Society ditambahkan setelah pengajuan disetujui.</small>
-            </div>
+            <button
+              type="button"
+              className="gm-baca-lagi"
+              onClick={() => {
+                setSudahBaca(false);
+                window.scrollTo(0, 0);
+              }}
+            >
+              <Icon name="doc" />
+              Baca lagi ketentuan lengkap
+            </button>
             <label className="gm-setuju">
               <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
               <span>

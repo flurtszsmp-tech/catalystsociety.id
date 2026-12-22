@@ -130,27 +130,4 @@ export function simpanBerkas(b: Blob, nama: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-/**
- * Tab kosong yang dibuka langsung saat tombol ditekan (sesudah await, browser memblokir jendela baru).
- * null kalau browser tidak bisa menampilkan PDF (misalnya Chrome Android): berkas langsung diunduh dengan nama yang benar.
- */
-export function bukaTabPratinjau(): Window | null {
-  if (navigator.pdfViewerEnabled === false) return null;
-  const tab = window.open('', '_blank');
-  if (tab) {
-    tab.document.title = 'Preview kontrak';
-    tab.document.body.style.font = '15px system-ui, sans-serif';
-    tab.document.body.textContent = 'Menyiapkan preview kontrak…';
-  }
-  return tab;
-}
-
-/** Tampilkan PDF di tab pratinjau; kalau tab diblokir, berkas diunduh. */
-export function tampilkanBerkas(b: Blob, nama: string, tab: Window | null) {
-  if (!tab || tab.closed) return simpanBerkas(b, nama);
-  const url = URL.createObjectURL(b);
-  tab.location.href = url;
-  setTimeout(() => URL.revokeObjectURL(url), 10 * 60000);
-}
-
 export const namaBerkasKontrak = (nama: string, draf = false) => `${draf ? 'Draf ' : ''}Kontrak Community Partner ${nama.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()}.pdf`;
