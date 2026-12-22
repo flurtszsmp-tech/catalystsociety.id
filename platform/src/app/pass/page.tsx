@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AboutCard, CommunitiesCard, JourneyPositionCard, ProjectsCard } from '@/components/passport/cards/ContentCards';
 import { HeroCard } from '@/components/passport/cards/HeroCard';
-import { CertificatesCard, PointsCard } from '@/components/passport/cards/RailCards';
+import { CertificatesCard } from '@/components/passport/cards/RailCards';
 import { ToastProvider } from '@/components/ui/Toast';
 import { dmSans } from '@/lib/fonts';
 import { getRepo } from '@/lib/repo';
@@ -17,6 +17,7 @@ import '@/styles/passport-halo.css';
 import '@/styles/passport-launch.css';
 // ukuran ringkas yang sama dengan dasbor Passport, supaya profil yang dibagikan tidak kebesaran
 import '@/styles/passport-kecil.css';
+import '@/styles/leaderboard.css';
 
 /**
  * Profil publik untuk ekspor statis. Alamat rapinya /pass/<slug>; karena GitHub
@@ -27,12 +28,15 @@ import '@/styles/passport-kecil.css';
  */
 export default function PublicProfile() {
   const [b, setB] = useState<PassportBundle | null | undefined>(undefined);
+  const [gelar, setGelar] = useState<number | null>(null);
 
   useEffect(() => {
     const dariJalur = /^\/pass\/([^/?#]+)\/?$/.exec(window.location.pathname)?.[1];
     const slug = decodeURIComponent(dariJalur ?? new URLSearchParams(window.location.search).get('u') ?? '');
     if (!dariJalur && slug) history.replaceState(history.state, '', `/pass/${encodeURIComponent(slug)}`);
     getRepo().getPublicBundle(slug).then(setB, () => setB(null));
+    // Gelar leaderboard hanya tampil bila pemiliknya memilih public.
+    getRepo().gelarProfil(slug).then(setGelar, () => setGelar(null));
   }, []);
 
   useEffect(() => {
@@ -76,13 +80,12 @@ export default function PublicProfile() {
           {b && p && (
             <main className="pass-board pass-home">
               <div className="pass-col">
-                <HeroCard profile={p} communities={b.communities.length} badges={b.badges.length} />
+                <HeroCard profile={p} communities={b.communities.length} badges={b.badges.length} publik gelar={gelar} />
                 <ProjectsCard projects={b.projects} />
                 <CommunitiesCard slugs={b.communities} />
                 <JourneyPositionCard profile={p} journey={b.journey} />
               </div>
               <div className="pass-col">
-                <PointsCard profile={p} events={[]} />
                 <AboutCard profile={p} />
                 <PublicCv profile={p} />
                 <CertificatesCard certificates={b.certificates} />

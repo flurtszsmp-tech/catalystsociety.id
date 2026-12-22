@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePassport } from '@/components/passport/PassportProvider';
 import { ValueStrip } from '../cards/RailCards';
 import { CelebrationProvider } from '../journey/Celebration';
+import { LeaderboardProvider } from '../leaderboard/Leaderboard';
 import { FeedbackDialog } from './FeedbackDialog';
 import { Fx } from './Fx';
 import { ADMIN_EMAIL } from '@/lib/env';
@@ -139,6 +140,7 @@ export function PassportShell({ children }: { children: ReactNode }) {
   }
 
   return (
+    <LeaderboardProvider>
     <div className="pass-shell">
       <Fx />
       <Sidebar
@@ -160,5 +162,6 @@ export function PassportShell({ children }: { children: ReactNode }) {
         <ValueStrip />
       </div>
     </div>
+    </LeaderboardProvider>
   );
 }

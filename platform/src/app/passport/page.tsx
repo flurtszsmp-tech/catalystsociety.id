@@ -7,6 +7,7 @@ import { BadgesCard, CertificatesCard, PointsCard } from '@/components/passport/
 import { ShareCard } from '@/components/passport/cards/ShareCard';
 import { CvLink } from '@/components/passport/cards/CvLink';
 import { useCelebration } from '@/components/passport/journey/Celebration';
+import { useLeaderboard } from '@/components/passport/leaderboard/Leaderboard';
 import { usePassport } from '@/components/passport/PassportProvider';
 import { publicUrl } from '@/components/passport/profile/links';
 import { useTr } from '@/lib/i18n/pp';
@@ -23,6 +24,7 @@ interface Data {
 
 export default function PassportHome() {
   const { repo, profile, user } = usePassport();
+  const { saya } = useLeaderboard();
   const { openStage } = useCelebration();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +88,7 @@ export default function PassportHome() {
   return (
     <div className="pass-board pass-home">
       <div className="pass-col">
-        <HeroCard profile={profile} communities={data.communities.length} badges={data.badges.length} owner shareUrl={shareUrl} />
+        <HeroCard profile={profile} communities={data.communities.length} badges={data.badges.length} owner shareUrl={shareUrl} gelar={saya?.masuk ? saya.peringkat : null} />
         <AboutCard profile={profile} owner ringkas />
         <JourneyCard profile={profile} journey={data.journey} owner onOpenStage={openStage} />
         <CommunitiesCard slugs={data.communities} owner />

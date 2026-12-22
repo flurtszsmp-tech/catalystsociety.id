@@ -31,6 +31,7 @@ const SHOWCASE: Item[] = [
 const GROWTH: Item[] = [
   { href: '/passport/journey', label: tk('Journey'), icon: 'journey' },
   { href: '/passport/connections', label: tk('Koneksi'), icon: 'network' },
+  { href: '/passport/leaderboard', label: tk('Leaderboard'), icon: 'bolt' },
   { href: '/passport/analytics', label: tk('Analitik'), icon: 'chart' },
 ];
 

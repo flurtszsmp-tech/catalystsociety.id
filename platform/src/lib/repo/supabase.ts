@@ -41,6 +41,10 @@ import type {
   ReviewQueue,
   SessionUser,
   Stage,
+  BarisLeaderboard,
+  LeaderboardSaya,
+  Notifikasi,
+  PeriodeLeaderboard,
 } from '@/lib/types';
 import {
   CLAIM_COLS,
@@ -611,6 +615,62 @@ export class SupabaseRepo implements PassportRepo {
   }
 
   // ---------- masukan ----------
+  // ---------- leaderboard dan notifikasi ----------
+  async leaderboard(periode: PeriodeLeaderboard): Promise<BarisLeaderboard[]> {
+    const { data, error } = await this.db.rpc('leaderboard', { p_periode: periode, p_batas: 50 });
+    if (error) fail(error, 'Gagal memuat leaderboard.');
+    return ((data ?? []) as Row[]).map((r) => ({
+      peringkat: Number(r.peringkat),
+      nama: String(r.nama),
+      poin: Number(r.poin),
+      saya: !!r.saya,
+      peserta: Number(r.peserta),
+    }));
+  }
+
+  async cekLeaderboard(): Promise<LeaderboardSaya | null> {
+    const { data, error } = await this.db.rpc('cek_leaderboard');
+    if (error) fail(error, 'Gagal memeriksa peringkat.');
+    const r = data as Row | null;
+    if (!r) return null;
+    return {
+      peringkat: r.peringkat == null ? null : Number(r.peringkat),
+      peserta: Number(r.peserta ?? 0),
+      poin: Number(r.poin ?? 0),
+      masuk: !!r.masuk,
+      gelarPublik: !!r.gelar_publik,
+    };
+  }
+
+  async setGelarPublik(publik: boolean): Promise<void> {
+    const { error } = await this.db.rpc('set_gelar_publik', { p_publik: publik });
+    if (error) fail(error, 'Gagal menyimpan pilihan gelar.');
+  }
+
+  async gelarProfil(slug: string): Promise<number | null> {
+    const { data, error } = await this.db.rpc('gelar_profil', { p_slug: slug });
+    if (error) return null;
+    return data == null ? null : Number(data);
+  }
+
+  async notifikasi(): Promise<Notifikasi[]> {
+    const { data, error } = await this.db.from('notifications').select('id, kind, data, created_at, read_at').order('created_at', { ascending: false }).limit(30);
+    if (error) fail(error, 'Gagal memuat notifikasi.');
+    return ((data ?? []) as Row[]).map((r) => ({
+      id: Number(r.id),
+      kind: r.kind as Notifikasi['kind'],
+      data: (r.data ?? {}) as Notifikasi['data'],
+      createdAt: r.created_at as string,
+      readAt: (r.read_at as string) ?? null,
+    }));
+  }
+
+  async tandaiNotifikasiDibaca(ids: number[]): Promise<void> {
+    if (!ids.length) return;
+    const { error } = await this.db.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids);
+    if (error) fail(error, 'Gagal menandai notifikasi.');
+  }
+
   async sendFeedback(kind: FeedbackKind, message: string, page: string): Promise<void> {
     const isi = message.trim();
     if (isi.length < 5) throw new RepoError('Tulis masukan minimal 5 karakter.');

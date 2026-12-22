@@ -28,6 +28,10 @@ import {
   type ProjectInput,
   type ReviewQueue,
   type Stage,
+  type BarisLeaderboard,
+  type LeaderboardSaya,
+  type Notifikasi,
+  type PeriodeLeaderboard,
 } from '@/lib/types';
 import { safeHref } from '@/lib/url';
 import { LIMITS, RepoError, SLUG_PATTERN, assertFile, cvDisplayName, type PassportRepo } from './types';
@@ -478,6 +482,52 @@ export class DemoRepo implements PassportRepo {
   }
 
   // ---------- masukan ----------
+  // ---------- leaderboard dan notifikasi ----------
+  // Mode demo hanya punya satu anggota (pengguna ini), jadi leaderboard berisi baris sendiri.
+  // Disimpan di browser supaya notifikasi yang sudah dibaca tidak muncul lagi saat halaman dimuat ulang.
+  private lb: { notif: Notifikasi[]; gelarPublik: boolean } = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('catalyst-demo-lb') || 'null') ?? { notif: [], gelarPublik: false };
+    } catch {
+      return { notif: [], gelarPublik: false };
+    }
+  })();
+  private simpanLb() {
+    try {
+      localStorage.setItem('catalyst-demo-lb', JSON.stringify(this.lb));
+    } catch {}
+  }
+  async leaderboard(_periode: PeriodeLeaderboard): Promise<BarisLeaderboard[]> {
+    const p = this.s.profile;
+    if (!p.cataPoints) return [];
+    const nama = p.fullName.trim().split(/\s+/).slice(0, 2).map((w) => `${w[0]?.toUpperCase() ?? 'A'}xxx`).join(' ');
+    return [{ peringkat: 1, nama, poin: p.cataPoints, saya: true, peserta: 1 }];
+  }
+  async cekLeaderboard(): Promise<LeaderboardSaya | null> {
+    const poin = this.s.profile.cataPoints;
+    const masuk = poin > 0;
+    if (masuk && !this.lb.notif.length) {
+      this.lb.notif = [{ id: 1, kind: 'leaderboard_masuk', data: { peringkat: 1, peserta: 1, poin, rincian: { journey: poin } }, createdAt: new Date().toISOString(), readAt: null }];
+      this.simpanLb();
+    }
+    return { peringkat: masuk ? 1 : null, peserta: masuk ? 1 : 0, poin, masuk, gelarPublik: this.lb.gelarPublik };
+  }
+  async setGelarPublik(publik: boolean) {
+    this.lb.gelarPublik = publik;
+    this.simpanLb();
+  }
+  async gelarProfil(slug: string): Promise<number | null> {
+    return this.lb.gelarPublik && slug === this.s.profile.slug && this.s.profile.cataPoints > 0 ? 1 : null;
+  }
+  async notifikasi(): Promise<Notifikasi[]> {
+    return structuredClone(this.lb.notif);
+  }
+  async tandaiNotifikasiDibaca(ids: number[]) {
+    const kini = new Date().toISOString();
+    this.lb.notif = this.lb.notif.map((n) => (ids.includes(n.id) ? { ...n, readAt: n.readAt ?? kini } : n));
+    this.simpanLb();
+  }
+
   async sendFeedback(_kind: string, message: string) {
     if (message.trim().length < 5) throw new RepoError('Tulis masukan minimal 5 karakter.');
     // Mode demo tidak punya server; masukan tidak dikirim ke mana pun.

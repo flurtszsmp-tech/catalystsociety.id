@@ -503,10 +503,6 @@ function PersonCard({
             {STAGE_INFO[p.journeyStage]?.name}
           </span>
           {p.channel && <span className="cx-tag">{loc(CHANNEL_LABEL.get(p.channel)) || p.channel}</span>}
-          <span className="cx-tag cx-pts">
-            <Icon name="bolt" />
-            {fmtNumber(p.cataPoints ?? 0)}
-          </span>
         </div>
         {shared.length > 0 && (
           <p className="cx-shared">

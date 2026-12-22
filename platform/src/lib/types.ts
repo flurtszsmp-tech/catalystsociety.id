@@ -348,6 +348,33 @@ export interface SessionUser {
   provider: string;
 }
 
+/* ---------- leaderboard (0010_leaderboard.sql) ---------- */
+export type PeriodeLeaderboard = 'minggu' | 'total';
+/** Satu baris leaderboard. Anonim: nama berupa inisial + xxx, tanpa foto dan tautan. */
+export interface BarisLeaderboard {
+  peringkat: number;
+  nama: string;
+  poin: number;
+  saya: boolean;
+  peserta: number;
+}
+/** Peringkat sepanjang masa milik pengguna yang masuk. */
+export interface LeaderboardSaya {
+  peringkat: number | null;
+  peserta: number;
+  poin: number;
+  /** true bila sedang di 50 besar, berhak memasang gelar #peringkat. */
+  masuk: boolean;
+  gelarPublik: boolean;
+}
+export interface Notifikasi {
+  id: number;
+  kind: 'leaderboard_masuk';
+  data: { peringkat?: number; peserta?: number; poin?: number; rincian?: Record<string, number> };
+  createdAt: string;
+  readAt: string | null;
+}
+
 /** Seluruh isi Passport satu orang, dipakai halaman publik dan beranda. */
 export interface PassportBundle {
   profile: Profile;

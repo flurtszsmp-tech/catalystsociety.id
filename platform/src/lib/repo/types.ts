@@ -3,6 +3,7 @@ import type {
   AdminActivity,
   AdminUserDetail,
   Badge,
+  BarisLeaderboard,
   Certificate,
   CertificateInput,
   ClaimInput,
@@ -16,7 +17,10 @@ import type {
   JourneyClaim,
   JourneyEvent,
   JourneyProgress,
+  LeaderboardSaya,
   Membership,
+  Notifikasi,
+  PeriodeLeaderboard,
   PeopleFilter,
   PointEvent,
   Profile,
@@ -136,6 +140,17 @@ export interface PassportRepo {
    * null berarti tidak ada atau tidak boleh dilihat; keduanya diperlakukan sama.
    */
   getPublicBundle(slug: string): Promise<PassportBundle | null>;
+
+  // ---------- leaderboard dan notifikasi ----------
+  /** Leaderboard anonim. Selalu memuat baris pengguna sendiri bila punya poin. */
+  leaderboard(periode: PeriodeLeaderboard): Promise<BarisLeaderboard[]>;
+  /** Cek peringkat sendiri; membuat notifikasi saat baru masuk 50 besar. */
+  cekLeaderboard(): Promise<LeaderboardSaya | null>;
+  setGelarPublik(publik: boolean): Promise<void>;
+  /** Gelar #peringkat di profil publik, atau null bila disembunyikan pemiliknya. */
+  gelarProfil(slug: string): Promise<number | null>;
+  notifikasi(): Promise<Notifikasi[]>;
+  tandaiNotifikasiDibaca(ids: number[]): Promise<void>;
 
   // ---------- masukan ----------
   sendFeedback(kind: FeedbackKind, message: string, page: string): Promise<void>;

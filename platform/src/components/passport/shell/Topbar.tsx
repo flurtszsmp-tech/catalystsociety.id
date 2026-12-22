@@ -8,6 +8,7 @@ import { useTr } from '@/lib/i18n/pp';
 import type { Profile } from '@/lib/types';
 import { Avatar } from '../cards/Avatar';
 import { StageSeal } from '../cards/StageSeal';
+import { Lonceng } from '../leaderboard/Leaderboard';
 
 interface Props {
   profile: Profile | null;
@@ -61,10 +62,8 @@ export function Topbar({ profile, demo, menuOpen, onMenu }: Props) {
             {tr('Mode demo')}
           </span>
         )}
-        {/* Belum ada sumber notifikasi dan pesan; tombolnya ada tanpa angka palsu. */}
-        <button type="button" className="pass-icobtn" aria-label={tr('Notifikasi (belum ada)')} disabled>
-          <Icon name="bell" />
-        </button>
+        <Lonceng />
+        {/* Pesan belum ada; tombolnya ada tanpa angka palsu. */}
         <button type="button" className="pass-icobtn" aria-label={tr('Pesan (segera hadir)')} disabled>
           <Icon name="chat" />
         </button>

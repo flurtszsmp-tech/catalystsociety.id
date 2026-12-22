@@ -8,6 +8,7 @@ import '@/styles/passport.css';
 import '@/styles/passport-halo.css';
 import '@/styles/passport-launch.css';
 import '@/styles/passport-kecil.css';
+import '@/styles/leaderboard.css';
 
 export const metadata: Metadata = {
   title: { absolute: 'Catalyst Passport', template: '%s · Catalyst Passport' },

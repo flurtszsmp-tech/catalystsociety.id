@@ -7,6 +7,7 @@ import { Avatar } from './Avatar';
 import { CopyButton } from './CopyButton';
 import { ShareButton } from './ShareButton';
 import { StageSeal } from './StageSeal';
+import { Gelar } from '../leaderboard/Leaderboard';
 import { angka, stageIndex, stageName } from './format';
 
 interface Props {
@@ -16,10 +17,14 @@ interface Props {
   /** true di dasbor pemilik: tampilkan Edit Profile dan tombol bagikan. */
   owner?: boolean;
   shareUrl?: string;
+  /** true di profil publik: poin CATA hanya terlihat oleh pemiliknya. */
+  publik?: boolean;
+  /** Gelar #peringkat leaderboard, bila ada dan boleh tampil. */
+  gelar?: number | null;
 }
 
 /** Kartu hitam Catalyst Passport di puncak dasbor dan profil publik. */
-export function HeroCard({ profile: p, communities, badges, owner = false, shareUrl }: Props) {
+export function HeroCard({ profile: p, communities, badges, owner = false, shareUrl, publik = false, gelar = null }: Props) {
   const tr = useTr();
   const { lang } = useLang();
   const i = stageIndex(p.journeyStage);
@@ -64,6 +69,7 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
                 <span className="sr-only">{tr('Terverifikasi')}</span>
               </span>
             )}
+            {gelar ? <Gelar n={gelar} /> : null}
           </h1>
           {p.headline && <div className="pass-role">{p.headline}</div>}
           {p.location && (
@@ -84,14 +90,16 @@ export function HeroCard({ profile: p, communities, badges, owner = false, share
         </div>
       </div>
 
-      <dl className="pass-stats">
-        <div className="pass-stat">
-          <dt>{tr('CATA Points')}</dt>
-          <dd>
-            <Icon name="bolt" />
-            {angka(p.cataPoints, lang)}
-          </dd>
-        </div>
+      <dl className={`pass-stats${publik ? ' tanpa-poin' : ''}`}>
+        {!publik && (
+          <div className="pass-stat">
+            <dt>{tr('CATA Points')}</dt>
+            <dd>
+              <Icon name="bolt" />
+              {angka(p.cataPoints, lang)}
+            </dd>
+          </div>
+        )}
         <div className="pass-stat">
           <dt>{tr('Komunitas')}</dt>
           <dd>{communities}</dd>
