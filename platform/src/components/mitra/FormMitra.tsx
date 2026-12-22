@@ -4,7 +4,8 @@
    Formulir publik Community Partner: catalystsociety.id/gabungmitra/
 
    Siapa pun boleh mengirim. Isian masuk ke tabel cms_pengajuan
-   (migrasi 0008), logo dan foto ke bucket cms folder pengajuan/.
+   (migrasi 0008), logo dan foto ke bucket cms folder pengajuan/, tanda tangan
+   PIC ke bucket privat kontrak. Semuanya lewat tiket sekali pakai (migrasi 0012).
    Tamu tidak bisa membaca balik; admin melihatnya di Admin CMS,
    menu Pengajuan Mitra, lalu mengunduh kontrak yang sudah terisi.
    Langkah pertama: calon mitra membaca dokumen Community Partnership 2027

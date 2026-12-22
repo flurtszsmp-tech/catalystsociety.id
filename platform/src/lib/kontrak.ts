@@ -13,7 +13,7 @@
    =========================================================== */
 import qrcode from 'qrcode-generator';
 import type { PDFFont, PDFPage } from 'pdf-lib';
-import type { PengajuanMitra } from '@/lib/cms';
+import { getCms, type PengajuanMitra } from '@/lib/cms';
 
 export const FORM_MITRA = 'https://catalystsociety.id/gabungmitra/';
 
@@ -78,7 +78,7 @@ export async function buatKontrak(
   tulis(hal3, wakil, 371.6, 802, 9, 0x101114, 186);
   // tanda tangan PIC di atas garis kolom Community Partner (garis di 790), setinggi tanda tangan Catalyst
   if (p.ttd) {
-    const ttd = await doc.embedPng(await ambil(p.ttd, 'Tanda tangan PIC gagal dimuat. Coba lagi.'));
+    const ttd = await doc.embedPng(await (await getCms().ttdPic(p.ttd)).arrayBuffer());
     const s = Math.min(130 / ttd.width, 22 / ttd.height);
     hal3.drawImage(ttd, { x: 308, y: tinggi - 789, width: ttd.width * s, height: ttd.height * s });
   }

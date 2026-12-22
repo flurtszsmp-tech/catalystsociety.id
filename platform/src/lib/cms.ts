@@ -81,7 +81,7 @@ export interface PengajuanMitra {
   deskripsi: string | null;
   logo: string;
   sampul: string | null;
-  /** tanda tangan PIC (PNG transparan) dari kotak tanda tangan di formulir */
+  /** tanda tangan PIC (PNG transparan): jalur di bucket privat kontrak, dibaca lewat ttdPic(). Pengajuan sebelum migrasi 0012 berupa alamat publik. */
   ttd: string;
   web: string | null;
   wa: string | null;
@@ -279,6 +279,8 @@ export interface CmsRepo {
   pengajuan(): Promise<PengajuanMitra[]>;
   ubahPengajuan(id: string, patch: { status: StatusPengajuan; slug?: string | null }): Promise<void>;
   hapusPengajuan(id: string): Promise<void>;
+  /** Gambar tanda tangan PIC. Privat, hanya admin (migrasi 0012). */
+  ttdPic(ttd: string): Promise<Blob>;
   /** Tanda tangan founder Catalyst untuk kontrak yang sudah disetujui. Privat, hanya admin. null = belum diatur. */
   ttdCatalyst(): Promise<Blob | null>;
   simpanTtdCatalyst(b: Blob): Promise<void>;
@@ -399,14 +401,25 @@ class SupabaseCms implements CmsRepo {
   }
 
   async kirimPengajuan(p: PengajuanBaru, g: GambarPengajuan) {
-    const unggah = async (b: Blob) => {
-      const jalur = `pengajuan/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.${ekstensi(b)}`;
-      const { error } = await this.db.storage.from('cms').upload(jalur, b, { contentType: b.type, cacheControl: '31536000', upsert: false });
+    // tiket sekali pakai (migrasi 0012): tanpa ini unggahan dan pengajuan ditolak, dan jumlahnya dibatasi per jaringan
+    const { data: tiket, error: galatTiket } = await this.db.rpc('mulai_pengajuan');
+    if (galatTiket || !tiket) throw galatTamu(pesan(galatTiket, 'Pengajuan gagal dimulai.'));
+    const id = tiket as string;
+    const unggah = async (bucket: 'cms' | 'kontrak', bagian: 'logo' | 'sampul' | 'ttd', b: Blob) => {
+      const jalur = `pengajuan/${id}-${bagian}.${ekstensi(b)}`;
+      const { error } = await this.db.storage.from(bucket).upload(jalur, b, { contentType: b.type, cacheControl: bucket === 'cms' ? '31536000' : '0', upsert: false });
       if (error) throw galatTamu(pesan(error as PgError, 'Gambar gagal diunggah.'));
-      return this.db.storage.from('cms').getPublicUrl(jalur).data.publicUrl;
+      return jalur;
     };
-    const id = crypto.randomUUID();
-    const baris = { ...p, id, logo: await unggah(g.logo), sampul: g.sampul ? await unggah(g.sampul) : null, ttd: await unggah(g.ttd), setuju: true };
+    const publik = async (bagian: 'logo' | 'sampul', b: Blob) => this.db.storage.from('cms').getPublicUrl(await unggah('cms', bagian, b)).data.publicUrl;
+    const baris = {
+      ...p,
+      id,
+      logo: await publik('logo', g.logo),
+      sampul: g.sampul ? await publik('sampul', g.sampul) : null,
+      ttd: await unggah('kontrak', 'ttd', g.ttd),
+      setuju: true,
+    };
     // tanpa .select(): tamu memang tidak boleh membaca kembali isi tabel ini
     const { error } = await this.db.from('cms_pengajuan').insert(baris);
     if (error) throw galatTamu(pesan(error, 'Pengajuan gagal terkirim.'));
@@ -416,7 +429,39 @@ class SupabaseCms implements CmsRepo {
   async pengajuan() {
     const { data, error } = await this.db.from('cms_pengajuan').select('*').order('dibuat', { ascending: false });
     if (error) throw pesan(error, 'Gagal memuat pengajuan mitra.');
-    return (data ?? []) as PengajuanMitra[];
+    return Promise.all(((data ?? []) as PengajuanMitra[]).map((p) => this.privatkanTtd(p)));
+  }
+
+  /**
+   * Pengajuan lama menyimpan tanda tangan di bucket publik. Saat admin membuka daftar, berkasnya disalin ke
+   * bucket privat, barisnya diarahkan ke sana, baru salinan publik dihapus. Gagal di tengah tidak menghilangkan apa pun.
+   * ponytail: bisa dihapus setelah tidak ada lagi cms_pengajuan.ttd berawalan https.
+   */
+  private async privatkanTtd(p: PengajuanMitra): Promise<PengajuanMitra> {
+    const lama = /\/object\/public\/cms\/(pengajuan\/.+)$/.exec(p.ttd)?.[1];
+    if (!lama) return p;
+    try {
+      const baru = `pengajuan/${p.id}-ttd.png`;
+      const { error } = await this.db.storage.from('kontrak').upload(baru, await this.ttdPic(p.ttd), { contentType: 'image/png', cacheControl: '0', upsert: true });
+      if (error) return p;
+      const { data } = await this.db.from('cms_pengajuan').update({ ttd: baru }).eq('id', p.id).select('id');
+      if (!data?.length) return p;
+      await this.db.storage.from('cms').remove([lama]);
+      return { ...p, ttd: baru };
+    } catch {
+      return p;
+    }
+  }
+
+  async ttdPic(ttd: string) {
+    if (/^https:/.test(ttd)) {
+      const r = await fetch(ttd).catch(() => null);
+      if (!r?.ok) throw new Error('Tanda tangan PIC gagal dimuat. Coba lagi.');
+      return r.blob();
+    }
+    const { data, error } = await this.db.storage.from('kontrak').download(ttd);
+    if (error || !data) throw new Error('Tanda tangan PIC gagal dimuat. Coba lagi.');
+    return data;
   }
 
   async ubahPengajuan(id: string, patch: { status: StatusPengajuan; slug?: string | null }) {
@@ -426,9 +471,11 @@ class SupabaseCms implements CmsRepo {
   }
 
   async hapusPengajuan(id: string) {
-    const { data, error } = await this.db.from('cms_pengajuan').delete().eq('id', id).select('id');
+    const { data, error } = await this.db.from('cms_pengajuan').delete().eq('id', id).select('ttd');
     if (error) throw pesan(error, 'Gagal menghapus pengajuan.');
     if (!data?.length) throw new Error('Tidak terhapus. Muat ulang halaman lalu coba lagi.');
+    // tanda tangan adalah data pribadi, jadi ikut dihapus bersama pengajuannya
+    if (/^pengajuan\//.test(data[0].ttd)) await this.db.storage.from('kontrak').remove([data[0].ttd]);
   }
 
   async ttdCatalyst() {
@@ -603,6 +650,9 @@ class DemoCms implements CmsRepo {
     const s = await this.isi();
     s.pengajuan = (s.pengajuan ?? []).filter((x) => x.id !== id);
     this.tulis(s);
+  }
+  async ttdPic(ttd: string) {
+    return (await fetch(ttd)).blob();
   }
   async ttdCatalyst() {
     const t = (await this.isi()).ttdCatalyst;

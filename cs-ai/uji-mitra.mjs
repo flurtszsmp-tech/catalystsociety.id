@@ -51,7 +51,7 @@ const masuk = terkirim[0];
 assert.deepEqual(masuk.isi.to, ['andi@contoh.id']);
 assert.equal(masuk.isi.reply_to, 'info@catalystsociety.id');
 assert.equal(masuk.header['Idempotency-Key'], `mitra-masuk-${ID}`);
-assert.match(masuk.isi.subject, /sudah kami terima/);
+assert.equal(masuk.isi.subject, 'Pengajuan Community Partner Anda sudah kami terima', 'subjek tanpa isian pengirim');
 assert.ok(masuk.isi.html.includes('Komunitas &lt;Uji&gt;') && !masuk.isi.html.includes('<Uji>'), 'nama di HTML di-escape');
 assert.ok(!masuk.isi.attachments, 'konfirmasi tanpa lampiran');
 assert.equal(tandai, 1, 'konfirmasi ditandai terkirim');

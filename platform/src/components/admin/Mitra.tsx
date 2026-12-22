@@ -45,6 +45,30 @@ const nomorWa = (s: string) => {
 const tanggal = (s: string) =>
   new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
 
+/** Tanda tangan PIC dari bucket privat: dimuat dengan sesi admin, bukan lewat alamat publik. */
+function TtdPic({ ttd, nama }: { ttd: string; nama: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [galat, setGalat] = useState(false);
+  useEffect(() => {
+    let alamat = '';
+    let hidup = true;
+    getCms()
+      .ttdPic(ttd)
+      .then((b) => {
+        if (!hidup) return;
+        alamat = URL.createObjectURL(b);
+        setUrl(alamat);
+      })
+      .catch(() => hidup && setGalat(true));
+    return () => {
+      hidup = false;
+      if (alamat) URL.revokeObjectURL(alamat);
+    };
+  }, [ttd]);
+  if (galat) return <>Gagal dimuat</>;
+  return url ? <img className="acms-aju-ttd" src={url} alt={`Tanda tangan ${nama}`} /> : <>Memuat…</>;
+}
+
 export function MitraView({
   data,
   setData,
@@ -427,7 +451,7 @@ function DetailPengajuan({
           </a>,
         )}
         {baris('Email konfirmasi', p.email_masuk ? `Terkirim ${tanggal(p.email_masuk)}` : 'Belum terkirim')}
-        {baris('Tanda tangan', p.ttd ? <img className="acms-aju-ttd" src={p.ttd} alt={`Tanda tangan ${p.pic_nama}`} /> : 'Tidak ada')}
+        {baris('Tanda tangan', p.ttd ? <TtdPic key={p.ttd} ttd={p.ttd} nama={p.pic_nama} /> : 'Tidak ada')}
       </dl>
       <ConfirmDialog
         open={hapus}

@@ -245,8 +245,9 @@ async function sambut(req, env, cors) {
 
 /* ---------- email pengajuan Community Partner ----------
    POST /mitra {jenis:'masuk', id}: konfirmasi ke PIC sesudah formulir /gabungmitra/ dikirim. Tanpa login:
-     data diambil lewat RPC pengajuan_konfirmasi (migrasi 0009), yang hanya melayani pengajuan baru berumur
-     30 menit dan belum diberi konfirmasi, jadi Worker tidak bisa dipakai mengirim email ke alamat sembarang.
+     data diambil lewat RPC pengajuan_konfirmasi (migrasi 0012), yang hanya melayani pengajuan baru bertiket
+     berumur 30 menit, sekali saja, paling banyak 10 email per jam, 30 per hari, dan 2 per alamat per hari.
+     Subjek tidak memuat isian pengirim, supaya email resmi tidak bisa dipakai menyampaikan pesan orang lain.
    POST /mitra {jenis:'hasil', id, pdf?}: email disetujui (kontrak PDF bertanda tangan terlampir) atau ditolak.
      Hanya admin: baris dibaca dengan token pemanggil lewat RLS (bukan admin = kosong), status dan alamat PIC
      diambil dari database. email_hasil diklaim dulu supaya email tidak terkirim dua kali. */
@@ -285,7 +286,7 @@ const KAKI_MITRA = 'Anda menerima email ini karena mengajukan komunitas sebagai 
 
 function suratMasuk(r) {
   return suratResmi({
-    subjek: `Pengajuan Community Partner ${r.nama} sudah kami terima`,
+    subjek: 'Pengajuan Community Partner Anda sudah kami terima',
     nama: r.pic_nama,
     paragraf: [
       `Terima kasih telah mengajukan ${r.nama} sebagai Community Partner Catalyst Society. Pengajuan Anda sudah kami terima dan saat ini sedang ditinjau oleh tim Catalyst.`,
