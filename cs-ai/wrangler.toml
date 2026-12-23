@@ -6,3 +6,9 @@ compatibility_date = "2025-09-01"
 workers_dev = true
 # variabel yang diisi lewat dashboard jangan dihapus saat deploy
 keep_vars = true
+
+# batas permintaan per alamat IP, dipakai worker.js di /, /sambut, dan /mitra (samakan dengan BATAS_PER_MENIT)
+[[ratelimits]]
+name = "BATAS"
+namespace_id = "2701"
+simple = { limit = 12, period = 60 }

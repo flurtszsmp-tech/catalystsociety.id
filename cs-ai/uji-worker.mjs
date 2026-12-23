@@ -38,6 +38,14 @@ assert.equal(opsi.status, 204);
 let terakhir;
 for (let i = 0; i < 13; i++) terakhir = await minta({ pesan: [{ peran: 'user', teks: 'spam' }] }, undefined, '9.9.9.9');
 assert.equal(terakhir.status, 429, 'batas per menit per IP');
+// binding Rate Limiting Cloudflare: dipakai di ketiga jalur, kuncinya terpisah per jalur; galat binding tidak mematikan layanan
+const kunciBatas = [];
+const lewat = (path, BATAS) => worker.fetch(new Request('https://cs.uji' + path, { method: 'POST', headers: { Origin: 'https://catalystsociety.id', 'CF-Connecting-IP': '8.8.4.4' }, body: JSON.stringify({ pesan: [{ peran: 'user', teks: 'hai' }] }) }), { ...env, BATAS });
+const penuh = { limit: async ({ key }) => { kunciBatas.push(key); return { success: false }; } };
+for (const p of ['/', '/sambut', '/mitra']) assert.equal((await lewat(p, penuh)).status, 429, 'binding menahan ' + p);
+assert.deepEqual(kunciBatas, ['cs:8.8.4.4', 'sambut:8.8.4.4', 'mitra:8.8.4.4']);
+assert.equal((await lewat('/', { limit: async () => ({ success: true }) })).status, 200, 'binding mengizinkan');
+assert.equal((await lewat('/', { limit: async () => { throw new Error('binding mati'); } })).status, 200, 'binding galat: batas lama tetap dipakai');
 // ruang passport memakai panduan dan aturan sendiri
 await minta({ ruang: 'passport', pesan: [{ peran: 'user', teks: 'Cara gabung komunitas?' }] }, undefined, '4.4.4.4');
 const sisP = kirimanGemini.body.systemInstruction.parts[0].text;

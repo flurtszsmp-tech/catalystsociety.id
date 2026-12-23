@@ -54,14 +54,17 @@ async function pengetahuan(ruang, origin) {
   return s.teks;
 }
 
-// ponytail: batas per isolate Worker (bukan global); cukup untuk meredam spam biasa,
-// pasang binding Rate Limiting Cloudflare kalau lalu lintas sudah besar.
+// Dua lapis per alamat IP: hitungan di isolate ini, lalu binding Rate Limiting Cloudflare (BATAS di wrangler.toml)
+// yang berlaku untuk semua isolate di satu lokasi. Origin bisa dipalsukan di luar browser, jadi batas ini yang menahan bot.
+// ponytail: batas Cloudflare terpisah per lokasi dan tidak persis; Durable Object kalau perlu batas total yang ketat.
 const jejak = new Map();
-function kebanyakan(ip) {
+async function kebanyakan(env, ip) {
   const kini = Date.now(), daftar = (jejak.get(ip) || []).filter((t) => kini - t < 60000);
   daftar.push(kini); jejak.set(ip, daftar);
   if (jejak.size > 5000) jejak.clear();
-  return daftar.length > BATAS_PER_MENIT;
+  if (daftar.length > BATAS_PER_MENIT) return true;
+  if (!env.BATAS) return false;
+  try { return !(await env.BATAS.limit({ key: ip })).success; } catch (e) { console.log('Batas Cloudflare gagal', String(e).slice(0, 200)); return false; }
 }
 
 function json(isi, status, header) {
@@ -405,15 +408,15 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST' || !boleh) return json({ error: 'Tidak diizinkan.' }, 403, cors);
     if (new URL(req.url).pathname === '/sambut') {
-      if (kebanyakan('sambut:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak permintaan.' }, 429, cors);
+      if (await kebanyakan(env, 'sambut:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak permintaan.' }, 429, cors);
       return sambut(req, env, cors);
     }
     if (new URL(req.url).pathname === '/mitra') {
-      if (kebanyakan('mitra:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak permintaan.' }, 429, cors);
+      if (await kebanyakan(env, 'mitra:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak permintaan.' }, 429, cors);
       return mitra(req, env, cors);
     }
     if (!kunciGemini(env)) return json({ error: 'Asisten belum dikonfigurasi.' }, 503, cors);
-    if (kebanyakan(req.headers.get('CF-Connecting-IP') || 'x')) return json({ error: 'Terlalu banyak pesan. Coba lagi sebentar lagi.' }, 429, cors);
+    if (await kebanyakan(env, 'cs:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak pesan. Coba lagi sebentar lagi.' }, 429, cors);
 
     let isi;
     try { isi = await req.json(); } catch (e) { return json({ error: 'Format pesan salah.' }, 400, cors); }
