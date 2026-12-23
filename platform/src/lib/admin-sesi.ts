@@ -18,6 +18,7 @@ const TIKET = 'acms-tiket';
 const DIPAKAI = 'acms-masuk-dipakai';
 const EMAIL = 'acms-email';
 const LUPA = 'acms-lupa';
+const GOOGLE = 'acms-google';
 export const DIAM_MAKS = 30 * 60 * 1000;
 
 function baca(jenis: 'session' | 'local', k: string): string | null {
@@ -52,10 +53,21 @@ export function ambilTiket(): boolean {
   return (tiketTadi = t > 0 && Date.now() - t < 60_000);
 }
 
+/** Dipanggil sebelum pindah ke Google. Login yang sudah ada dianggap terpakai, jadi membatalkan Google tidak membuka admin. */
+export function mulaiGoogle(masukLama: string | null | undefined) {
+  if (masukLama) tulis('local', DIPAKAI, masukLama);
+  tulis('session', GOOGLE, String(Date.now()));
+}
+
 /** Masuk lewat Google atau halaman masuk utama: waktu masuk yang baru (2 menit) membuka admin sekali saja. */
 export function pakaiMasukBaru(waktuMasuk: string | null | undefined): boolean {
   const t = Date.parse(waktuMasuk ?? '');
-  if (!t || Date.now() - t > 120_000 || baca('local', DIPAKAI) === waktuMasuk) return false;
+  const mulai = Number(baca('session', GOOGLE));
+  tulis('session', GOOGLE, null);
+  // Tombol Google ditekan di tab ini: jam laptop dibanding dirinya sendiri, jadi jam yang meleset tidak masalah.
+  const baru = (mulai > 0 && Date.now() - mulai < 600_000) || Date.now() - t < 120_000;
+  // selisih di bawah 1 detik = login yang sama (ketelitian waktu dari server berbeda antar permintaan)
+  if (!t || !baru || Math.abs(Date.parse(baca('local', DIPAKAI) ?? '') - t) < 1000) return false;
   tulis('local', DIPAKAI, waktuMasuk!);
   return true;
 }

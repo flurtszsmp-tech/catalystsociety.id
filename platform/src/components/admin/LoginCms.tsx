@@ -11,7 +11,7 @@ import { terjemah } from '@/components/auth/AuthForm';
 import { BrandMark, GoogleLogo } from '@/components/ui/Icon';
 import { getRepo } from '@/lib/repo';
 import { getBrowserSupabase } from '@/lib/supabase/client';
-import { ambilSandi, emailTerakhir, lupakanAkun, simpanSandi, tandaiMasuk } from '@/lib/admin-sesi';
+import { ambilSandi, emailTerakhir, lupakanAkun, mulaiGoogle, simpanSandi, tandaiMasuk } from '@/lib/admin-sesi';
 
 export function LoginCms() {
   const repo = useMemo(() => getRepo(), []);
@@ -89,6 +89,8 @@ export function LoginCms() {
     if (!sb) return;
     setSibuk('google');
     setPesan(null);
+    const lama = await sb.auth.getSession().catch(() => null);
+    mulaiGoogle(lama?.data.session?.user.last_sign_in_at);
     // Halaman masuk utama menyelesaikan login Google lalu kembali ke /admincms/ (login yang baru saja terjadi dianggap sah).
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/login.html?mode=masuk-link&next=/admincms/` } });
     if (error) {
