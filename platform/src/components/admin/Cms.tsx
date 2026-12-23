@@ -75,6 +75,65 @@ export function Sakelar({ on, label, onChange, disabled }: { on: boolean; label:
   );
 }
 
+/** Bagian landing yang bisa disembunyikan. Angka mati secara bawaan (nyala = 'ya'), pita logo nyala secara bawaan (mati = 'tidak'). */
+export const BAGIAN_LANDING = [
+  { kunci: 'pm.tampil', judul: 'Logo Community Partners', ket: 'Pita logo komunitas yang bergerak', ikon: 'users', bawaan: true },
+  { kunci: 'cp.tampil', judul: 'Logo Corporate Partners', ket: 'Pita logo mitra korporat yang bergerak', ikon: 'briefcase', bawaan: true },
+  { kunci: 'rd.n5_tampil', judul: 'Angka pencapaian', ket: 'Deretan angka di bawah kalimat besar', ikon: 'chart', bawaan: false },
+];
+
+/** Sakelar tampil atau sembunyi per bagian landing. Langsung tersimpan dan tayang begitu ditekan. */
+export function TampilanLanding({
+  teks,
+  kunci,
+  tanpaKomunitas,
+  onTersimpan,
+}: {
+  teks: Record<string, Teks3> | null;
+  /** batasi ke kunci tertentu; kosong = semua */
+  kunci?: string[];
+  /** semua komunitas disembunyikan: pita Community Partners ikut hilang walau sakelarnya nyala */
+  tanpaKomunitas: boolean;
+  onTersimpan: (ubah: Record<string, Teks3 | null>) => void;
+}) {
+  const toast = useToast();
+  const cms = useMemo(() => getCms(), []);
+  const [sibuk, setSibuk] = useState<string | null>(null);
+  return (
+    <div className="acms-panel">
+      {BAGIAN_LANDING.filter((b) => !kunci || kunci.includes(b.kunci)).map((b) => {
+        const isi = teks?.[b.kunci]?.id;
+        const on = b.bawaan ? isi !== 'tidak' : isi === 'ya';
+        const ganti = async () => {
+          const baru = !on === b.bawaan ? null : { id: b.bawaan ? 'tidak' : 'ya' };
+          setSibuk(b.kunci);
+          try {
+            await cms.simpanTeks(b.kunci, baru);
+            onTersimpan({ [b.kunci]: baru });
+            toast(on ? `${b.judul} disembunyikan dari landing` : `${b.judul} tampil di landing`);
+          } catch (e) {
+            toast(e instanceof Error ? e.message : 'Gagal menyimpan.', 'error');
+          } finally {
+            setSibuk(null);
+          }
+        };
+        return (
+          <div key={b.kunci} className={`acms-baris${on ? '' : ' redup'}`}>
+            <span className="acms-ik">
+              <Icon name={b.ikon} />
+            </span>
+            <span className="acms-isi">
+              <b>{b.judul}</b>
+              <span>{b.kunci === 'pm.tampil' && on && tanpaKomunitas ? 'Ikut hilang karena semua komunitas disembunyikan' : b.ket}</span>
+            </span>
+            <Sakelar on={on} label={`Tampilkan ${b.judul} di landing`} disabled={!teks || sibuk !== null} onChange={() => void ganti()} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Satu isian tiga bahasa: tombol bahasa di atas, satu kotak teks per bahasa. */
 function TeksBahasa({
   label,
@@ -151,6 +210,8 @@ export function KomunitasCmsView({
   onMuat,
   baru,
   onBaruSelesai,
+  teks,
+  onTeks,
 }: {
   data: KomunitasCms[] | null;
   setData: (fn: (d: KomunitasCms[]) => KomunitasCms[]) => void;
@@ -158,6 +219,8 @@ export function KomunitasCmsView({
   onMuat: () => void;
   baru: boolean;
   onBaruSelesai: () => void;
+  teks: Record<string, Teks3> | null;
+  onTeks: (ubah: Record<string, Teks3 | null>) => void;
 }) {
   const toast = useToast();
   const cms = useMemo(() => getCms(), []);
@@ -212,6 +275,9 @@ export function KomunitasCmsView({
 
   return (
     <>
+      <div className="acms-pita">
+        <TampilanLanding teks={teks} kunci={['pm.tampil', 'cp.tampil']} tanpaKomunitas={!data.some((k) => k.tampil)} onTersimpan={onTeks} />
+      </div>
       <div className="acms-alat">
         <label className="acms-cari">
           <Icon name="search" />
@@ -270,7 +336,7 @@ export function KomunitasCmsView({
         )}
       </div>
       <p className="acms-catatan">
-        Sakelar mati berarti komunitas disembunyikan dari website tanpa dihapus.{' '}
+        Sakelar mati berarti komunitas disembunyikan dari website tanpa dihapus. Kalau semuanya mati, bagian Komunitas di landing ikut hilang.{' '}
         {tersaring ? 'Hapus pencarian dan pilih Semua untuk menggeser urutan.' : 'Tombol panah menggeser urutan tampil di website.'}
       </p>
 
@@ -831,7 +897,10 @@ function FormKonten({
 
 /* ===================== Riwayat ===================== */
 
-const NAMA_KUNCI: Record<string, string> = Object.fromEntries(BAGIAN.flatMap((b) => b.isian.map((i) => [i.kunci, `${b.judul}: ${i.label}`])));
+const NAMA_KUNCI: Record<string, string> = Object.fromEntries([
+  ...BAGIAN.flatMap((b) => b.isian.map((i) => [i.kunci, `${b.judul}: ${i.label}`])),
+  ...BAGIAN_LANDING.map((b) => [b.kunci, b.judul]),
+]);
 
 export function RiwayatList({ items }: { items: RiwayatCms[] | null }) {
   if (!items) return <Muat baris={2} />;
@@ -858,6 +927,8 @@ export function RiwayatList({ items }: { items: RiwayatCms[] | null }) {
             ket = 'Urutan digeser';
         }
         if (!kom && r.aksi === 'hapus') ket = 'Kembali ke teks bawaan';
+        const sakelar = kom ? undefined : BAGIAN_LANDING.find((b) => b.kunci === r.kunci);
+        if (sakelar) ket = (r.aksi === 'hapus') === sakelar.bawaan ? 'Ditampilkan di landing' : 'Disembunyikan dari landing';
         return (
           <div key={r.id} className="acms-baris">
             <span className="acms-ik">

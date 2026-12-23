@@ -1,7 +1,7 @@
 /* ===========================================================
-   Admin CMS (/admin-cms/, /login-cms/): kerangka ala aplikasi.
-   Laptop: menu di samping. HP: tab di bawah, tombol tambah bulat,
-   dan laci ubah muncul dari bawah. Selalu terang supaya mudah dibaca.
+   Admin CMS (/admincms/, /logincms/) dan formulir /gabungmitra/:
+   isian, tombol, daftar, dan laci. Selalu terang supaya mudah dibaca.
+   Kerangka dan nada kaca Admin CMS ada di admin-halo.css.
    Isi tabel dan kartu Passport lama tetap memakai admin.css.
    =========================================================== */
 .acms,.acms-masuk,.gm{
@@ -19,34 +19,7 @@
 .acms :focus-visible,.acms-masuk :focus-visible,.gm :focus-visible{outline:2px solid var(--a-hitam);outline-offset:2px}
 .acms-mono{font-family:var(--a-mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--a-redup)}
 
-/* ---------- kerangka ---------- */
-.acms{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
-.acms-samping{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--a-kartu);border-right:1px solid var(--a-garis);
-  padding:18px 12px;display:flex;flex-direction:column;gap:2px}
-.acms-merek{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;color:var(--a-teks);text-decoration:none}
-.acms-merek svg{width:30px;height:30px;flex:none}
-.acms-merek span{display:flex;flex-direction:column;font-weight:600;font-size:15px;line-height:1.2}
-.acms-merek small{font-weight:400;font-size:12px;color:var(--a-redup)}
-.acms-grup{padding:16px 10px 6px;font-family:var(--a-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--a-pudar)}
-.acms-menu{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 10px;border-radius:10px;border:0;background:none;
-  width:100%;text-align:left;color:var(--a-redup);font-weight:500;cursor:pointer}
-.acms-menu svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
-.acms-menu:hover{background:var(--a-bg);color:var(--a-teks)}
-.acms-menu.on{background:var(--a-hitam);color:#fff}
-.acms-n{margin-left:auto;font:500 11.5px var(--a-mono);background:var(--a-bg);color:var(--a-teks);border-radius:99px;padding:1px 8px}
-.acms-menu.on .acms-n{background:#fff}
-.acms-akun{margin-top:auto;border-top:1px solid var(--a-garis);padding:14px 4px 0 10px;display:flex;align-items:center;gap:10px;font-size:13px;min-width:0}
-.acms-av{width:34px;height:34px;flex:none;border-radius:50%;background:var(--a-bg);display:grid;place-items:center;font-weight:600}
-.acms-akun-isi{min-width:0;flex:1;font-weight:500}
-.acms-akun-isi small{display:block;color:var(--a-redup);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.acms-ikon{width:40px;height:40px;flex:none;border-radius:10px;border:0;background:none;display:grid;place-items:center;color:var(--a-redup);cursor:pointer}
-.acms-ikon:hover{background:var(--a-bg);color:var(--a-teks)}
-.acms-ikon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
-
-.acms-utama{padding:28px 32px 120px;max-width:1120px;width:100%;min-width:0}
-.acms-kepala{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
-.acms-kepala h1{font-size:26px;font-weight:600;letter-spacing:-.01em;margin:0;font-family:inherit}
-.acms-jml{font:500 12.5px var(--a-mono);color:var(--a-redup);background:var(--a-kartu);border:1px solid var(--a-garis);border-radius:99px;padding:2px 10px}
+/* ---------- kerangka (bilah atas, rel ikon, papan: admin-halo.css) ---------- */
 .acms-kanan{margin-left:auto;display:flex;gap:8px}
 .acms-tombol{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;
   border:1px solid var(--a-garis-kuat);background:var(--a-kartu);color:var(--a-teks);font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap}
@@ -56,7 +29,6 @@
 .acms-tombol.utama{background:var(--a-hitam);border-color:var(--a-hitam);color:#fff}
 .acms-tombol.utama:hover:not(:disabled){opacity:.88}
 .acms-tombol.bahaya{color:var(--a-merah);border-color:transparent;background:none;padding:0 8px}
-.acms-sapa{font-size:15px;color:var(--a-redup);margin:-10px 0 22px;max-width:70ch}
 .acms-catatan{font-size:13px;color:var(--a-redup);margin:12px 4px 0;line-height:1.55}
 .acms-peringatan{margin-bottom:18px}
 
@@ -108,7 +80,6 @@ button.acms-baris:hover,.acms-baris:has(.acms-buka:hover){background:#fafaf8}
 .acms-ringkas div{padding:16px 18px;border-left:1px solid var(--a-garis)}
 .acms-ringkas div:first-child{border-left:0}
 .acms-ringkas b{display:block;font-size:26px;font-weight:600;margin-top:4px}
-.acms-dua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 
 /* ---------- laci ubah (dialog) ---------- */
 .ui-modal.acms-laci{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(560px,100%);border-radius:0;
@@ -170,16 +141,11 @@ button.acms-baris:hover,.acms-baris:has(.acms-buka:hover){background:#fafaf8}
 .acms-tab-hp,.acms-fab{display:none}
 
 @media (max-width:860px){
-  .acms{grid-template-columns:1fr}
-  .acms-samping{display:none}
-  .acms-utama{padding:18px 16px 112px}
-  .acms-kepala h1{font-size:22px}
-  .acms-kepala .acms-tambah,.acms-hp-sembunyi{display:none}
-  .acms-kanan .acms-tombol{padding:0;width:44px}
+  .acms-kepala .acms-tambah{display:none}
   .acms-ringkas{grid-template-columns:1fr 1fr}
   .acms-ringkas div:nth-child(3){border-left:0}
   .acms-ringkas div:nth-child(n+3){border-top:1px solid var(--a-garis)}
-  .acms-dua,.acms-berdua{grid-template-columns:minmax(0,1fr)}
+  .acms-berdua{grid-template-columns:minmax(0,1fr)}
   .acms-tab-hp{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;
     background:rgba(255,255,255,.97);border-top:1px solid var(--a-garis);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
   .acms-tab-hp button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;

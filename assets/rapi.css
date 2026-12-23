@@ -253,3 +253,6 @@ html body nav.nav.nav.nav,html body nav.nav.nav.scrolled,html body nav.nav.nav.d
 html body .nav{translate:0 0;transition:translate .5s cubic-bezier(.22,1,.36,1),padding .4s,background .4s,top .4s!important}
 html body .nav.sembunyi{translate:0 calc(-100% - 28px)}
 @media (prefers-reduced-motion:reduce){html body .nav{transition:none!important}}
+
+/* bagian yang disembunyikan dari Admin CMS (kelas dipasang assets/cms.js) */
+html.tanpa-komunitas :is(#community,#partners,a[href="#community"]:not(#a#a#a)),html.tanpa-pm #partners,html.tanpa-cp #corporate{display:none!important}

@@ -665,10 +665,11 @@ window.CATALYST_I18N = {
 
   window.terapkanBahasa = function (kode) {
     var k = kamus[kode] || kamus.id;
+    var kom = window.CATALYST_KOMUNITAS || window.CATALYST_DAFTAR_KOMUNITAS;
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var teks = k[el.dataset.i18n];
       /* {jml} = jumlah komunitas sah di komunitas/daftar.js (lihat communities.js) */
-      if (teks != null) el.innerHTML = String(teks).replace(/\{jml\}/g, (window.CATALYST_KOMUNITAS || window.CATALYST_DAFTAR_KOMUNITAS || []).length || 19);
+      if (teks != null) el.innerHTML = String(teks).replace(/\{jml\}/g, kom ? kom.length : 19);
     });
     document.documentElement.lang = kode === 'zh' ? 'zh-CN' : kode;
     document.querySelectorAll('[data-lang]').forEach(function (b) {

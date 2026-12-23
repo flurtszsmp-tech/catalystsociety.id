@@ -83,6 +83,17 @@
     el.hidden = !angka;
     deret.hidden = !(t['rd.n5_tampil'] && t['rd.n5_tampil'].id === 'ya');
   }
+  /* Bagian yang disembunyikan dari Admin CMS (aturan CSS-nya di rapi.css).
+     Semua komunitas disembunyikan = bagian Komunitas, pita logonya, dan tombol ke sana ikut hilang.
+     Pita logo punya sakelar sendiri: pm.tampil dan cp.tampil, 'tidak' = disembunyikan. */
+  function pasangBagian(data) {
+    var akar = document.documentElement.classList, t = data.teks || {};
+    function mati(k) { return !!(t[k] && t[k].id === 'tidak'); }
+    akar.toggle('tanpa-komunitas', !data.komunitas.length);
+    akar.toggle('tanpa-pm', mati('pm.tampil'));
+    akar.toggle('tanpa-cp', mati('cp.tampil'));
+    if (window.CATALYST_UKUR_PITA) window.CATALYST_UKUR_PITA();
+  }
   function bahasaKini() {
     var l = (document.documentElement.lang || 'id').slice(0, 2);
     return l === 'zh' || l === 'en' ? l : 'id';
@@ -90,9 +101,10 @@
 
   var simpanan = null;
   try { simpanan = JSON.parse(localStorage.getItem(SIMPAN) || 'null'); } catch (e) {}
-  if (simpanan && simpanan.komunitas && simpanan.komunitas.length) {
+  if (simpanan && Array.isArray(simpanan.komunitas)) {
     window.CATALYST_DAFTAR_KOMUNITAS = simpanan.komunitas;
-  }
+    pasangBagian(simpanan);
+  } else simpanan = null;
 
   function ambil() {
     var c = window.CATALYST_CONFIG || {};
@@ -119,8 +131,9 @@
       simpanan = data;
       pasangTeks(data.teks);
       pasangPengguna(data);
-      /* daftar kosong berarti tabel belum terisi: komunitas bawaan tetap dipakai */
-      if (data.komunitas.length && window.CATALYST_PASANG_KOMUNITAS) window.CATALYST_PASANG_KOMUNITAS(data.komunitas);
+      /* daftar kosong = semua komunitas disembunyikan di Admin CMS, jadi landing juga kosong */
+      if (window.CATALYST_PASANG_KOMUNITAS) window.CATALYST_PASANG_KOMUNITAS(data.komunitas);
+      pasangBagian(data);
       if (window.terapkanBahasa) window.terapkanBahasa(bahasaKini());
     }).catch(function () { /* Supabase mati atau tabel belum ada: isi bawaan tetap tampil */ });
   }
