@@ -1,16 +1,14 @@
 /* ===========================================================
    Leaderboard Passport: gelar #peringkat, podium dan daftar, lonceng
    notifikasi, dan ucapan masuk leaderboard.
-   Warna gelar: #1 ungu, #2 emas, #3 hijau, #4 perak, #5 perunggu.
+   Warna juara (gelar dan tangga): #1 emas, #2 perak, #3 perunggu, sisanya netral.
    =========================================================== */
 .gelar{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:2.5em;height:1.75em;padding:0 .6em;
   border-radius:999px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);color:inherit;background:transparent;
   font-size:.8em;font-weight:700;line-height:1;letter-spacing:.01em;font-variant-numeric:tabular-nums;vertical-align:middle;white-space:nowrap}
-.gelar-ungu{color:#fff;background:linear-gradient(135deg,#a78bfa,#6d28d9);border-color:transparent}
-.gelar-emas{color:#3a2800;background:linear-gradient(135deg,#fde68a,#d4a017);border-color:transparent}
-.gelar-hijau{color:#fff;background:linear-gradient(135deg,#4ade80,#15803d);border-color:transparent}
-.gelar-perak{color:#1f2937;background:linear-gradient(135deg,#f5f5f5,#a3a3a3);border-color:transparent}
-.gelar-perunggu{color:#fff;background:linear-gradient(135deg,#e2a072,#8c4f22);border-color:transparent}
+.gelar-emas{color:#4a3000;background:linear-gradient(135deg,#fff3b8,#ffd23f 38%,#e39b00 72%,#ffe27a);border-color:transparent}
+.gelar-perak{color:#252a36;background:linear-gradient(135deg,#fff,#d3d8e2 38%,#949cad 72%,#eef1f6);border-color:transparent}
+.gelar-perunggu{color:#3a1804;background:linear-gradient(135deg,#ffdfc4,#e39a60 38%,#a9591f 72%,#f0b487);border-color:transparent}
 .gelar-besar{font-size:1.5rem;height:2.1em;min-width:3em;padding:0 .7em}
 .pass-hero-body h1 .gelar{font-size:max(13px,.36em);letter-spacing:0}
 
@@ -23,13 +21,13 @@
 .lb-saya{display:flex;align-items:center;gap:16px;margin-bottom:14px}
 .lb-saya-txt b{display:block;font-size:16px}
 .lb-saya-txt span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
-/* Papan memakai kartu kaca Passport (.ps2-card). Tangga juara memakai bahan yang sama dengan kartu Journey di Home (.jk-kartu).
-   Warna juara: #1 ungu, #2 emas, #3 hijau, #4 perak, #5 perunggu. */
-.lb-warna-1{--w1:#a78bfa;--w2:#6d28d9;--wt:#fff}
-.lb-warna-2{--w1:#fde68a;--w2:#d4a017;--wt:#4a3300}
-.lb-warna-3{--w1:#4ade80;--w2:#15803d;--wt:#fff}
-.lb-warna-4{--w1:#f5f5f5;--w2:#a3a3a3;--wt:#1f2937}
-.lb-warna-5{--w1:#e2a072;--w2:#8c4f22;--wt:#fff}
+/* Papan memakai kartu kaca Passport (.ps2-card). Tangga juara: logam mengkilap, nomor 1 menyala. */
+.lb-warna-1{--w1:#ffd84d;--w2:#c98500;--wt:#5a3a00;
+  --logam:linear-gradient(158deg,#fff6cc 0%,#ffe071 16%,#ffc21f 36%,#fff0a8 48%,#f7b10a 60%,#d18a00 82%,#ffd95c 100%)}
+.lb-warna-2{--w1:#e4e8ef;--w2:#7d8698;--wt:#2b3040;
+  --logam:linear-gradient(158deg,#fff 0%,#e8ebf1 16%,#bcc3d0 36%,#fbfcfe 48%,#b3bac8 60%,#8790a2 82%,#dfe3ea 100%)}
+.lb-warna-3{--w1:#eda974;--w2:#8a4415;--wt:#431c05;
+  --logam:linear-gradient(158deg,#ffe3cb 0%,#f0ae7b 16%,#d07f42 36%,#ffd3ae 48%,#c06d30 60%,#8f4617 82%,#e8a06a 100%)}
 .lb-papan .ps-tablist{margin:0 auto}
 .lb-papan :is(.ps2-skel,.ps2-err,.ui-empty,.ps2-empty){margin-top:18px}
 .lb-foto{position:relative;display:block;flex:none;line-height:0}
@@ -43,12 +41,14 @@
 .lb-lencana text{fill:#15161b;stroke:none;font-size:9.5px;font-weight:800;font-family:inherit}
 
 .lb-podium{position:relative;isolation:isolate;list-style:none;display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:10px;align-items:end;max-width:620px;margin:24px auto 0;padding:0}
-/* pendar warna juara: tanpa warna di belakangnya kaca tidak terbaca di latar putih */
-.lb-podium::before{content:"";position:absolute;inset:22% -8% -4%;z-index:-1;pointer-events:none;
+/* cahaya di belakang juara, paling terang di nomor 1 */
+.lb-podium::before{content:"";position:absolute;inset:4% -8% -6%;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(closest-side,rgba(167,139,250,.42),transparent) 50% 0 / 62% 100% no-repeat,
-    radial-gradient(closest-side,rgba(253,214,110,.4),transparent) 0 100% / 52% 74% no-repeat,
-    radial-gradient(closest-side,rgba(74,222,128,.34),transparent) 100% 100% / 52% 74% no-repeat}
+    radial-gradient(closest-side,rgba(255,196,31,.62),rgba(255,214,94,.24) 58%,transparent) 50% 0 / 74% 100% no-repeat,
+    radial-gradient(closest-side,rgba(150,160,184,.4),transparent) 0 100% / 50% 66% no-repeat,
+    radial-gradient(closest-side,rgba(208,127,66,.36),transparent) 100% 100% / 50% 62% no-repeat;
+  animation:lb-nyala 3.4s ease-in-out infinite alternate}
+@keyframes lb-nyala{from{opacity:.62}to{opacity:1}}
 .lb-juara{--f:76px;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
 .lb-juara.lb-warna-1{order:2;--f:94px;--t:196px}
 .lb-juara.lb-warna-2{order:1;--t:132px}
@@ -60,23 +60,24 @@
   background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 62%),color-mix(in srgb,var(--w1) 40%,transparent);
   border:1px solid color-mix(in srgb,var(--w1) 45%,rgba(255,255,255,.7));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 14px -10px color-mix(in srgb,var(--w2) 80%,transparent)}
 html.dark-theme .lb-pil{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 62%),color-mix(in srgb,var(--w1) 30%,transparent);border-color:color-mix(in srgb,var(--w1) 50%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
-.lb-tangga{display:flex;align-items:center;justify-content:center;width:100%;height:var(--t);margin-top:14px;border-radius:26px;
-  background:
-    radial-gradient(120% 60% at 18% 0%,rgba(255,255,255,.5),transparent 58%),
-    radial-gradient(90% 50% at 92% 100%,rgba(255,255,255,.24),transparent 62%),
-    linear-gradient(165deg,color-mix(in srgb,var(--w1) 82%,transparent),color-mix(in srgb,var(--w2) 74%,transparent));
-  border:1px solid rgba(255,255,255,.6);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 5px rgba(255,255,255,.22),inset 0 0 28px rgba(255,255,255,.16),0 22px 30px -20px color-mix(in srgb,var(--w2) 90%,transparent);
-  color:var(--wt);font-size:clamp(40px,calc(var(--t)*.4),76px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
-html.dark-theme .lb-tangga{border-color:rgba(255,255,255,.34);
-  background:
-    radial-gradient(120% 60% at 18% 0%,rgba(255,255,255,.34),transparent 58%),
-    radial-gradient(90% 50% at 92% 100%,rgba(255,255,255,.14),transparent 62%),
-    linear-gradient(165deg,color-mix(in srgb,var(--w1) 62%,transparent),color-mix(in srgb,var(--w2) 62%,transparent));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 28px rgba(255,255,255,.1),0 24px 34px -20px color-mix(in srgb,var(--w2) 80%,transparent);color:#fff}
+.lb-tangga{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;height:var(--t);margin-top:14px;border-radius:26px;
+  background:radial-gradient(120% 46% at 22% 0%,rgba(255,255,255,.75),transparent 62%),radial-gradient(80% 40% at 88% 100%,rgba(255,255,255,.4),transparent 64%),var(--logam);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px color-mix(in srgb,var(--w2) 55%,transparent),inset 0 0 22px rgba(255,255,255,.28),0 22px 30px -20px color-mix(in srgb,var(--w2) 90%,transparent);
+  color:var(--wt);text-shadow:0 1px 0 rgba(255,255,255,.6);font-size:clamp(40px,calc(var(--t)*.4),76px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.lb-warna-1 .lb-tangga{box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px rgba(201,133,0,.5),inset 0 0 26px rgba(255,255,255,.4),0 0 34px rgba(255,190,20,.6),0 24px 34px -18px rgba(201,133,0,.95)}
+/* kilap yang menyapu permukaan logam (keyframes lewat: passport-launch.css) */
+.lb-tangga::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(108deg,transparent 34%,rgba(255,255,255,.2) 42%,rgba(255,255,255,.95) 50%,rgba(255,255,255,.2) 58%,transparent 66%);
+  transform:translate3d(-130%,0,0);animation:lewat 4.6s ease-in-out infinite}
+.lb-warna-2 .lb-tangga::after{animation-delay:.35s}
+.lb-warna-3 .lb-tangga::after{animation-delay:.7s}
+/* gerak dikurangi: kilap dan cahaya tetap ada, hanya diam */
+@media (prefers-reduced-motion:reduce){.lb-podium::before{animation:none}.lb-tangga::after{animation:none;transform:translate3d(-24%,0,0);opacity:.7}}
 .lb-papan .lb-juara.kosong .lb-foto>.pass-ini,html.dark-theme .lb-papan .lb-juara.kosong .lb-foto>.pass-ini{background:var(--h-isi);border:1.5px dashed var(--h-samar);box-shadow:none}
 .lb-juara.kosong .lb-juara-nama{color:var(--h-redam);font-weight:500}
-.lb-juara.kosong .lb-tangga{opacity:.5}
+.lb-juara.kosong .lb-tangga{opacity:.45}
+.lb-juara.kosong .lb-tangga::after{content:none}
 .lb-juara.saya .lb-foto>:is(img,.pass-ini){box-shadow:0 0 0 3px var(--w2),0 16px 24px -14px color-mix(in srgb,var(--w2) 85%,transparent)}
 
 .lb-daftar{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:22px 0 0;padding:0}
@@ -87,7 +88,7 @@ html.dark-theme .lb-daftar li{box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .lb-daftar li.saya{background:var(--h-kaca);border-color:color-mix(in srgb,var(--h-ink) 55%,transparent)}
 .lb-daftar li.sela{margin-top:12px}
 .lb-no{display:inline-flex;align-items:center;gap:6px;flex:none;min-width:48px;color:var(--h-ink);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.lb-no svg{width:17px;height:17px;color:var(--w2,var(--h-samar))}
+.lb-no svg{width:17px;height:17px;color:var(--h-samar)}
 .lb-nama{flex:1;min-width:0}
 .lb-nama b{display:block;color:var(--h-ink);font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .lb-nama small{display:block;margin-top:1px;color:var(--h-redam);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

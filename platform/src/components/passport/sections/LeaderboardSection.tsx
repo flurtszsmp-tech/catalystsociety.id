@@ -15,9 +15,8 @@ import { TabBar } from './Tabs';
 
 const orang = (r: BarisLeaderboard) => ({ fullName: r.nama, avatarPath: r.avatarPath, avatarUrl: r.avatarUrl });
 
-/** Piala untuk #1, medali bernomor untuk #2 sampai #5. Warnanya mengikuti gelar (leaderboard.css). */
+/** Piala untuk #1, medali bernomor untuk #2 dan #3. Warnanya mengikuti gelar (leaderboard.css). */
 function Lencana({ n }: { n: number }) {
-  if (n > 5) return null;
   return (
     <svg className="lb-lencana" viewBox="0 0 24 24" aria-hidden>
       {n === 1 ? (
@@ -118,14 +117,13 @@ export function LeaderboardSection() {
                   {papan.data
                     .filter((r) => r.peringkat > 3)
                     .map((r) => (
-                      <li key={r.peringkat} className={`lb-warna-${r.peringkat}${r.saya ? ' saya' : ''}${r.peringkat > BATAS_GELAR ? ' sela' : ''}`}>
+                      <li key={r.peringkat} className={`${r.saya ? 'saya' : ''}${r.peringkat > BATAS_GELAR ? ' sela' : ''}`}>
                         <span className="lb-no">
                           <Icon name="trophy" />
                           {r.peringkat}
                         </span>
                         <span className="lb-foto">
                           <Avatar person={orang(r)} size={64} />
-                          <Lencana n={r.peringkat} />
                         </span>
                         <span className="lb-nama">
                           <b>

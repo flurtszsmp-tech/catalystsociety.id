@@ -21,9 +21,9 @@ import type { LeaderboardSaya, Notifikasi } from '@/lib/types';
 /** Batas masuk leaderboard, sama dengan 0010_leaderboard.sql. */
 export const BATAS_GELAR = 50;
 
-const WARNA = ['', 'ungu', 'emas', 'hijau', 'perak', 'perunggu'];
+const WARNA = ['', 'emas', 'perak', 'perunggu'];
 
-/** Gelar peringkat: #1 ungu, #2 emas, #3 hijau, #4 perak, #5 perunggu, sisanya netral. */
+/** Gelar peringkat: #1 emas, #2 perak, #3 perunggu, sisanya netral. */
 export function Gelar({ n, besar = false }: { n: number; besar?: boolean }) {
   const tr = useTr();
   return (
