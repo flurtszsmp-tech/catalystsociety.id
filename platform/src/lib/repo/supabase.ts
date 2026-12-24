@@ -626,7 +626,11 @@ export class SupabaseRepo implements PassportRepo {
     return ((data ?? []) as Row[]).map((r) => ({
       peringkat: Number(r.peringkat),
       nama: String(r.nama),
-      poin: Number(r.poin),
+      avatarPath: (r.foto_path as string | null) ?? null,
+      avatarUrl: (r.foto_url as string | null) ?? null,
+      slug: (r.slug as string | null) ?? null,
+      tahap: (r.tahap as BarisLeaderboard['tahap']) ?? null,
+      poin: r.poin == null ? null : Number(r.poin),
       saya: !!r.saya,
       peserta: Number(r.peserta),
     }));

@@ -1,4 +1,4 @@
-// Uji migrasi 0010_leaderboard.sql di PGlite.
+// Uji migrasi 0010_leaderboard.sql dan 0015_leaderboard_podium.sql di PGlite.
 // Jalankan: npm run test:db
 //
 // 0001 sampai 0006 dipasang lebih dulu, lalu 0010 di atasnya (dua kali,
@@ -77,6 +77,8 @@ for (const m of ['0001_init', '0002_journey_v2', '0003_admin_dan_penyederhanaan'
 }
 await db.exec(read('../migrations/0010_leaderboard.sql'));
 await db.exec(read('../migrations/0010_leaderboard.sql'));
+for (const m of ['0007_cms_sampul', '0008_pengajuan_mitra', '0009_email_mitra', '0014_batas_pemakaian', '0015_leaderboard_podium', '0015_leaderboard_podium'])
+  await db.exec(read(`../migrations/${m}.sql`));
 await db.exec('reset role');
 
 const A = await signup('Madani Alfairuz');
@@ -104,29 +106,47 @@ await test('tamu tidak bisa membuka leaderboard', async () => {
   await rejects(as(null, () => q('select public.cek_leaderboard()')), /permission denied/, 'anon cek');
 });
 
-await test('leaderboard sepanjang masa: anonim, peringkat seri, tanpa yang nol', async () => {
+await test('leaderboard sepanjang masa: nama asli, satu orang per posisi, tanpa yang nol', async () => {
   const r = await papan(B);
   eq(r.map((x) => [x.peringkat, x.nama, x.poin, x.saya, x.peserta]), [
-    [1, 'Mxxx Axxx', null, false, 3],
-    [2, 'Bxxx Dxxx', 100, true, 3],
-    [2, 'Cxxx', null, false, 3],
+    [1, 'Madani Alfairuz', null, false, 3],
+    [2, 'bagas dwi putra', 100, true, 3],
+    [3, 'Citra', null, false, 3],
   ], 'urutan');
-  eq(Object.keys(r[0]).sort(), ['nama', 'peringkat', 'peserta', 'poin', 'saya'], 'tanpa foto, slug, atau id');
+  eq(Object.keys(r[0]).sort(), ['foto_path', 'foto_url', 'nama', 'peringkat', 'peserta', 'poin', 'saya', 'slug', 'tahap'], 'tanpa id dan email');
+});
+
+await test('EXP sama: yang lebih dulu mencapainya di atas, urutan tetap', async () => {
+  await db.query(`update public.point_events set created_at = now() - interval '1 minute' where user_id = $1`, [C]);
+  eq((await papan(B)).map((x) => [x.peringkat, x.nama]), [[1, 'Madani Alfairuz'], [2, 'Citra'], [3, 'bagas dwi putra']], 'C lebih dulu');
+  await db.query(`update public.point_events set created_at = now() - interval '2 minutes' where user_id = $1`, [B]);
+  eq((await papan(A)).map((x) => x.nama), ['Madani Alfairuz', 'bagas dwi putra', 'Citra'], 'B lebih dulu');
+});
+
+await test('profil privat tetap disamarkan untuk orang lain, utuh untuk pemiliknya', async () => {
+  const foto = `${B}/foto.webp`;
+  await db.query('update public.profiles set is_public = false, avatar_path = $2 where id = $1', [B, foto]);
+  const lain = (await papan(A)).find((x) => x.peringkat === 2);
+  eq([lain.nama, lain.foto_path, lain.foto_url, lain.slug, lain.tahap, lain.poin], ['Bxxx Dxxx', null, null, null, null, null], 'dilihat A');
+  const sendiri = (await papan(B)).find((x) => x.saya);
+  eq([sendiri.nama, sendiri.foto_path, sendiri.poin], ['bagas dwi putra', foto, 100], 'dilihat B');
+  await db.query('update public.profiles set is_public = true where id = $1', [B]);
+  eq((await papan(A)).find((x) => x.peringkat === 2).foto_path, foto, 'publik lagi: foto tampil');
 });
 
 await test('batas daftar tetap menyertakan baris saya', async () => {
   const r = await papan(C, 'total', 1);
-  eq(r.map((x) => [x.peringkat, x.saya]), [[1, false], [2, true]], 'top 1 + saya');
+  eq(r.map((x) => [x.peringkat, x.saya]), [[1, false], [3, true]], 'top 1 + saya');
   eq((await papan(D)).some((x) => x.saya), false, 'poin nol tidak diperingkat');
 });
 
 await test('leaderboard mingguan hanya poin sejak Senin', async () => {
   await db.query(`update public.point_events set created_at = now() - interval '30 days' where user_id = $1 and reason = 'stage:builder'`, [A]);
   const r = await papan(B, 'minggu');
-  eq(r.map((x) => x.peringkat), [1, 1, 1], 'tiga orang seri di 100');
+  eq(r.map((x) => x.peringkat), [1, 2, 3], 'EXP sama tidak seri');
   eq((await papan(A, 'minggu')).find((x) => x.saya).poin, 100, 'poin lama tidak dihitung minggu ini');
   eq(r.filter((x) => !x.saya).map((x) => x.poin), [null, null], 'EXP orang lain tidak terkirim');
-  eq(r.find((x) => x.saya).nama, 'Bxxx Dxxx', 'baris saya');
+  eq(r.find((x) => x.saya).nama, 'bagas dwi putra', 'baris saya');
 });
 
 await test('masuk 50 besar membuat satu notifikasi dengan rincian', async () => {
@@ -183,7 +203,7 @@ await test('poin CATA hanya untuk pemilik dan admin', async () => {
   eq(L.map((x) => [x.peringkat, x.nama, x.poin, !!x.email, !!x.sejak]), [
     [1, 'Madani Alfairuz', 300, true, true],
     [2, 'bagas dwi putra', 100, true, true],
-    [2, 'Citra', 100, true, true],
+    [3, 'Citra', 100, true, true],
   ], 'admin lihat nama asli, email, poin, sejak');
 });
 

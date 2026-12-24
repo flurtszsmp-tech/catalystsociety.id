@@ -47,7 +47,9 @@ async function test(nama, fn) {
 const migrasi = readdirSync(new URL('../migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort();
 await db.exec(read('./supabase-stub.sql'));
 await db.exec('set role sql_editor');
-for (const f of [...migrasi, '0014_batas_pemakaian.sql']) await db.exec(read('../migrations/' + f));
+// 0014 dua kali, lalu migrasi sesudahnya (0015 mengubah bentuk public.leaderboard)
+const sampai14 = migrasi.filter((f) => f < '0015');
+for (const f of [...sampai14, '0014_batas_pemakaian.sql', ...migrasi.filter((f) => f >= '0015')]) await db.exec(read('../migrations/' + f));
 await db.exec('reset role');
 
 const A = await signup('Andi Uji'), B = await signup('Budi Uji');

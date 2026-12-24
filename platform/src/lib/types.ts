@@ -351,10 +351,14 @@ export interface SessionUser {
 
 /* ---------- leaderboard (0010_leaderboard.sql) ---------- */
 export type PeriodeLeaderboard = 'minggu' | 'total';
-/** Satu baris leaderboard. Anonim: nama berupa inisial + xxx, tanpa foto dan tautan. */
+/** Satu baris leaderboard. Anggota berprofil privat disamarkan database: nama inisial + xxx, sisanya null. */
 export interface BarisLeaderboard {
   peringkat: number;
   nama: string;
+  avatarPath: string | null;
+  avatarUrl: string | null;
+  slug: string | null;
+  tahap: Stage | null;
   /** Hanya terisi di baris sendiri; EXP orang lain tidak dikirim database. */
   poin: number | null;
   saya: boolean;

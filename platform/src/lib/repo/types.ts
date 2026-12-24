@@ -143,7 +143,7 @@ export interface PassportRepo {
   getPublicBundle(slug: string): Promise<PassportBundle | null>;
 
   // ---------- leaderboard dan notifikasi ----------
-  /** Leaderboard anonim. Selalu memuat baris pengguna sendiri bila punya poin. */
+  /** Leaderboard, satu orang per posisi. Selalu memuat baris pengguna sendiri bila punya poin. */
   leaderboard(periode: PeriodeLeaderboard): Promise<BarisLeaderboard[]>;
   /** Cek peringkat sendiri; membuat notifikasi saat baru masuk 50 besar. */
   cekLeaderboard(): Promise<LeaderboardSaya | null>;

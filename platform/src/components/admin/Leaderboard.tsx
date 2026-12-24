@@ -4,7 +4,7 @@
    Leaderboard di Admin CMS: terbuka penuh untuk admin.
    Nama asli, email, poin CATA, EXP minggu ini, dan sejak kapan
    anggota menempati peringkatnya (public.admin_leaderboard, 0010).
-   Anggota biasa hanya melihat versi anonim di Passport.
+   Anggota biasa melihat nama dan foto tanpa EXP orang lain.
    =========================================================== */
 import { useEffect, useMemo, useState } from 'react';
 import { Gelar } from '@/components/passport/leaderboard/Leaderboard';
@@ -83,7 +83,7 @@ export function AdminLeaderboard({ onOpen }: { onOpen: (userId: string) => void 
           </select>
         </div>
         <p className="ps2-sub">
-          Admin melihat nama asli dan poin. Anggota hanya melihat versi anonim (inisial + xxx) tanpa angka EXP orang lain.
+          Anggota melihat nama dan foto di Passport, tanpa angka EXP orang lain. Nama dan foto profil privat disamarkan.
         </p>
         {!tampil.length ? (
           <div className="ui-empty">

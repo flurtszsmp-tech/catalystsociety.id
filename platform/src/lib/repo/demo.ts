@@ -501,8 +501,7 @@ export class DemoRepo implements PassportRepo {
   async leaderboard(_periode: PeriodeLeaderboard): Promise<BarisLeaderboard[]> {
     const p = this.s.profile;
     if (!p.cataPoints) return [];
-    const nama = p.fullName.trim().split(/\s+/).slice(0, 2).map((w) => `${w[0]?.toUpperCase() ?? 'A'}xxx`).join(' ');
-    return [{ peringkat: 1, nama, poin: p.cataPoints, saya: true, peserta: 1 }];
+    return [{ peringkat: 1, nama: p.fullName, avatarPath: p.avatarPath, avatarUrl: p.avatarUrl, slug: p.slug, tahap: p.journeyStage, poin: p.cataPoints, saya: true, peserta: 1 }];
   }
   async cekLeaderboard(): Promise<LeaderboardSaya | null> {
     const poin = this.s.profile.cataPoints;
