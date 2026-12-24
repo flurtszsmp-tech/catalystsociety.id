@@ -3,6 +3,8 @@
    Isi pengetahuan dibaca dari website, jadi memperbarui jawaban cukup dengan mengubah
    assets/cs/pengetahuan.md lalu deploy website; Worker tidak perlu diubah. */
 
+import { suratNotif } from './surat.js';
+
 /* Model dicoba berurutan. Model pertama kadang penuh (503 "high demand") berjam jam, jadi
    ada cadangan; alias *-latest selalu menunjuk versi terbaru, model yang tidak ada (404) dilewati.
    2.5 Flash Lite sudah ditutup untuk pengguna baru (Okt 2026). */
@@ -395,6 +397,36 @@ async function mitra(req, env, cors) {
   return json({ kirim: true, waktu }, 200, cors);
 }
 
+/* ---------- email akun dan aktivitas ----------
+   POST /notif {id}: dipanggil database (pg_net, migrasi 0016), bukan browser. Yang dikirim hanya nomor
+   baris antrean; isinya diambil sekali lewat RPC email_ambil, jadi nomor karangan tidak menghasilkan apa apa.
+   Gagal kirim dibiarkan di antrean dan diulang pg_cron. Idempotency-Key mencegah email ganda. */
+const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ6bmpycnpuZ2FybWp5Zm5qc3ppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDk5NDAsImV4cCI6MjExMTYyNTk0MH0.5dwf5mU8SdpWd1BquSL0hdDYks-_mEBtd-j-ojwdsxA';   // kunci anon publik, sama dengan supabase.config.json
+
+async function notif(req, env, cors) {
+  const kunci = (env.RESEND_API_KEY || '').trim();
+  if (!kunci) return json({ error: 'Email belum dikonfigurasi.' }, 503, cors);
+  let isi;
+  try { isi = await req.json(); } catch (e) { return json({ error: 'Format salah.' }, 400, cors); }
+  const id = String(isi?.id || '');
+  if (!ID_SAH.test(id)) return json({ error: 'Email tidak dikenal.' }, 400, cors);
+  const rpc = (nama) => fetch(`${SUPABASE}/rest/v1/rpc/${nama}`, {
+    method: 'POST',
+    headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_id: id }),
+  });
+  const r = await rpc('email_ambil');
+  if (!r.ok) { console.log('RPC email_ambil', r.status, (await r.text()).slice(0, 200)); return json({ error: 'Gagal mengambil email.' }, 502, cors); }
+  const [b] = await r.json();
+  if (!b) return json({ kirim: false }, 200, cors);
+  const s = suratNotif(b.jenis, b.bahasa, b.data);
+  if (!s) { console.log('Jenis email tidak dikenal', b.jenis); return json({ error: 'Jenis email tidak dikenal.' }, 422, cors); }
+  if (!(await kirimResend(kunci, b.ke, s, {}, `notif-${id}`))) return json({ error: 'Email gagal dikirim.' }, 502, cors);
+  const t = await rpc('email_terkirim');
+  if (!t.ok) console.log('RPC email_terkirim', t.status);
+  return json({ kirim: true }, 200, cors);
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
@@ -415,6 +447,8 @@ export default {
       if (await kebanyakan(env, 'mitra:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak permintaan.' }, 429, cors);
       return mitra(req, env, cors);
     }
+    // tanpa batas per IP: semua panggilan datang dari alamat server Supabase, dan nomornya sudah diperiksa database
+    if (new URL(req.url).pathname === '/notif') return notif(req, env, cors);
     if (!kunciGemini(env)) return json({ error: 'Asisten belum dikonfigurasi.' }, 503, cors);
     if (await kebanyakan(env, 'cs:' + (req.headers.get('CF-Connecting-IP') || 'x'))) return json({ error: 'Terlalu banyak pesan. Coba lagi sebentar lagi.' }, 429, cors);
 

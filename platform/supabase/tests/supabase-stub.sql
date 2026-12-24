@@ -164,3 +164,22 @@ grant all on storage.buckets, storage.objects to anon, authenticated, service_ro
 -- sql_editor dijadikan anggota pemiliknya.
 grant supabase_storage_admin to sql_editor;
 grant all on storage.buckets, storage.objects to sql_editor;
+
+-- ------------------------------------------------------------
+-- pg_net dan pg_cron (0016): hanya mencatat panggilannya
+-- ------------------------------------------------------------
+create schema net;
+create table net.panggilan (id bigint generated always as identity, url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds integer default 5000)
+returns bigint language sql as $$
+  insert into net.panggilan (url, body, headers) values (url, body, headers) returning id;
+$$;
+create schema cron;
+create table cron.job (jobname text primary key, schedule text, command text);
+create table cron.job_run_details (end_time timestamptz);
+create function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $$
+  insert into cron.job values (job_name, schedule, command)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning 1::bigint;
+$$;
+grant usage on schema net, cron to sql_editor;
+grant all on all tables in schema net, cron to sql_editor;

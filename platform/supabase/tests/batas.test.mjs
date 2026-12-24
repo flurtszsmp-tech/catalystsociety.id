@@ -5,7 +5,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+// PGlite tidak punya pg_net dan pg_cron; tiruannya ada di supabase-stub.sql
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/^create extension .*pg_(net|cron).*$/gm, '');
 const db = new PGlite();
 await db.waitReady;
 const q = async (sql, params = []) => (await db.query(sql, params)).rows;
