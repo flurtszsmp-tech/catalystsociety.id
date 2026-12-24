@@ -655,6 +655,12 @@ export class SupabaseRepo implements PassportRepo {
     if (error) fail(error, 'Gagal menyimpan pilihan gelar.');
   }
 
+  async emailAktivitas(aktif?: boolean): Promise<boolean> {
+    const { data, error } = await this.db.rpc('email_aktivitas', aktif === undefined ? {} : { p_aktif: aktif });
+    if (error) fail(error, aktif === undefined ? 'Gagal memuat pilihan email.' : 'Gagal menyimpan pilihan email.');
+    return data === true;
+  }
+
   async gelarProfil(slug: string): Promise<number | null> {
     const { data, error } = await this.db.rpc('gelar_profil', { p_slug: slug });
     if (error) return null;

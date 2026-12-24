@@ -1,5 +1,8 @@
 # Template surel Catalyst Society
 
+> Sejak 24 Desember 2026 email akun dikirim lewat Resend (Send Email Hook, migrasi 0016).
+> Isi yang dipakai ada di `cs-ai/surat.js`. Templat di folder ini hanya cadangan kalau hook dimatikan.
+
 Empat berkas di folder ini adalah isi surel yang dikirim Supabase. Semuanya memakai
 logo Catalyst, tata bahasa formal, dan tautan kontak resmi.
 

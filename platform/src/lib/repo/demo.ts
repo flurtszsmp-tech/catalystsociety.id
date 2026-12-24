@@ -516,6 +516,12 @@ export class DemoRepo implements PassportRepo {
     this.lb.gelarPublik = publik;
     this.simpanLb();
   }
+  // Mode demo tidak mengirim email; pilihannya cuma diingat selama halaman terbuka.
+  private emailAktif = true;
+  async emailAktivitas(aktif?: boolean) {
+    if (aktif !== undefined) this.emailAktif = aktif;
+    return this.emailAktif;
+  }
   async gelarProfil(slug: string): Promise<number | null> {
     return this.lb.gelarPublik && slug === this.s.profile.slug && this.s.profile.cataPoints > 0 ? 1 : null;
   }

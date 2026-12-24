@@ -893,5 +893,11 @@ export const PP: Record<string, readonly [string, string]> = {
   "Gagal memuat leaderboard.": ["Could not load the leaderboard.", "无法加载排行榜。"],
   "Gagal memeriksa peringkat.": ["Could not check your rank.", "无法检查排名。"],
   "Gagal memuat notifikasi.": ["Could not load notifications.", "无法加载通知。"],
+  "Email aktivitas": ["Activity emails", "动态邮件"],
+  "Kabar tahap baru, leaderboard, koneksi, dan masukan Anda. Email penting soal akun dan pengajuan tetap dikirim.": ["News about new stages, the leaderboard, connections, and your feedback. Important emails about your account and submissions are still sent.", "关于新阶段、排行榜、人脉和您的反馈的消息。有关账户和提交申请的重要邮件仍会发送。"],
+  "Email aktivitas dinyalakan.": ["Activity emails turned on.", "动态邮件已开启。"],
+  "Email aktivitas dimatikan.": ["Activity emails turned off.", "动态邮件已关闭。"],
+  "Gagal memuat pilihan email.": ["Could not load your email preference.", "无法加载邮件设置。"],
+  "Gagal menyimpan pilihan email.": ["Could not save your email preference.", "无法保存邮件设置。"],
   "Gagal menandai notifikasi.": ["Could not mark notifications as read.", "无法标记通知为已读。"],
 };

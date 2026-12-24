@@ -23,7 +23,7 @@ export async function sambutSekali(bahasa: string): Promise<void> {
       body: JSON.stringify({ bahasa }),
     });
     // 200 = terkirim atau memang tidak perlu (akun lama). Selain itu coba lagi di kunjungan berikutnya.
-    if (r.ok) await db.auth.updateUser({ data: { disambut: true } });
+    if (r.ok) await db.auth.updateUser({ data: { disambut: true, bahasa: s.user.user_metadata?.bahasa ?? bahasa } });
   } catch {
     /* coba lagi di kunjungan berikutnya */
   }

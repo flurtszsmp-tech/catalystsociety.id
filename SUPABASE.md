@@ -11,7 +11,7 @@ Sekarang Passport dan halaman masuk berjalan dalam mode demo (data di browser). 
 2. **SQL Editor**: tempel isi `platform/supabase/migrations/0001_init.sql`, klik **Run**. Ini membuat 11 tabel, aturan RLS, dan bucket penyimpanan (foto profil, CV, sertifikat).
 3. **Authentication > Sign In / Providers**: aktifkan **Email**.
 4. **Authentication > URL Configuration**: Site URL `https://catalystsociety.id`, Redirect URLs tambahkan `https://catalystsociety.id/**` dan `https://catalystsociety.id/login.html`. Dua alamat ini dipakai link masuk lewat email dan link atur ulang kata sandi.
-5. **Authentication > Emails > SMTP Settings**: pakai email domain sendiri supaya email login tidak dibatasi pengirim bawaan Supabase (jumlahnya sangat kecil per jam). Isi host `smtp.hostinger.com`, port `465`, pengirim `info@catalystsociety.id`, dan kata sandi kotak email itu (diisi sendiri di dashboard, jangan di kode).
+5. **Email dikirim lewat Resend, bukan SMTP** (migrasi `0016_email_resend.sql`). **Authentication > Auth Hooks > Send Email**: jenis Postgres, schema `private`, fungsi `kirim_email_auth`, dan harus aktif. Selama hook ini aktif, SMTP dan templat di dashboard tidak dipakai, jadi mengganti kata sandi kotak `info@` tidak lagi memutus email pendaftaran. Isi email ada di `cs-ai/surat.js` (Worker `catalyst-cs`, kunci `RESEND_API_KEY`). **Authentication > Emails > Security**: nyalakan Password changed, Email address changed, Sign-in method linked, dan Sign-in method removed.
 6. **Project Settings > API Keys**: salin **Project URL** dan **anon (publishable) key**. Keduanya memang aman ditaruh di website. Jangan pernah memakai atau membagikan **service_role / secret key** dan password database.
 
 ## 2. Isi kunci di kode
@@ -92,11 +92,9 @@ Pengaturan Auth tidak bisa diubah lewat berkas di repo ini.
 2. **Authentication → URL Configuration**: *Site URL* `https://catalystsociety.id`,
    *Redirect URLs* tambahkan `https://catalystsociety.id/**`. Tanpa ini, tautan
    atur ulang kata sandi dan masuk lewat link email tidak kembali ke situs.
-3. **Project Settings → Authentication → SMTP**: SMTP bawaan hanya mengizinkan
-   beberapa email per jam dan tidak untuk produksi. Saat pengujian, batas ini
-   sudah tercapai dan pendaftaran menolak dengan pesan
-   `email rate limit exceeded`. Pasang SMTP sendiri (Resend, Postmark, Amazon
-   SES) sebelum membuka pendaftaran luas.
+3. **Email**: dikirim lewat Resend memakai Send Email Hook (lihat langkah 5 di atas).
+   Batasnya 30 email akun per jam dan 60 email aktivitas per hari, diatur di
+   migrasi `0016_email_resend.sql`.
 4. **Authentication → Policies → Password**: aktifkan *Leaked password
    protection*.
 

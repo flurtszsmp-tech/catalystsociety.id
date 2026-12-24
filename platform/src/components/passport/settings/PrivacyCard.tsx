@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePassport } from '@/components/passport/PassportProvider';
 import { CvVisibilityToggle } from '@/components/passport/profile/CvCard';
 import { errorText } from '@/components/passport/profile/hooks';
@@ -9,6 +9,51 @@ import { useToast } from '@/components/ui/Toast';
 import { useTr } from '@/lib/i18n/pp';
 import type { Profile } from '@/lib/types';
 import { SlugField } from './SlugField';
+
+function EmailToggle() {
+  const { repo } = usePassport();
+  const toast = useToast();
+  const [aktif, setAktif] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [gagal, setGagal] = useState(false);
+
+  useEffect(() => {
+    let batal = false;
+    repo.emailAktivitas().then(
+      (v) => !batal && setAktif(v),
+      () => !batal && setGagal(true),
+    );
+    return () => {
+      batal = true;
+    };
+  }, [repo]);
+
+  async function ubah(v: boolean) {
+    setBusy(true);
+    try {
+      setAktif(await repo.emailAktivitas(v));
+      toast(v ? 'Email aktivitas dinyalakan.' : 'Email aktivitas dimatikan.', 'ok');
+    } catch (e) {
+      toast(errorText(e, 'Gagal menyimpan pilihan email.'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Toggle
+      label="Email aktivitas"
+      checked={aktif ?? false}
+      disabled={busy || aktif === null}
+      onChange={(v) => void ubah(v)}
+      hint={
+        gagal
+          ? 'Gagal memuat pilihan email.'
+          : 'Kabar tahap baru, leaderboard, koneksi, dan masukan Anda. Email penting soal akun dan pengajuan tetap dikirim.'
+      }
+    />
+  );
+}
 
 export function PrivacyCard({ profile }: { profile: Profile }) {
   const { repo, setProfile } = usePassport();
@@ -51,6 +96,10 @@ export function PrivacyCard({ profile }: { profile: Profile }) {
 
       <div className="pf-sep">
         <CvVisibilityToggle profile={profile} />
+      </div>
+
+      <div className="pf-sep">
+        <EmailToggle />
       </div>
 
       <div className="pf-sep">

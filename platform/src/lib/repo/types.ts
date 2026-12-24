@@ -150,6 +150,8 @@ export interface PassportRepo {
   setGelarPublik(publik: boolean): Promise<void>;
   /** Gelar #peringkat di profil publik, atau null bila disembunyikan pemiliknya. */
   gelarProfil(slug: string): Promise<number | null>;
+  /** Email aktivitas (bukan email akun). Tanpa argumen membaca, dengan argumen menyimpan. */
+  emailAktivitas(aktif?: boolean): Promise<boolean>;
   notifikasi(): Promise<Notifikasi[]>;
   tandaiNotifikasiDibaca(ids: number[]): Promise<void>;
 
