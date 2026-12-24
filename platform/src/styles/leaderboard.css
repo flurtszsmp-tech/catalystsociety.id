@@ -165,3 +165,58 @@ html.dark-theme .lb-lonceng-panel .lb-lonceng-kosong,html.dark-theme .lb-lonceng
 html.dark-theme .pass-public .pass-about .pass-link .pass-link-ico{color:var(--brand-ink,#000);background:var(--brand,#fff)}
 .pass-public .pass-about .pass-link:is(:hover,:focus-visible) .pass-link-ico,
 html.dark-theme .pass-public .pass-about .pass-link:is(:hover,:focus-visible) .pass-link-ico{color:var(--h-ink);background:var(--h-garis)}
+
+/* ---------- hiasan tangga juara: tiap logam punya gerak khasnya ----------
+   #1 emas: bintang empat sudut berkelip bergantian (juga di sekitar foto).
+   #2 perak: permukaan logam disikat, kilap tajam, lalu kilatan silang "ting" saat kilap lewat.
+   #3 perunggu: permukaan tempa berbintik, denyut hangat, percikan bara naik lalu padam.
+   Kotak hiasan menutupi tangga plus 40px di atasnya, tidak terpotong tepi tangga. */
+.lb-juara{position:relative}
+.lb-hias{position:absolute;left:0;right:0;bottom:0;z-index:1;height:calc(var(--t) + 40px);pointer-events:none}
+.lb-foto>.lb-hias{inset:0;height:auto}
+.lb-hias>i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2)}
+
+.lb-bintang{opacity:0;filter:drop-shadow(0 0 1px rgba(150,86,0,.85)) drop-shadow(0 0 5px #fff) drop-shadow(0 0 11px rgba(255,196,40,.95));
+  animation:lb-kelip 2.9s ease-in-out var(--d) infinite both}
+.lb-bintang::before{content:"";position:absolute;inset:0;
+  clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);
+  background:radial-gradient(circle,#fff 0 34%,#fff8d6 52%,#ffd34a 100%)}
+@keyframes lb-kelip{0%,100%{opacity:0;transform:scale(.15) rotate(0)}18%{opacity:1;transform:scale(1.2) rotate(45deg)}32%{opacity:1;transform:scale(.9) rotate(68deg)}50%{opacity:0;transform:scale(.25) rotate(90deg)}}
+
+.lb-warna-2 .lb-tangga,.lb-warna-3 .lb-tangga{isolation:isolate}
+.lb-warna-2 .lb-tangga::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;mix-blend-mode:overlay;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.2) 0 1px,rgba(110,120,140,.06) 1px 2px,transparent 2px 3px)}
+.lb-warna-2 .lb-tangga::after{animation-duration:3.6s;
+  background:linear-gradient(115deg,transparent 43%,rgba(222,234,255,.35) 47.5%,#fff 50%,rgba(222,234,255,.35) 52.5%,transparent 57%)}
+.lb-kilat{opacity:0;background:radial-gradient(circle,#fff 0 10%,rgba(222,234,255,.8) 20%,transparent 44%);
+  filter:drop-shadow(0 0 1px rgba(52,62,84,.75)) drop-shadow(0 0 6px rgba(205,222,255,1));animation:lb-ting 3.6s ease-out calc(.35s + var(--d)) infinite both}
+.lb-kilat::before,.lb-kilat::after{content:"";position:absolute;left:50%;top:50%;border-radius:2px;transform:translate(-50%,-50%)}
+.lb-kilat::before{width:100%;height:2.5px;background:linear-gradient(90deg,transparent,#fff 42%,#fff 58%,transparent)}
+.lb-kilat::after{width:2.5px;height:100%;background:linear-gradient(180deg,transparent,#fff 42%,#fff 58%,transparent)}
+/* puncak kilatan jatuh tepat saat kilap perak melewati titiknya (kilap lewat di 60 sampai 100 persen) */
+@keyframes lb-ting{0%,66%,100%{opacity:0;transform:scale(.2) rotate(-30deg)}74%{opacity:1;transform:scale(1.15) rotate(0)}82%{opacity:.85;transform:scale(.9) rotate(12deg)}92%{opacity:0;transform:scale(.4) rotate(30deg)}}
+
+.lb-warna-3 .lb-tangga{animation:lb-hangat 3.8s ease-in-out infinite alternate}
+.lb-warna-3 .lb-tangga::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;mix-blend-mode:soft-light;
+  background:radial-gradient(circle at 35% 35%,rgba(255,238,218,.32) 0 1.2px,transparent 2px) 0 0 / 11px 9px,
+    radial-gradient(circle at 65% 65%,rgba(100,44,8,.16) 0 1.4px,transparent 2.2px) 4px 5px / 13px 11px}
+.lb-warna-3 .lb-tangga::after{animation-duration:5.4s;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,212,168,.2) 40%,rgba(255,236,214,.78) 50%,rgba(255,212,168,.2) 60%,transparent 70%)}
+@keyframes lb-hangat{from{filter:saturate(1) brightness(1)}to{filter:saturate(1.18) brightness(1.07)}}
+.lb-bara{opacity:0;border-radius:50%;background:radial-gradient(circle,#fff4e0 0 30%,#ffb066 55%,#e0641c 100%);
+  box-shadow:0 0 6px 2px rgba(255,140,40,.95),0 0 14px 2px rgba(255,100,20,.55);animation:lb-naik 4.2s ease-out var(--d) infinite both}
+.lb-bara:nth-child(even){animation-name:lb-naik-2}
+.lb-bara:nth-child(3n){animation-duration:5.1s}
+@keyframes lb-naik{0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}12%{opacity:1}60%{opacity:.9;transform:translate3d(7px,-58px,0) scale(1)}100%{opacity:0;transform:translate3d(-3px,-104px,0) scale(.3)}}
+@keyframes lb-naik-2{0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}12%{opacity:1}60%{opacity:.9;transform:translate3d(-8px,-52px,0) scale(1)}100%{opacity:0;transform:translate3d(4px,-96px,0) scale(.3)}}
+
+/* gerak dikurangi: tanpa pindah tempat, hanya terang dan redup pelan supaya tetap hidup */
+@media (prefers-reduced-motion:reduce){
+  .lb-bintang,.lb-bara{transform:none;animation:lb-redup 3.6s ease-in-out var(--d) infinite alternate}
+  .lb-kilat{animation:none;opacity:.8}
+  .lb-warna-3 .lb-tangga{animation:none}
+  @keyframes lb-redup{from{opacity:.2}to{opacity:1}}
+}
+/* nama, pil, dan foto di atas hiasan: bara dan bintang lewat di belakang tulisan */
+.lb-juara-nama,.lb-pil{position:relative;z-index:2}
+.lb-juara>.lb-foto{z-index:2}

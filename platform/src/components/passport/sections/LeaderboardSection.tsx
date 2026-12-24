@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Avatar } from '@/components/passport/cards/Avatar';
 import { usePassport } from '@/components/passport/PassportProvider';
 import { BATAS_GELAR, Gelar, useLeaderboard } from '@/components/passport/leaderboard/Leaderboard';
@@ -38,6 +38,36 @@ function Lencana({ n }: { n: number }) {
 }
 
 /** Isi pil: EXP di baris sendiri, tahap Journey untuk orang lain (EXP mereka tidak dikirim database). */
+/* Hiasan tangga juara, tiap logam punya gerak sendiri (leaderboard.css):
+   #1 emas: bintang berkelip bergantian, #2 perak: kilatan silang sesudah kilap lewat,
+   #3 perunggu: percikan bara tempa yang naik lalu padam.
+   Posisi dalam persen kotak hiasan: x dari kiri, y dari atas, s ukuran (px), d jeda (detik). */
+type Titik = [x: number, y: number, s: number, d: number];
+const HIAS: Record<number, { kelas: string; titik: Titik[] }> = {
+  // 0: kelip kecil di sekitar foto juara 1
+  0: { kelas: 'lb-bintang', titik: [[-6, 18, 18, 1.1], [104, 72, 14, 2.4]] },
+  1: {
+    kelas: 'lb-bintang',
+    titik: [[16, 32, 26, 0], [84, 24, 20, 0.9], [8, 8, 16, 1.7], [92, 6, 14, 2.6], [30, 74, 18, 2.2], [72, 60, 24, 0.4], [88, 86, 14, 1.4], [48, 46, 12, 3.0]],
+  },
+  2: { kelas: 'lb-kilat', titik: [[20, 30, 46, 0], [80, 68, 36, 0.38]] },
+  3: {
+    kelas: 'lb-bara',
+    titik: [[14, 44, 6, 0], [30, 58, 4.5, 1.4], [46, 40, 6.5, 2.6], [60, 62, 4.5, 0.7], [74, 46, 5.5, 2.0], [88, 60, 4.5, 3.1], [38, 70, 4, 3.6], [66, 38, 5, 1.0], [22, 50, 4, 2.9]],
+  },
+};
+
+function Hiasan({ n }: { n: number }) {
+  const h = HIAS[n];
+  return (
+    <span className={`lb-hias lb-hias-${n}`} aria-hidden>
+      {h.titik.map(([x, y, s, d], i) => (
+        <i key={i} className={h.kelas} style={{ '--x': `${x}%`, '--y': `${y}%`, '--s': `${s}px`, '--d': `${d}s` } as CSSProperties} />
+      ))}
+    </span>
+  );
+}
+
 function useNilai() {
   const tr = useTr();
   return (r: BarisLeaderboard) => (r.poin != null ? `${fmtNumber(r.poin)} EXP` : r.tahap ? STAGE_RULES[r.tahap].name : tr('Profil privat'));
@@ -55,12 +85,14 @@ function Podium({ baris }: { baris: BarisLeaderboard[] }) {
             <span className="lb-foto">
               {r ? <Avatar person={orang(r)} size={112} /> : <span className="pass-ini" aria-hidden />}
               {r && <Lencana n={n} />}
+              {r && n === 1 && <Hiasan n={0} />}
             </span>
             <span className="lb-juara-nama">{r ? r.nama : tr('Belum terisi')}</span>
             {r && <span className="lb-pil">{nilai(r)}</span>}
             <span className="lb-tangga" aria-hidden>
               {n}
             </span>
+            {r && <Hiasan n={n} />}
           </li>
         );
       })}
