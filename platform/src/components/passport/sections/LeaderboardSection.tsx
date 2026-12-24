@@ -90,7 +90,7 @@ export function LeaderboardSection() {
         lead="Peringkat anggota Catalyst menurut EXP, yaitu poin CATA dari aktivitas: naik tahap Journey, sertifikat, dan bergabung dengan komunitas. EXP hanya terlihat oleh pemiliknya. Kalau profil Anda privat, nama dan foto Anda disamarkan."
       />
       <SessionGate loading={loading} error={error} onRetry={() => void reload()}>
-        <section className="lb-papan" aria-label={tr('Papan peringkat')}>
+        <section className="ps2-card lb-papan" aria-label={tr('Papan peringkat')}>
           <TabBar
             items={[
               { id: 'total', label: 'Sepanjang masa' },
